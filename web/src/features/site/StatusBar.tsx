@@ -72,8 +72,8 @@ async function Figures() {
               >
                 {number.format(online.players)}
               </span>{" "}
-              <span className="block lg:hidden">Players online</span>
-              <span className="hidden lg:inline">online</span>
+              <span className="block lg:hidden">Playing</span>
+              <span className="hidden lg:inline">playing</span>
             </span>
           </Link>
         </li>
@@ -89,8 +89,8 @@ async function Figures() {
           />
           <span>
             <span className="text-text">{number.format(online.servers)}</span>{" "}
-            <span className="block lg:hidden">Servers up</span>
-            <span className="hidden xl:inline">servers up</span>
+            <span className="block lg:hidden">Servers online</span>
+            <span className="hidden xl:inline">servers online</span>
           </span>
         </li>
       )}
