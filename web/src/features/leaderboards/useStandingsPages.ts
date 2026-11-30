@@ -1,7 +1,7 @@
 // Paging a leaderboard without a wait, as on the Activity board: the server sends the chunk of players the page
 // asked for falls in, pages within it turn here at once, and the chunks either side load ahead, so Next and
 // Previous never wait. The page lives in the address (pushed, so Back works), and the pager's links and form still
-// work without script. Shared by the overview's lists (StandingsPanel) and the full tables (StandingsTable).
+// work without script.
 import { useSearchParams } from "next/navigation";
 import {
   type FormEvent,
@@ -12,7 +12,12 @@ import {
   useState,
 } from "react";
 import { api, type Schemas } from "@/api/client";
-import { STANDINGS_CHUNK } from "./BoardChoices";
+import {
+  pageNumber,
+  STANDINGS_CHUNK,
+  STANDINGS_PAGE_SIZE as PAGE_SIZE,
+  standingsChunk,
+} from "./boardRoute";
 
 type Standing = Schemas["ListedStanding"];
 
@@ -22,47 +27,28 @@ export function useStandingsPages({
   first,
   firstChunk,
   total,
-  pageSize,
-  param,
-  path,
 }: {
   ranking: Schemas["Ranking"];
   /** What the API takes for this board, without the paging. */
   apiQuery: Record<string, string | undefined>;
-  /** The chunk the page asked for falls in, from the server; undefined when it couldn't be loaded. */
-  first: Standing[] | undefined;
+  /** The chunk of standings sent by the server. */
+  first: Standing[];
   firstChunk: number;
   total: number;
-  pageSize: number;
-  /** This list's page in the address. */
-  param: string;
-  /** The page's path, which the address keeps. */
-  path: string;
 }) {
   const params = useSearchParams();
-  const asked = Math.max(1, Math.floor(Number(params.get(param))) || 1);
-  const [chunks, setChunks] = useState<Record<number, Standing[]>>(
-    first ? { [firstChunk]: first } : {},
-  );
+  const pages = params.getAll("page");
+  const asked = pageNumber(pages.length === 1 ? pages[0] : undefined);
+  const [chunks, setChunks] = useState<Record<number, Standing[]>>({
+    [firstChunk]: first,
+  });
   const [failed, setFailed] = useState(false);
-  /** Set after the first turn: pages turned here appear at once, without the rows' entrance. */
-  const [turned, setTurned] = useState(false);
   const inFlight = useRef(new Map<number, Promise<boolean>>());
   /** The chunks loaded so far, read by `load` without waiting for a render. */
   const loaded = useRef(chunks);
 
-  // A page is cut from one chunk, so it has to divide the chunk evenly; else a page spanning two would come up short.
-  if (STANDINGS_CHUNK % pageSize !== 0) {
-    throw new Error(
-      `A page of ${pageSize} doesn't divide a chunk of ${STANDINGS_CHUNK}`,
-    );
-  }
-  const pageCount = Math.max(1, Math.ceil(total / pageSize));
+  const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const page = Math.min(asked, pageCount);
-  const chunkOf = useCallback(
-    (p: number) => Math.floor(((p - 1) * pageSize) / STANDINGS_CHUNK),
-    [pageSize],
-  );
 
   const load = useCallback(
     (k: number): Promise<boolean> => {
@@ -100,7 +86,7 @@ export function useStandingsPages({
   );
 
   // The page shown, and the chunks either side of it, ready before they're asked for.
-  const shownChunk = chunkOf(page);
+  const shownChunk = standingsChunk(page);
   useEffect(() => {
     void load(shownChunk).then((ok) => {
       if (!ok) return;
@@ -109,24 +95,36 @@ export function useStandingsPages({
     });
   }, [shownChunk, total, load]);
 
-  /** This list's page in the address, keeping the board and any other list's page. */
+  /** The page in the address, keeping the ranking and board filters. */
   const pageHref = useCallback(
     (to: number) => {
       const search = new URLSearchParams(params.toString());
-      if (to > 1) search.set(param, String(to));
-      else search.delete(param);
+      if (to > 1) search.set("page", String(to));
+      else search.delete("page");
       const text = search.toString();
-      return text ? `${path}?${text}` : path;
+      return text ? `/leaderboards?${text}` : "/leaderboards";
     },
-    [params, param, path],
+    [params],
   );
 
   const turns = useRef(0);
+  useEffect(
+    () => () => {
+      turns.current += 1;
+    },
+    [],
+  );
+
   async function go(target: number) {
     const turn = ++turns.current;
+    const from = window.location.href;
     const wanted = Math.min(Math.max(1, target), pageCount);
-    if (!(await load(chunkOf(wanted))) || turn !== turns.current) return;
-    setTurned(true);
+    if (
+      !(await load(standingsChunk(wanted))) ||
+      turn !== turns.current ||
+      window.location.href !== from
+    )
+      return;
     window.history.pushState(null, "", pageHref(wanted));
   }
 
@@ -145,7 +143,7 @@ export function useStandingsPages({
     // Stopped here too, as Next's Link navigates even when the event is already prevented.
     event.preventDefault();
     event.stopPropagation();
-    void go(Number(new URL(link.href).searchParams.get(param) ?? 1));
+    void go(Number(new URL(link.href).searchParams.get("page") ?? 1));
   }
 
   /** The pager's "go to page" form. */
@@ -153,20 +151,19 @@ export function useStandingsPages({
     event.preventDefault();
     event.stopPropagation();
     const form = event.target as HTMLFormElement;
-    const typed = Math.floor(Number(new FormData(form).get(param)));
+    const typed = Math.floor(Number(new FormData(form).get("page")));
     form.reset();
     if (typed >= 1) void go(typed);
   }
 
   const chunk = chunks[shownChunk];
-  const start = (page - 1) * pageSize - shownChunk * STANDINGS_CHUNK;
+  const start = (page - 1) * PAGE_SIZE - shownChunk * STANDINGS_CHUNK;
   return {
     page,
     pageCount,
     /** The page's rows; undefined while they load or when they couldn't be. */
-    shown: chunk?.slice(start, start + pageSize),
+    shown: chunk?.slice(start, start + PAGE_SIZE),
     failed,
-    turned,
     pageHref,
     onPagerClick,
     onPagerSubmit,

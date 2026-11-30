@@ -1,31 +1,13 @@
-// The Style, Track and 2.0 / Pre-2.0 choices of the leaderboards, read from and written to the address. The
-// overview and each full list share them, so switching between those pages keeps the choice.
+// Style, track, era and ranking filters for the standings table.
 import type { Schemas } from "@/api/client";
 import type { currentStyles } from "@/features/ruleset/styles";
 import { ChoiceMenu } from "@/ui/ChoiceMenu";
 import { classNames } from "@/ui/classNames";
 import { Link } from "@/ui/Link";
+import { leaderboardHref, type BoardParams, type Ranking } from "./boardRoute";
 
 export type Track = Schemas["LeaderboardTrack"];
-/**
- * Players per page: 15 on a full list (a screen's worth), 20 on each of the overview's two lists. Either turns
- * pages in the browser, from chunks of players loaded a request at a time (`useStandingsPages`). Here and not in
- * a client module, whose exports reach server code only as references.
- */
-export const LIST_PAGE_SIZE = 15;
-export const OVERVIEW_PAGE_SIZE = 20;
-/**
- * A multiple of both page sizes, so every page lies within one chunk: with 100, page 7 of 15 (players 91 to 105)
- * spanned two chunks and showed only the first one's ten.
- */
-export const STANDINGS_CHUNK = 60;
 type Styles = Awaited<ReturnType<typeof currentStyles>>;
-
-export interface BoardParams {
-  style?: string;
-  track?: string;
-  view?: string;
-}
 
 export interface Board {
   /** Undefined only when no ruleset is published. */
@@ -47,18 +29,16 @@ export function boardFrom(params: BoardParams, styles: Styles): Board {
   };
 }
 
-/** The query string for a board, with defaults left out: "" for the default board. */
-export function boardQuery(board: Board, styles: Styles): string {
-  const query = new URLSearchParams();
-  if (board.legacy) query.set("view", "legacy");
-  else {
-    if (board.style && board.style !== styles.keys[0]) {
-      query.set("style", board.style);
-    }
-    if (board.track === "bonuses") query.set("track", "bonuses");
-  }
-  const text = query.toString();
-  return text ? `?${text}` : "";
+export function boardHref(board: Board, styles: Styles, ranking: Ranking) {
+  return leaderboardHref(
+    board.legacy
+      ? { view: "legacy" }
+      : {
+          style: board.style === styles.keys[0] ? undefined : board.style,
+          track: board.track === "bonuses" ? board.track : undefined,
+        },
+    ranking,
+  );
 }
 
 /** What the API takes for a board. */
@@ -71,17 +51,32 @@ export function boardApiQuery(board: Board) {
 export function BoardChoices({
   board,
   styles,
-  path,
+  ranking,
 }: {
   board: Board;
   styles: Styles;
-  /** The page the choices link to: the overview or one full list. */
-  path: string;
+  ranking: Ranking;
 }) {
   const href = (change: Partial<Board>) =>
-    path + boardQuery({ ...board, ...change }, styles);
+    boardHref({ ...board, ...change }, styles, ranking);
   return (
-    <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+    <div className="flex flex-wrap items-center gap-2">
+      <ChoiceMenu
+        label="Rank by"
+        options={[
+          {
+            value: "points",
+            label: "Points",
+            href: boardHref(board, styles, "points"),
+          },
+          {
+            value: "completed",
+            label: completedLabel(board.track),
+            href: boardHref(board, styles, "completed"),
+          },
+        ]}
+        value={ranking}
+      />
       {/* Pre-2.0 records are one style's main tracks, so the style menu keeps the others in place but off. */}
       <ChoiceMenu
         label="Style"
@@ -97,7 +92,7 @@ export function BoardChoices({
         label="Track"
         options={[
           {
-            href: href({ track: "main" }),
+            href: href({ track: "main", legacy: false }),
             label: "Main",
             current: board.track === "main" && !board.legacy,
           },

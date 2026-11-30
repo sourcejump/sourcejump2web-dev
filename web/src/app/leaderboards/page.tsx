@@ -1,7 +1,11 @@
-// Leaderboards page: the top players by points and by completions, per style and track, and pre-2.0, each list
-// paged on its own.
+// One standings table, ranked by points by default or by completed maps or bonuses.
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { Leaderboards } from "@/features/leaderboards/Leaderboards";
+import {
+  leaderboardHref,
+  leaderboardRequest,
+} from "@/features/leaderboards/boardRoute";
 import { Page } from "@/ui/Page";
 
 export const metadata: Metadata = {
@@ -17,22 +21,12 @@ export default function LeaderboardsPage({
       width="fill"
       className="mx-auto max-w-(--breakpoint-2xl) px-4 py-5 lg:px-6 lg:py-6"
     >
-      {searchParams.then(
-        ({ style, track, view, points_page, completed_page }) => (
-          <Leaderboards
-            params={{
-              style: typeof style === "string" ? style : undefined,
-              track: typeof track === "string" ? track : undefined,
-              view: typeof view === "string" ? view : undefined,
-            }}
-            pages={{
-              points: typeof points_page === "string" ? points_page : undefined,
-              completed:
-                typeof completed_page === "string" ? completed_page : undefined,
-            }}
-          />
-        ),
-      )}
+      {searchParams.then((search) => {
+        const { filters, ranking, page, hadOldPaging } =
+          leaderboardRequest(search);
+        if (hadOldPaging) redirect(leaderboardHref(filters, ranking, page));
+        return <Leaderboards ranking={ranking} params={filters} page={page} />;
+      })}
     </Page>
   );
 }
