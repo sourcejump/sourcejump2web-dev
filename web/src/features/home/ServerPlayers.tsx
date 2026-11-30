@@ -95,7 +95,7 @@ export function ServerPlayers({
         onClick={show}
         aria-haspopup="dialog"
         title="See who's playing"
-        className="group/players border-border-strong bg-surface/80 text-text-muted hover:border-accent/40 hover:bg-accent-soft hover:text-accent focus-visible:ring-accent mt-1 flex h-6 w-fit cursor-pointer items-center gap-1.5 rounded-full border pr-1.5 pl-2 text-xs font-semibold tabular-nums backdrop-blur-sm transition-colors duration-(--duration-fast) focus-visible:ring-2 focus-visible:outline-none"
+        className="group/players border-border-strong bg-surface/80 text-text-muted hover:border-accent/40 hover:bg-accent-soft hover:text-accent focus-visible:ring-accent pointer-events-auto mt-1 flex h-6 w-fit cursor-pointer items-center gap-1.5 rounded-full border pr-1.5 pl-2 text-xs font-semibold tabular-nums backdrop-blur-sm transition-colors duration-(--duration-fast) focus-visible:ring-2 focus-visible:outline-none"
       >
         <StatusSquare online />
         <span>

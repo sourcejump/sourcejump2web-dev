@@ -65,6 +65,7 @@
 
   /* Header, page content and footer share one centered width. */
   --container-site: 72rem;
+  --container-standings: 58.8rem;
   --container-content: calc((100% + 56rem) / 2);
 
   --font-*: initial;
