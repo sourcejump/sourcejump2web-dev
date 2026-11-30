@@ -67,6 +67,12 @@ test("the homepage shows scrollable example channels above the sign-in and cente
   });
   await expect(viewport.getByText("Copper Kestrel")).toBeVisible();
   await expect(viewport.getByRole("link")).toHaveCount(0);
+  const avatarColors = await viewport
+    .locator('li > span[aria-hidden="true"]')
+    .evaluateAll((avatars) =>
+      avatars.map((avatar) => getComputedStyle(avatar).backgroundColor),
+    );
+  expect(new Set(avatarColors).size).toBe(5);
   expect(await viewport.evaluate((el) => el.scrollHeight)).toBeGreaterThan(
     await viewport.evaluate((el) => el.clientHeight),
   );
