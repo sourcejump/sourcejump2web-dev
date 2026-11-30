@@ -3,31 +3,31 @@ import { compact } from "./homeFormat";
 // Fictional display names with local monogram avatars. No broadcaster lookups or channel links in beta.
 const channels = [
   {
-    name: "Copper Kestrel",
+    name: "Streamer1",
     game: "Momentum Mod",
     viewers: 132,
     color: "bg-tier-3",
   },
   {
-    name: "Quiet Circuit",
+    name: "Streamer2",
     game: "CS: Source",
     viewers: 64,
     color: "bg-accent",
   },
   {
-    name: "Slate Orbit",
-    game: "Trackmania",
+    name: "Streamer3",
+    game: "Momentum Mod",
     viewers: 31,
     color: "bg-tier-2",
   },
   {
-    name: "Mint Relay",
+    name: "Streamer4",
     game: "Momentum Mod",
     viewers: 12,
     color: "bg-tier-1",
   },
   {
-    name: "Frost Signal",
+    name: "Streamer5",
     game: "CS: Source",
     viewers: 7,
     color: "bg-tier-4",
@@ -52,7 +52,7 @@ export function TwitchRows({ rail = false }: { rail?: boolean }) {
         role="region"
         aria-label="Example channels"
         tabIndex={0}
-        className="max-h-36 overflow-y-auto overscroll-contain focus-visible:-outline-offset-2"
+        className="stream-channel-scroll max-h-36 overflow-y-auto overscroll-contain focus-visible:-outline-offset-2"
       >
         <ul>
           {channels.map(({ name, game, viewers, color }) => (
@@ -64,10 +64,7 @@ export function TwitchRows({ rail = false }: { rail?: boolean }) {
                 aria-hidden
                 className={`text-bg grid size-8 shrink-0 place-items-center rounded-full text-xs font-bold ${color}`}
               >
-                {name
-                  .split(" ")
-                  .map((word) => word[0])
-                  .join("")}
+                {name.replace("Streamer", "S")}
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-semibold">{name}</span>

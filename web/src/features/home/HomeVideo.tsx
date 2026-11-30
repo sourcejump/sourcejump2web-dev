@@ -12,7 +12,7 @@ export function HomeVideo({ video }: { video: ChannelVideo | undefined }) {
     return (
       <section
         aria-label="Latest video"
-        className="border-border bg-surface rounded-xl border"
+        className="border-border bg-surface rounded-xl border @4xl:h-full"
       >
         <Empty>
           The latest video couldn&apos;t be loaded.{" "}

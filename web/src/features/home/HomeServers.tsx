@@ -13,7 +13,10 @@ export function HomeServers({ servers }: { servers: ListedServer[] }) {
         {byActivity(servers)
           .slice(0, 3)
           .map((server) => (
-            <li key={`${server.ip}:${server.port}`} className="flex @4xl:h-24">
+            <li
+              key={`${server.ip}:${server.port}`}
+              className="flex @4xl:min-h-22"
+            >
               <ServerCard server={server} />
             </li>
           ))}

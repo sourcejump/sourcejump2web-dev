@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test("server cards share map hover with the background and leave the video at 16:9", async ({
+test("server cards share map hover and end level with the compact desktop video", async ({
   page,
 }) => {
   await page.goto("/");
@@ -38,11 +38,32 @@ test("server cards share map hover with the background and leave the video at 16
   const play = await video
     .getByRole("button", { name: /^Play / })
     .boundingBox();
-  expect(play!.width / play!.height).toBeCloseTo(16 / 9, 2);
-  expect((await video.boundingBox())!.height).toBeGreaterThan(
-    (await stack.boundingBox())!.height,
+  expect(play!.height).toBeGreaterThan(250);
+  expect(play!.height).toBeLessThan((play!.width * 9) / 16);
+  const videoBox = (await video.boundingBox())!;
+  const stackBox = (await stack.boundingBox())!;
+  expect(stackBox.y + stackBox.height).toBeCloseTo(
+    videoBox.y + videoBox.height,
+    0,
   );
-  expect((await cards.first().boundingBox())?.height).toBe(96);
+  const ladder = (await page
+    .getByRole("region", { name: "Top players" })
+    .boundingBox())!;
+  expect(ladder.y - stackBox.y - stackBox.height).toBeCloseTo(24, 0);
+
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  const widePlayer = (await video
+    .getByRole("button", { name: /^Play / })
+    .boundingBox())!;
+  const wideStack = (await stack.boundingBox())!;
+  const wideLadder = (await page
+    .getByRole("region", { name: "Top players" })
+    .boundingBox())!;
+  expect(widePlayer.height / ((widePlayer.width * 9) / 16)).toBeGreaterThan(
+    0.75,
+  );
+  expect(wideLadder.y - wideStack.y - wideStack.height).toBeCloseTo(24, 0);
+  await page.setViewportSize({ width: 1280, height: 800 });
 
   await page.route("**/v1/servers/*/*/players", (route) =>
     route.fulfill({ json: { players: [] } }),
@@ -65,7 +86,15 @@ test("the homepage shows scrollable example channels above the sign-in and cente
   const viewport = railStreams.getByRole("region", {
     name: "Example channels",
   });
-  await expect(viewport.getByText("Copper Kestrel")).toBeVisible();
+  await expect(viewport.getByText("Streamer1")).toBeVisible();
+  await expect(viewport.getByRole("listitem")).toHaveCount(5);
+  for (let number = 1; number <= 5; number++) {
+    const row = viewport.getByRole("listitem").nth(number - 1);
+    await expect(
+      row.getByText(`Streamer${number}`, { exact: true }),
+    ).toBeAttached();
+    await expect(row.getByText(/^(CS: Source|Momentum Mod)$/)).toBeAttached();
+  }
   await expect(viewport.getByRole("link")).toHaveCount(0);
   const avatarColors = await viewport
     .locator('li > span[aria-hidden="true"]')
@@ -76,6 +105,11 @@ test("the homepage shows scrollable example channels above the sign-in and cente
   expect(await viewport.evaluate((el) => el.scrollHeight)).toBeGreaterThan(
     await viewport.evaluate((el) => el.clientHeight),
   );
+  expect(
+    await viewport.evaluate(
+      (el) => getComputedStyle(el, "::-webkit-scrollbar").width,
+    ),
+  ).toBe("5px");
   await viewport.focus();
   await viewport.press("End");
   await expect
@@ -94,6 +128,11 @@ test("the homepage shows scrollable example channels above the sign-in and cente
   await page.goto("/");
   await expect(rail).toBeHidden();
   await expect(streams).toBeVisible();
+  const mobileVideo = page.getByRole("region", { name: "Latest video" });
+  const play = (await mobileVideo
+    .getByRole("button", { name: /^Play / })
+    .boundingBox())!;
+  expect(play.width / play.height).toBeCloseTo(16 / 9, 2);
   const footer = page.getByRole("contentinfo");
   await expect(footer.getByRole("link", { name: "Ruleset" })).toHaveCount(0);
   await expect(
