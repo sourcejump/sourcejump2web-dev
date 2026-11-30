@@ -38,3 +38,31 @@
     background: var(--color-accent-soft);
   }
 }
+
+/* The Streaming Now list keeps a narrow scrollbar separate from the sidebar's own scroll area. */
+@media (forced-colors: none) {
+  .stream-channel-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-text-subtle) transparent;
+  }
+
+  @supports selector(::-webkit-scrollbar) {
+    .stream-channel-scroll {
+      scrollbar-width: auto;
+      scrollbar-color: auto;
+    }
+
+    .stream-channel-scroll::-webkit-scrollbar {
+      width: 5px;
+    }
+
+    .stream-channel-scroll::-webkit-scrollbar-thumb {
+      background: var(--color-text-subtle);
+      border-radius: 999px;
+    }
+
+    .stream-channel-scroll::-webkit-scrollbar-thumb:hover {
+      background: var(--color-text-muted);
+    }
+  }
+}
