@@ -1,6 +1,7 @@
 // The home page: the latest video beside the busiest servers, the newest records beside the top players, and
 // the newest maps.
 import { connection } from "next/server";
+import { Suspense } from "react";
 import { channelVideos } from "@/features/youtube/channel";
 import {
   bonusMapTiers,
@@ -14,6 +15,7 @@ import { HomeLadder } from "./HomeLadder";
 import { HomeMaps } from "./HomeMaps";
 import { HomeRecords } from "./HomeRecords";
 import { HomeServers } from "./HomeServers";
+import { HomeTwitch } from "./HomeTwitch";
 import { HomeVideo } from "./HomeVideo";
 
 export async function Home() {
@@ -42,6 +44,9 @@ export async function Home() {
             <HomeServers servers={servers} />
           </div>
         )}
+        <Suspense fallback={null}>
+          <HomeTwitch />
+        </Suspense>
         <HomeRecords
           runs={latest}
           mapTiers={mapTiers}
