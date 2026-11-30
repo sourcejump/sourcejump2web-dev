@@ -80,6 +80,14 @@ test("the homepage shows scrollable example channels above the sign-in and cente
 }) => {
   await page.goto("/");
   const rail = page.locator("#side-rail");
+  const wordmark = (await rail
+    .getByRole("link", { name: "SourceJump home" })
+    .boundingBox())!;
+  const sidebar = (await rail.boundingBox())!;
+  expect(wordmark.x + wordmark.width / 2).toBeCloseTo(
+    sidebar.x + (sidebar.width - 1) / 2,
+    0,
+  );
   const streams = page.getByRole("region", { name: "Streaming now" });
   const railStreams = rail.getByRole("region", { name: "Streaming now" });
   await expect(railStreams).toBeVisible();
@@ -130,6 +138,15 @@ test("the homepage shows scrollable example channels above the sign-in and cente
     desktopFooter.getByText("servers online", { exact: true }),
   ).toBeVisible();
 
+  const serverMetric = desktopFooter
+    .getByRole("listitem")
+    .filter({ hasText: /servers online/i });
+  const square = serverMetric.locator('[aria-hidden="true"]');
+  await expect(square).toBeVisible();
+  await expect(square).toHaveCSS("border-radius", "0px");
+  await expect(square).toHaveCSS("width", "6px");
+  await expect(square).toHaveCSS("height", "6px");
+
   await page.getByRole("link", { name: "Leaderboards", exact: true }).click();
   await expect(railStreams).toHaveCount(0);
   await page.setViewportSize({ width: 320, height: 844 });
@@ -149,6 +166,22 @@ test("the homepage shows scrollable example channels above the sign-in and cente
   for (const metric of ["Playing", "Servers online", "Runs", "Records"]) {
     await expect(footer.getByText(metric, { exact: true })).toBeVisible();
   }
-  const metrics = await footer.getByRole("list").boundingBox();
-  expect(metrics!.x + metrics!.width / 2).toBeCloseTo(160, 0);
+  await expect(square).toBeVisible();
+  await expect(footer).toHaveCSS("height", "56px");
+  const metrics = (await footer.getByRole("list").boundingBox())!;
+  const footerBox = (await footer.boundingBox())!;
+  expect(metrics.x + metrics.width / 2).toBeCloseTo(160, 0);
+  expect(metrics.y - footerBox.y).toBeGreaterThanOrEqual(8);
+  expect(
+    footerBox.y + footerBox.height - metrics.y - metrics.height,
+  ).toBeGreaterThanOrEqual(8);
+  const metricsAtMobile = footer.getByRole("listitem");
+  const widths = await metricsAtMobile.evaluateAll((items) =>
+    items.map((item) => item.getBoundingClientRect().width),
+  );
+  expect(new Set(widths).size).toBe(1);
+  const bottomPadding = await page
+    .getByRole("main")
+    .evaluate((main) => getComputedStyle(main.parentElement!).paddingBottom);
+  expect(bottomPadding).toBe("56px");
 });
