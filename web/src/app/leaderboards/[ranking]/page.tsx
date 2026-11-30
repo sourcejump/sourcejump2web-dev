@@ -1,54 +1,16 @@
-// One leaderboard in full: /leaderboards/points or /leaderboards/completed, with the overview's choices.
-import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+// Keep existing links to the old full standings pages working.
+import { notFound, redirect } from "next/navigation";
 import {
-  LeaderboardList,
-  listTitle,
-  type Ranking,
-} from "@/features/leaderboards/LeaderboardList";
-import { Page } from "@/ui/Page";
+  leaderboardHref,
+  leaderboardRequest,
+} from "@/features/leaderboards/boardRoute";
 
-const rankings: readonly string[] = ["points", "completed"] satisfies Ranking[];
-
-export async function generateMetadata({
-  params,
-  searchParams,
-}: PageProps<"/leaderboards/[ranking]">): Promise<Metadata> {
-  const [{ ranking }, { track }] = await Promise.all([params, searchParams]);
-  if (!rankings.includes(ranking)) return {};
-  return {
-    title: listTitle(
-      ranking as Ranking,
-      typeof track === "string" ? track : undefined,
-    ),
-  };
-}
-
-export default function LeaderboardListPage({
+export default async function LeaderboardListPage({
   params,
   searchParams,
 }: PageProps<"/leaderboards/[ranking]">) {
-  return (
-    <Page
-      width="fill"
-      className="mx-auto max-w-(--breakpoint-2xl) px-4 py-5 lg:px-6 lg:py-6"
-    >
-      {Promise.all([params, searchParams]).then(
-        ([{ ranking }, { style, track, view, page }]) => {
-          if (!rankings.includes(ranking)) notFound();
-          return (
-            <LeaderboardList
-              ranking={ranking as Ranking}
-              params={{
-                style: typeof style === "string" ? style : undefined,
-                track: typeof track === "string" ? track : undefined,
-                view: typeof view === "string" ? view : undefined,
-              }}
-              page={typeof page === "string" ? page : undefined}
-            />
-          );
-        },
-      )}
-    </Page>
-  );
+  const [{ ranking }, search] = await Promise.all([params, searchParams]);
+  if (ranking !== "points" && ranking !== "completed") notFound();
+  const { filters, page } = leaderboardRequest({ ...search, rank: ranking });
+  redirect(leaderboardHref(filters, ranking, page));
 }
