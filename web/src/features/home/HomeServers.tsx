@@ -8,7 +8,6 @@ import { ServerPlayers } from "./ServerPlayers";
 
 export function HomeServers({ servers }: { servers: ListedServer[] }) {
   return (
-    // No header: the cards set the row height, and the video beside them fills it.
     <section aria-label="Servers" className="flex min-w-0 flex-1">
       <ul className="grid flex-1 auto-rows-fr gap-3">
         {byActivity(servers)

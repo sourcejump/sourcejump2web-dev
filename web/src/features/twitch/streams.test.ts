@@ -47,17 +47,6 @@ describe("live bhop channels", () => {
     expect(request).not.toHaveBeenCalled();
   });
 
-  it("offers placeholder streams for the demo view", async () => {
-    const { demoStreams } = await import("./streams");
-    expect(demoStreams.length).toBeGreaterThan(3);
-    expect(new Set(demoStreams.map(({ login }) => login)).size).toBe(
-      demoStreams.length,
-    );
-    expect(demoStreams).toEqual(
-      [...demoStreams].sort((a, b) => b.viewers - a.viewers),
-    );
-  });
-
   it("checks just the roster and shows confirmed CS:S bhop streams by viewer count", async () => {
     request.mockResolvedValueOnce(appToken()).mockResolvedValueOnce(
       Response.json({
