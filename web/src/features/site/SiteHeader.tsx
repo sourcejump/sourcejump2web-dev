@@ -1,44 +1,32 @@
+// The phone and tablet header: the sections menu, wordmark and account. Wide screens get the side panel instead.
 import { Suspense } from "react";
-import { Play } from "next/font/google";
 import { Link } from "@/ui/Link";
 import { AccountArea } from "./AccountArea";
 import { HeaderSearch } from "./HeaderSearch";
-import { HeaderShell } from "./HeaderShell";
 import { SiteNav, SiteNavLinks } from "./SiteNav";
-import styles from "./SiteHeader.module.css";
-
-const wordmark = Play({ weight: "700", subsets: ["latin"] });
+import { Wordmark } from "./Wordmark";
 
 export function SiteHeader() {
   return (
-    <HeaderShell>
-      <div className={styles.shell}>
-        <Link
-          href="/"
-          className={`${wordmark.className} ${styles.wordmark}`}
-          aria-label="SourceJump"
-        >
-          SOURCE<span>JUMP</span>
-        </Link>
-        <Suspense fallback={<SiteNavLinks pathname={null} />}>
-          <SiteNav />
-        </Suspense>
-        <div className={styles.right}>
-          <div className={styles.search}>
-            <Suspense fallback={<div className="size-9 xl:w-60" />}>
-              <HeaderSearch />
-            </Suspense>
-          </div>
-          <div className={styles.account}>
-            <Suspense>
-              <AccountArea />
-            </Suspense>
-          </div>
-        </div>
-        <Suspense fallback={null}>
+    <header
+      // Named so page fades leave the header in place (motion.css).
+      style={{ viewTransitionName: "site-header" }}
+      className="border-border bg-bg/90 sticky top-0 z-20 h-16 border-b backdrop-blur-md lg:hidden"
+    >
+      <div className="flex h-full items-center gap-2 px-4">
+        <Suspense fallback={<SiteNavLinks pathname={null} mobile />}>
           <SiteNav mobile />
         </Suspense>
+        <Link href="/" aria-label="SourceJump home" className="shrink-0">
+          <Wordmark />
+        </Link>
+        <div className="ml-auto flex items-center gap-2">
+          <HeaderSearch compact />
+          <Suspense>
+            <AccountArea />
+          </Suspense>
+        </div>
       </div>
-    </HeaderShell>
+    </header>
   );
 }

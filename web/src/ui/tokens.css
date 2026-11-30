@@ -8,27 +8,31 @@
 @theme {
   --color-*: initial;
 
-  /* `gutter` is the continuous page background, followed by the inset and raised surfaces. */
-  --color-gutter: #111418;
-  --color-bg: #171c22;
-  --color-surface: #1b2129;
-  --color-surface-raised: #232b35;
-  --color-surface-overlay: #2b3541;
-  --color-border: #2b333e;
-  --color-border-strong: #3b4a5c;
+  /* Surfaces, darkest to lightest. */
+  /* Near-black neutrals with no hue, so the blue accent is the only color in the chrome. */
+  --color-bg: #09090b;
+  --color-gutter: #09090b;
+  --color-surface: #0f1012;
+  --color-surface-raised: #16171a;
+  --color-surface-overlay: #1c1d21;
+  --color-border: #1f2024;
+  --color-border-strong: #2e3036;
 
-  --color-text: #e5ebf2;
-  --color-text-muted: #a7b4c4;
-  --color-text-subtle: #919eae;
+  --color-text: #ececee;
+  --color-text-muted: #8d8f97;
+  --color-text-subtle: #5d5f67;
 
   /* The one accent. `on-accent` is text on an accent fill. */
-  --color-accent: #55c3f1;
-  --color-accent-hover: #82d5f5;
-  --color-accent-soft: rgb(85 195 241 / 0.12);
-  --color-on-accent: #071b29;
+  --color-accent: #3d8bff;
+  --color-accent-hover: #6aa6ff;
+  --color-accent-soft: rgb(61 139 255 / 0.12);
+  --color-on-accent: #020814;
 
-  --color-success: #4cc38a;
-  --color-success-soft: rgb(76 195 138 / 0.12);
+  /* Video scrims and the like, where content sits over imagery. */
+  --color-scrim: rgb(5 5 7 / 0.85);
+
+  --color-success: #3ddc84;
+  --color-success-soft: rgb(61 220 132 / 0.12);
   --color-warning: #e8b931;
   --color-warning-soft: rgb(232 185 49 / 0.12);
   --color-danger: #f06a6a;
@@ -62,18 +66,17 @@
   --container-content: calc((100% + 56rem) / 2);
 
   --font-*: initial;
-  --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
-  /* Game servers' names, as a server browser shows them. */
-  --font-server: var(--font-exo), var(--font-geist), ui-sans-serif, sans-serif;
+  /* The faces come from next/font in the root layout. `brand` is only for the SOURCEJUMP wordmark. */
+  --font-sans: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-manrope), ui-sans-serif, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-brand: var(--font-play), var(--font-manrope), sans-serif;
+  --font-server: var(--font-exo), var(--font-manrope), sans-serif;
 
-  /* Weights matched to how Play, the site's font before Geist, looked at its 400 and 700 (stroke against letter
-     height). Play had no 500, so medium rendered as regular; it still does. */
-  --font-weight-normal: 450;
-  --font-weight-medium: 450;
-  --font-weight-bold: 700;
-
-  /* Type scale. A 15px base keeps the dense boards compact. */
+  /* Type scale. */
   --text-*: initial;
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: 1rem;
   --text-xs: 0.75rem;
   --text-xs--line-height: 1rem;
   --text-sm: 0.8125rem;
@@ -95,14 +98,17 @@
      and rows nested inside a frame (outer minus padding). */
   --radius-*: initial;
   --radius-sm: 4px;
-  --radius-md: 8px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
   --radius-full: 9999px;
 
   --shadow-*: initial;
   --shadow-popover: 0 8px 24px rgb(3 8 15 / 0.5), 0 2px 6px rgb(3 8 15 / 0.4);
   --shadow-dialog: 0 24px 64px rgb(3 8 15 / 0.6);
-  --shadow-glow: 0 0 0 1px var(--color-accent), 0 0 16px rgb(0 200 240 / 0.35);
-  /* Text laid over a picture (a map's banner), readable without darkening the picture. */
+  --shadow-glow: 0 0 0 1px var(--color-accent), 0 0 16px rgb(45 180 238 / 0.35);
+
+  /* The maps keep their labels readable over light cover images. */
   --text-shadow-over-image:
     0 1px 2px rgb(3 8 15 / 0.9), 0 0 12px rgb(3 8 15 / 0.7);
 
@@ -120,4 +126,15 @@
   /* Count-up length; read by CountUp in JavaScript. */
   --duration-count: 900ms;
   color-scheme: dark;
+}
+
+/* Named column layouts, so features avoid arbitrary grid values. */
+@utility grid-cols-main-aside {
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+}
+@utility grid-cols-fill-auto {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+@utility grid-cols-player-map-time {
+  grid-template-columns: minmax(0, 5fr) minmax(0, 4fr) auto;
 }

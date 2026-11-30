@@ -48,16 +48,24 @@ export async function Leaderboards({
   ]);
   const formula = points?.points ?? completed?.points;
   const apiQuery = boardApiQuery(choice);
+  const noun = choice.track === "bonuses" ? "bonuses" : "maps";
+  const outOf = completed?.out_of ?? 0;
+  const description = choice.legacy
+    ? "Records from the old site, before SourceJump 2.0."
+    : `${choice.style ? styles.name(choice.style) : "All styles"} · ${choice.track === "bonuses" ? "Bonuses" : "Main tracks"}${outOf > 0 ? ` · ${numbers.format(outOf)} ${noun}` : ""}`;
 
   return (
-    <div className="flex flex-col gap-4">
-      <BoardChoices board={choice} styles={styles} path="/leaderboards" />
+    <div className="flex flex-col gap-5">
+      <h1 className="sr-only">Leaderboards</h1>
+      <div className="flex flex-col gap-3 @3xl:flex-row @3xl:items-center @3xl:justify-between">
+        <BoardChoices board={choice} styles={styles} path="/leaderboards" />
+        <p className="text-text-subtle text-xs font-medium">{description}</p>
+      </div>
       {/* Keyed by the board, so another choice starts both lists again from what the server sent. */}
-      <div key={query} className="grid items-start gap-4 lg:grid-cols-2">
+      <div key={query} className="grid items-start gap-5 @4xl:grid-cols-2">
         <StandingsPanel
           ranking="points"
-          title="Top players"
-          note={formula?.draft && !choice.legacy ? "Draft points" : undefined}
+          title="Points"
           full={`/leaderboards/points${query}`}
           param={PAGE_PARAM.points}
           apiQuery={apiQuery}
@@ -75,7 +83,6 @@ export async function Leaderboards({
         <StandingsPanel
           ranking="completed"
           title={completedLabel(choice.track)}
-          note={completed && `Out of ${numbers.format(completed.out_of)}`}
           full={`/leaderboards/completed${query}`}
           param={PAGE_PARAM.completed}
           apiQuery={apiQuery}

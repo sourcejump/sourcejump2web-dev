@@ -43,10 +43,11 @@ type State =
   | { status: "found"; found: Found }
   | { status: "failed" };
 
-export function HeaderSearch() {
+export function HeaderSearch({ compact = false }: { compact?: boolean }) {
   const router = useRouter();
   const pathname = usePathname();
   const listId = useId();
+  const root = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const [text, setText] = useState("");
   const [state, setState] = useState<State>({ status: "idle" });
@@ -65,6 +66,7 @@ export function HeaderSearch() {
       const target = event.target as HTMLElement;
       if (
         event.key !== "/" ||
+        !root.current?.getClientRects().length ||
         event.metaKey ||
         event.ctrlKey ||
         event.altKey ||
@@ -215,7 +217,7 @@ export function HeaderSearch() {
   const showList = open && state.status !== "idle";
 
   return (
-    <div className="relative flex items-center">
+    <div ref={root} className="relative flex items-center">
       {/* The button that opens the field where the header has no room for it. */}
       <button
         type="button"
@@ -225,7 +227,8 @@ export function HeaderSearch() {
           requestAnimationFrame(() => input.current?.focus());
         }}
         className={classNames(
-          "text-text-muted hover:text-text hover:bg-surface-raised flex size-9 items-center justify-center rounded-md transition-colors duration-(--duration-fast) xl:hidden",
+          "text-text-muted hover:text-text hover:bg-surface-raised flex size-9 items-center justify-center rounded-md transition-colors duration-(--duration-fast)",
+          !compact && "xl:hidden",
           expanded && "invisible",
         )}
       >
@@ -235,11 +238,19 @@ export function HeaderSearch() {
         role="search"
         className={classNames(
           // Across the header's row on narrow screens once opened; in its place in the row on wide ones.
-          "bg-gutter z-20 items-center max-xl:fixed max-xl:inset-x-0 max-xl:top-0 max-xl:h-16 max-xl:px-4 xl:relative xl:flex",
+          "bg-gutter z-20 items-center",
+          compact
+            ? "fixed inset-x-0 top-0 h-16 px-4"
+            : "max-xl:fixed max-xl:inset-x-0 max-xl:top-0 max-xl:h-16 max-xl:px-4 xl:relative xl:flex",
           expanded ? "flex" : "hidden",
         )}
       >
-        <div className="group/field relative flex w-full items-center xl:w-64">
+        <div
+          className={classNames(
+            "group/field relative flex w-full items-center",
+            !compact && "xl:w-64",
+          )}
+        >
           <Search
             aria-hidden
             className="text-text-subtle group-focus-within/field:text-accent pointer-events-none absolute left-3 size-4 transition-colors duration-(--duration-fast)"
@@ -304,7 +315,10 @@ export function HeaderSearch() {
             setExpanded(false);
             close();
           }}
-          className="text-text-muted hover:text-text ml-2 flex size-9 shrink-0 items-center justify-center rounded-md xl:hidden"
+          className={classNames(
+            "text-text-muted hover:text-text ml-2 flex size-9 shrink-0 items-center justify-center rounded-md",
+            !compact && "xl:hidden",
+          )}
         >
           <X aria-hidden className="size-4.5" />
         </button>
@@ -316,7 +330,10 @@ export function HeaderSearch() {
             aria-label="Players and maps"
             // Keeps the field focused while a result is clicked.
             onMouseDown={(event) => event.preventDefault()}
-            className="border-border-strong bg-surface-raised shadow-popover absolute top-full right-0 mt-2 max-h-120 overflow-y-auto overscroll-contain rounded-md border p-1.5 text-sm max-xl:inset-x-4 xl:w-96"
+            className={classNames(
+              "border-border-strong bg-surface-raised shadow-popover absolute top-full right-0 mt-2 max-h-120 overflow-y-auto overscroll-contain rounded-md border p-1.5 text-sm",
+              compact ? "inset-x-4" : "max-xl:inset-x-4 xl:w-96",
+            )}
           >
             {state.status === "searching" && (
               <p className="text-text-muted px-3 py-4 text-center">

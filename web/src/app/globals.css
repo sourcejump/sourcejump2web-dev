@@ -3,11 +3,14 @@
 @import "../ui/tokens.css";
 @import "../ui/motion.css";
 
+/* Styles for when the side panel is collapsed: `<html data-rail="collapsed">`, set by RailToggle. */
+@custom-variant rail-collapsed (&:where([data-rail="collapsed"], [data-rail="collapsed"] *));
+
 @layer base {
   /* Taps show the site's own pressed and hover states, not the browser's grey flash, and act without the
      double-tap zoom delay. */
   html {
-    --site-header-height: 80px;
+    --site-header-height: 64px;
     -webkit-tap-highlight-color: transparent;
   }
   a,
@@ -24,12 +27,11 @@
     cursor: pointer;
   }
 
-  /* One background across the viewport, with centered content in the root layout. */
+  /* One background across the viewport, including the rail and bottom status bar. */
   body {
     background: var(--color-gutter);
     color: var(--color-text);
     font-family: var(--font-sans);
-    font-weight: var(--font-weight-normal);
     font-size: var(--text-base);
     line-height: var(--text-base--line-height);
   }
@@ -48,16 +50,5 @@
 
   ::selection {
     background: var(--color-accent-soft);
-  }
-}
-
-@media (max-width: 900px) {
-  html {
-    --site-header-height: 68px;
-  }
-}
-@media (max-width: 600px) {
-  html {
-    --site-header-height: 64px;
   }
 }

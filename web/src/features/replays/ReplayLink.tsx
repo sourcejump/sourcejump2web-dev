@@ -5,7 +5,15 @@ import type { MouseEvent } from "react";
 import { openRun } from "@/features/runs/runDialog";
 import { REPLAY_ANCHOR } from "./anchor";
 
-export function ReplayLink({ runId }: { runId: number }) {
+export function ReplayLink({
+  runId,
+  label = "Watch replay",
+  className = "text-text-muted hover:bg-accent-soft hover:text-accent inline-flex size-6.5 shrink-0 items-center justify-center rounded-md transition-colors duration-(--duration-fast)",
+}: {
+  runId: number;
+  label?: string;
+  className?: string;
+}) {
   function onClick(event: MouseEvent<HTMLAnchorElement>) {
     if (
       event.metaKey ||
@@ -23,9 +31,9 @@ export function ReplayLink({ runId }: { runId: number }) {
     <a
       href={`/runs/${runId}#${REPLAY_ANCHOR}`}
       onClick={onClick}
-      aria-label="Watch replay"
+      aria-label={label}
       title="Watch replay"
-      className="text-text-muted hover:bg-accent-soft hover:text-accent inline-flex size-6.5 shrink-0 items-center justify-center rounded-md transition-colors duration-(--duration-fast)"
+      className={className}
     >
       <Play aria-hidden className="size-3.5 fill-current" />
     </a>
