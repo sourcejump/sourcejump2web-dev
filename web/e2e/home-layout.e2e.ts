@@ -122,6 +122,14 @@ test("the homepage shows scrollable example channels above the sign-in and cente
   ]);
   expect(signInBox!.y - listBox!.y - listBox!.height).toBeLessThan(45);
 
+  const desktopFooter = page.getByRole("contentinfo");
+  await expect(
+    desktopFooter.getByText("playing", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    desktopFooter.getByText("servers online", { exact: true }),
+  ).toBeVisible();
+
   await page.getByRole("link", { name: "Leaderboards", exact: true }).click();
   await expect(railStreams).toHaveCount(0);
   await page.setViewportSize({ width: 320, height: 844 });
@@ -138,7 +146,7 @@ test("the homepage shows scrollable example channels above the sign-in and cente
   await expect(
     footer.getByRole("navigation", { name: "Community" }),
   ).toHaveCount(0);
-  for (const metric of ["Players online", "Servers up", "Runs", "Records"]) {
+  for (const metric of ["Playing", "Servers online", "Runs", "Records"]) {
     await expect(footer.getByText(metric, { exact: true })).toBeVisible();
   }
   const metrics = await footer.getByRole("list").boundingBox();
