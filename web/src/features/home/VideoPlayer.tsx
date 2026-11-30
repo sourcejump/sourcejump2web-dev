@@ -10,7 +10,7 @@ export function VideoPlayer({ video }: { video: ChannelVideo }) {
   // maxres isn't made for every upload; YouTube answers with a 404 placeholder, so fall back to hq.
   const [poster, setPoster] = useState("maxresdefault");
   return (
-    <div className="bg-bg relative aspect-video w-full overflow-hidden">
+    <div className="bg-bg relative aspect-video w-full overflow-hidden @4xl:aspect-2/1 @4xl:max-h-96">
       {playing ? (
         <iframe
           src={`https://www.youtube-nocookie.com/embed/${video.id}?autoplay=1&rel=0&modestbranding=1&playsinline=1`}

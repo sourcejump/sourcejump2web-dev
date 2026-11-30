@@ -2,6 +2,7 @@
 // the newest maps.
 import { connection } from "next/server";
 import { channelVideos } from "@/features/youtube/channel";
+import { classNames } from "@/ui/classNames";
 import {
   bonusMapTiers,
   latestRecords,
@@ -39,7 +40,12 @@ export async function Home() {
           <HomeVideo video={video} />
         </div>
         {servers && servers.length > 0 && (
-          <div className="flex min-w-0 self-start @4xl:col-start-2">
+          <div
+            className={classNames(
+              "flex min-w-0 @4xl:col-start-2",
+              servers.length < 3 && "@4xl:self-end",
+            )}
+          >
             <HomeServers servers={servers} />
           </div>
         )}
