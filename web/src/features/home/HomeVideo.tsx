@@ -3,26 +3,16 @@ import { ArrowUpRight } from "lucide-react";
 import { formatSince } from "@/features/runs/time";
 import { CHANNEL_URL, type ChannelVideo } from "@/features/youtube/channel";
 import { YouTubeIcon } from "@/ui/BrandIcons";
-import { classNames } from "@/ui/classNames";
 import { compact, youtubeWatchUrl } from "./homeFormat";
 import { Empty } from "./HomePanel";
 import { VideoPlayer } from "./VideoPlayer";
 
-export function HomeVideo({
-  video,
-  matchServers = false,
-}: {
-  video: ChannelVideo | undefined;
-  matchServers?: boolean;
-}) {
+export function HomeVideo({ video }: { video: ChannelVideo | undefined }) {
   if (!video) {
     return (
       <section
         aria-label="Latest video"
-        className={classNames(
-          "border-border bg-surface rounded-xl border",
-          matchServers && "@4xl:h-full",
-        )}
+        className="border-border bg-surface rounded-xl border"
       >
         <Empty>
           The latest video couldn&apos;t be loaded.{" "}
@@ -41,12 +31,9 @@ export function HomeVideo({
   return (
     <section
       aria-label="Latest video"
-      className={classNames(
-        "border-border bg-surface flex flex-col overflow-hidden rounded-xl border",
-        matchServers && "@4xl:h-full",
-      )}
+      className="border-border bg-surface flex flex-col overflow-hidden rounded-xl border"
     >
-      <VideoPlayer video={video} fill={matchServers} />
+      <VideoPlayer video={video} />
       <div className="flex items-center gap-4 px-4 py-3">
         <div className="flex min-w-0 flex-1 flex-col">
           <h2 className="font-display truncate text-sm font-bold">

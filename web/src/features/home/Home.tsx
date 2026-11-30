@@ -1,7 +1,6 @@
 // The home page: the latest video beside the busiest servers, the newest records beside the top players, and
 // the newest maps.
 import { connection } from "next/server";
-import { Suspense } from "react";
 import { channelVideos } from "@/features/youtube/channel";
 import {
   bonusMapTiers,
@@ -18,7 +17,7 @@ import { HomeServers } from "./HomeServers";
 import { HomeTwitch } from "./HomeTwitch";
 import { HomeVideo } from "./HomeVideo";
 
-export async function Home({ twitchDemo = false }: { twitchDemo?: boolean }) {
+export async function Home() {
   // Read at request time, never while the site is built: the API isn't reachable then.
   await connection();
   const [videos, records, servers, maps, ranking] = await Promise.all([
@@ -37,16 +36,14 @@ export async function Home({ twitchDemo = false }: { twitchDemo?: boolean }) {
       {/* One grid for both rows, so the video lines up with the records and the servers with the ladder. */}
       <div className="@4xl:grid-cols-main-aside grid gap-6">
         <div className="min-w-0 @4xl:col-start-1">
-          <HomeVideo video={video} matchServers={Boolean(servers?.length)} />
+          <HomeVideo video={video} />
         </div>
         {servers && servers.length > 0 && (
-          <div className="flex min-w-0 @4xl:col-start-2">
+          <div className="flex min-w-0 self-start @4xl:col-start-2">
             <HomeServers servers={servers} />
           </div>
         )}
-        <Suspense fallback={null}>
-          <HomeTwitch demo={twitchDemo} />
-        </Suspense>
+        <HomeTwitch />
         <HomeRecords
           runs={latest}
           mapTiers={mapTiers}
