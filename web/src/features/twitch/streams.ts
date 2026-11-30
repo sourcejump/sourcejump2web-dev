@@ -22,6 +22,14 @@ const DEFAULT_CHANNELS = [
   "biggest_michael",
   "forestbhop",
 ];
+/** Placeholder streams for `/?twitch=demo`, so the section can be reviewed without Twitch credentials. */
+export const demoStreams: TwitchStream[] = [
+  { login: "x_bhop", name: "x_bhop", viewers: 132 },
+  { login: "parzbhop", name: "parzbhop", viewers: 64 },
+  { login: "zasbu", name: "zasbu", viewers: 31 },
+  { login: "hw_wk", name: "hw_wk", viewers: 12 },
+  { login: "forestbhop", name: "forestbhop", viewers: 7 },
+];
 const BHOP = /(?:^|[^a-z0-9])(?:bhop|bunny[ -]?hop(?:ping)?)(?![a-z0-9])/i;
 const NO_BHOP =
   /\b(?:no|without) (?:more )?(?:bhop|bunny[ -]?hop(?:ping)?)(?![a-z0-9])/i;

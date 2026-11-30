@@ -1,12 +1,16 @@
 // Live Twitch channels between the homepage's video and record tables.
 import { Eye } from "lucide-react";
-import { liveBhopStreams, type TwitchStream } from "@/features/twitch/streams";
+import {
+  demoStreams,
+  liveBhopStreams,
+  type TwitchStream,
+} from "@/features/twitch/streams";
 import { compact } from "./homeFormat";
 
 const VISIBLE_STREAMS = 3;
 
-export async function HomeTwitch() {
-  const streams = await liveBhopStreams();
+export async function HomeTwitch({ demo = false }: { demo?: boolean }) {
+  const streams = demo ? demoStreams : await liveBhopStreams();
   if (streams.length === 0) return null;
 
   const more = streams.slice(VISIBLE_STREAMS);
