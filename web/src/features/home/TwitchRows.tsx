@@ -6,31 +6,31 @@ const channels = [
     name: "Copper Kestrel",
     game: "Momentum Mod",
     viewers: 132,
-    color: "bg-amber-800 text-amber-100",
+    color: "bg-tier-3",
   },
   {
     name: "Quiet Circuit",
     game: "CS: Source",
     viewers: 64,
-    color: "bg-sky-800 text-sky-100",
+    color: "bg-accent",
   },
   {
     name: "Slate Orbit",
     game: "Trackmania",
     viewers: 31,
-    color: "bg-indigo-800 text-indigo-100",
+    color: "bg-tier-2",
   },
   {
     name: "Mint Relay",
     game: "Momentum Mod",
     viewers: 12,
-    color: "bg-emerald-800 text-emerald-100",
+    color: "bg-tier-1",
   },
   {
     name: "Frost Signal",
     game: "CS: Source",
     viewers: 7,
-    color: "bg-rose-800 text-rose-100",
+    color: "bg-tier-4",
   },
 ];
 
@@ -62,7 +62,7 @@ export function TwitchRows({ rail = false }: { rail?: boolean }) {
             >
               <span
                 aria-hidden
-                className={`grid size-8 shrink-0 place-items-center rounded-full text-xs font-bold ${color}`}
+                className={`text-bg grid size-8 shrink-0 place-items-center rounded-full text-xs font-bold ${color}`}
               >
                 {name
                   .split(" ")
