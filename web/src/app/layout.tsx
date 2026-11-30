@@ -63,7 +63,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <SideRail />
         {/* The side panel and status bar stay fixed while the page scrolls past them; the padding keeps
             content clear of both. A container, so page layouts can respond to the space they actually get. */}
-        <div className="lg:rail-collapsed:pl-16 @container flex min-h-svh flex-col pb-10 transition-all duration-(--duration-fast) lg:pl-60">
+        <div className="lg:rail-collapsed:pl-16 @container flex min-h-svh flex-col pb-14 transition-all duration-(--duration-fast) lg:pb-10 lg:pl-60">
           {children}
         </div>
         <StatusBar />

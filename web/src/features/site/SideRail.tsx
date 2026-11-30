@@ -15,7 +15,7 @@ export function SideRail() {
       id="side-rail"
       className="border-border bg-bg rail-collapsed:w-16 fixed top-0 bottom-10 left-0 z-20 hidden w-60 flex-col border-r transition-all duration-(--duration-fast) lg:flex"
     >
-      <div className="rail-collapsed:justify-center rail-collapsed:px-0 flex h-20 shrink-0 items-center px-6">
+      <div className="flex h-20 shrink-0 items-center justify-center">
         <Link href="/" aria-label="SourceJump home">
           <Wordmark className="rail-collapsed:hidden text-xl" />
           <Wordmark short className="rail-collapsed:inline hidden text-xl" />
