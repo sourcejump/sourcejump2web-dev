@@ -29,9 +29,9 @@ test.beforeEach(async ({ page }) => {
       json: {
         servers: [
           {
-            hostname: "Quiet server",
+            hostname: "Empty server",
             online: true,
-            players: 3,
+            players: 0,
             max_slots: 64,
             map: map.name,
           },
@@ -89,7 +89,7 @@ test("rail search is aligned and opens live suggestions before typing", async ({
   ).toContainText(map.name);
   await expect(
     list.getByRole("group", { name: "Busiest servers" }).getByRole("option"),
-  ).toHaveText([/Busy hops/, /Quiet server/]);
+  ).toHaveText([/Busy hops/, /Empty server.*0\/64/]);
   const railBox = (await rail.boundingBox())!;
   const inputBox = (await input.boundingBox())!;
   const listBox = (await list.boundingBox())!;
