@@ -30,9 +30,7 @@ export function SideRail() {
           <RailNav />
         </Suspense>
         <div className="rail-collapsed:hidden mt-auto">
-          <Suspense>
-            <RailTwitch />
-          </Suspense>
+          <RailTwitch />
         </div>
       </div>
       <div className="border-border rail-collapsed:flex rail-collapsed:justify-center rail-collapsed:px-3 border-t p-5 pt-4">
