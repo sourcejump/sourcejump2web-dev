@@ -3,7 +3,7 @@
 // changes by the minute. The endpoint doesn't exist yet (docs/plans/server-players-api.md); until it does,
 // the dialog says so.
 import { ChevronRight, Users } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Avatar } from "@/ui/Avatar";
 import { Dialog } from "@/ui/Dialog";
 import { Flag } from "@/ui/Flag";
@@ -41,8 +41,13 @@ export function ServerPlayers({
 }) {
   const [open, setOpen] = useState(false);
   const [listing, setListing] = useState<Listing>({ state: "loading" });
+  const request = useRef<AbortController | null>(null);
+  useEffect(() => () => request.current?.abort(), []);
 
   async function show() {
+    request.current?.abort();
+    const controller = new AbortController();
+    request.current = controller;
     setOpen(true);
     setListing({ state: "loading" });
     try {
@@ -50,8 +55,10 @@ export function ServerPlayers({
         `/v1/servers/${encodeURIComponent(ip)}/${port}/players`,
         {
           cache: "no-store",
+          signal: controller.signal,
         },
       );
+      if (controller.signal.aborted) return;
       if (response.status === 404 || response.status === 405) {
         setListing({ state: "unavailable" });
         return;
@@ -61,9 +68,14 @@ export function ServerPlayers({
         return;
       }
       const body = (await response.json()) as { players: ServerPlayer[] };
+      if (controller.signal.aborted) return;
+      if (!Array.isArray(body.players)) {
+        setListing({ state: "failed" });
+        return;
+      }
       setListing({ state: "loaded", players: body.players });
     } catch {
-      setListing({ state: "failed" });
+      if (!controller.signal.aborted) setListing({ state: "failed" });
     }
   }
 
@@ -83,7 +95,7 @@ export function ServerPlayers({
         onClick={show}
         aria-haspopup="dialog"
         title="See who's playing"
-        className="group/players border-border-strong bg-surface/80 text-text-muted hover:border-accent/40 hover:bg-accent-soft hover:text-accent focus-visible:ring-accent mt-1 flex h-6 w-fit cursor-pointer items-center gap-1.5 rounded-full border pr-1.5 pl-2 text-xs font-semibold tabular-nums backdrop-blur-sm transition-colors duration-(--duration-fast) focus-visible:ring-2 focus-visible:outline-none"
+        className="group/players border-border-strong bg-surface/80 text-text-muted hover:border-accent/40 hover:bg-accent-soft hover:text-accent focus-visible:ring-accent pointer-events-auto mt-1 flex h-6 w-fit cursor-pointer items-center gap-1.5 rounded-full border pr-1.5 pl-2 text-xs font-semibold tabular-nums backdrop-blur-sm transition-colors duration-(--duration-fast) focus-visible:ring-2 focus-visible:outline-none"
       >
         <StatusSquare online />
         <span>
@@ -99,7 +111,14 @@ export function ServerPlayers({
         />
         <span className="sr-only">players, see who&apos;s playing</span>
       </button>
-      <Dialog open={open} onClose={() => setOpen(false)} title={hostname}>
+      <Dialog
+        open={open}
+        onClose={() => {
+          request.current?.abort();
+          setOpen(false);
+        }}
+        title={hostname}
+      >
         <PlayerList listing={listing} />
       </Dialog>
     </>
@@ -111,7 +130,7 @@ function StatusSquare({ online }: { online: boolean }) {
     <span
       aria-hidden
       title={online ? "Online" : "Offline"}
-      className={`size-2 shrink-0 rounded-xs ${online ? "bg-success" : "bg-danger"}`}
+      className={`size-2 shrink-0 rounded-sm ${online ? "bg-success" : "bg-danger"}`}
     />
   );
 }

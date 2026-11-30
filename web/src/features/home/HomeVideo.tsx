@@ -1,18 +1,52 @@
 // The channel's newest upload, playable in place, with its title and a link out to YouTube.
 import { ArrowUpRight } from "lucide-react";
 import { formatSince } from "@/features/runs/time";
-import type { ChannelVideo } from "@/features/youtube/channel";
+import { CHANNEL_URL, type ChannelVideo } from "@/features/youtube/channel";
 import { YouTubeIcon } from "@/ui/BrandIcons";
+import { classNames } from "@/ui/classNames";
 import { compact, youtubeWatchUrl } from "./homeFormat";
+import { Empty } from "./HomePanel";
 import { VideoPlayer } from "./VideoPlayer";
 
-export function HomeVideo({ video }: { video: ChannelVideo }) {
+export function HomeVideo({
+  video,
+  matchServers = false,
+}: {
+  video: ChannelVideo | undefined;
+  matchServers?: boolean;
+}) {
+  if (!video) {
+    return (
+      <section
+        aria-label="Latest video"
+        className={classNames(
+          "border-border bg-surface rounded-xl border",
+          matchServers && "@4xl:h-full",
+        )}
+      >
+        <Empty>
+          The latest video couldn&apos;t be loaded.{" "}
+          <a
+            className="text-accent hover:text-accent-hover"
+            href={CHANNEL_URL}
+            target="_blank"
+            rel="noreferrer"
+          >
+            Watch on YouTube
+          </a>
+        </Empty>
+      </section>
+    );
+  }
   return (
     <section
       aria-label="Latest video"
-      className="border-border bg-surface flex flex-col overflow-hidden rounded-xl border"
+      className={classNames(
+        "border-border bg-surface flex flex-col overflow-hidden rounded-xl border",
+        matchServers && "@4xl:h-full",
+      )}
     >
-      <VideoPlayer video={video} />
+      <VideoPlayer video={video} fill={matchServers} />
       <div className="flex items-center gap-4 px-4 py-3">
         <div className="flex min-w-0 flex-1 flex-col">
           <h2 className="font-display truncate text-sm font-bold">

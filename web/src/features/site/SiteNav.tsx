@@ -5,6 +5,7 @@ import { Link } from "@/ui/Link";
 import { usePathname } from "next/navigation";
 import { classNames } from "@/ui/classNames";
 import { Menu, MenuLink } from "@/ui/Menu";
+import { communityLinks } from "./community";
 import { isCurrent, sections } from "./navigation";
 
 /**
@@ -55,6 +56,13 @@ export function SiteNavLinks({ pathname }: { pathname: string | null }) {
               aria-current={isCurrent(href, pathname) ? "page" : undefined}
               className="aria-[current=page]:text-accent"
             >
+              {label}
+            </MenuLink>
+          ))}
+          <MenuLink href="/ruleset">Ruleset</MenuLink>
+          {communityLinks.map(({ label, href, Icon, size }) => (
+            <MenuLink key={href} href={href} target="_blank" rel="noreferrer">
+              <Icon aria-hidden className={size} />
               {label}
             </MenuLink>
           ))}

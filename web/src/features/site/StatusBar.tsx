@@ -20,14 +20,14 @@ export function StatusBar() {
       </div>
       <Link
         href="/ruleset"
-        className="text-accent hover:text-accent-hover flex shrink-0 items-center gap-1.5 text-sm font-bold transition-colors duration-(--duration-fast)"
+        className="text-accent hover:text-accent-hover hidden shrink-0 items-center gap-1.5 text-sm font-bold transition-colors duration-(--duration-fast) lg:flex"
       >
         <ScrollText aria-hidden className="size-4" />
         Ruleset
       </Link>
       <nav
         aria-label="Community"
-        className="flex flex-1 items-center justify-end gap-0.5"
+        className="hidden flex-1 items-center justify-end gap-0.5 lg:flex"
       >
         {communityLinks.map(({ label, href, Icon, size }) => (
           <a

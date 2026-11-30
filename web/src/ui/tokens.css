@@ -6,6 +6,7 @@
  * keeps Tailwind's 4px grid (`p-4` = 16px), which is already a scale.
  */
 @theme {
+  --container-standings: 100.8rem;
   --breakpoint-compact: 360px;
 
   --color-*: initial;
