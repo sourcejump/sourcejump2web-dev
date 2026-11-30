@@ -4,9 +4,9 @@ import { ScrollText } from "lucide-react";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { monthRunTotals, onlineSummary } from "@/features/home/homeData";
+import { classNames } from "@/ui/classNames";
 import { Link } from "@/ui/Link";
 import { communityLinks } from "./community";
-import { OnlineSquare } from "./OnlineSquare";
 
 const number = new Intl.NumberFormat("en");
 
@@ -60,19 +60,31 @@ async function Figures() {
         <li className="pr-4">
           <Link
             href="/servers"
-            className="hover:text-text flex items-center gap-2 transition-colors duration-(--duration-fast)"
+            className="hover:text-text transition-colors duration-(--duration-fast)"
           >
-            <OnlineSquare players={online.players} />
             <span>
-              <span className="text-text">{number.format(online.players)}</span>{" "}
+              <span
+                className={online.players > 0 ? "text-success" : "text-danger"}
+              >
+                {number.format(online.players)}
+              </span>{" "}
               online
             </span>
           </Link>
         </li>
       )}
       {online && (
-        <li className="hidden px-4 xl:block">
-          <span className="text-text">{online.servers}</span> servers up
+        <li className="hidden items-center gap-2 px-4 xl:flex">
+          <span
+            aria-hidden
+            className={classNames(
+              "size-1.5 shrink-0 rounded-full",
+              online.servers > 0 ? "bg-success" : "bg-danger",
+            )}
+          />
+          <span>
+            <span className="text-text">{online.servers}</span> servers up
+          </span>
         </li>
       )}
       {runs != null && (

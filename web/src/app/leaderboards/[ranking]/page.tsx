@@ -11,6 +11,9 @@ export default async function LeaderboardListPage({
 }: PageProps<"/leaderboards/[ranking]">) {
   const [{ ranking }, search] = await Promise.all([params, searchParams]);
   if (ranking !== "points" && ranking !== "completed") notFound();
-  const { filters, page } = leaderboardRequest({ ...search, rank: ranking });
-  redirect(leaderboardHref(filters, ranking, page));
+  const { filters, sort, page } = leaderboardRequest({
+    ...search,
+    rank: ranking,
+  });
+  redirect(leaderboardHref(filters, sort, page));
 }

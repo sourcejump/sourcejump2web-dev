@@ -289,7 +289,7 @@ export function HeaderSearch({ rail = false }: { rail?: boolean }) {
             onFocus={reopen}
             onClick={reopen}
             onKeyDown={onKeyDown}
-            className="border-border bg-surface text-text placeholder:text-text-subtle focus:border-border-strong focus:bg-bg h-9 w-full rounded-md border pr-8 pl-10 text-sm transition-colors duration-(--duration-fast) outline-none"
+            className="border-border bg-surface text-text placeholder:text-text-subtle focus:border-border-strong h-9 w-full rounded-md border pr-8 pl-10 text-sm transition-colors duration-(--duration-fast) outline-none"
           />
           {text ? (
             <button

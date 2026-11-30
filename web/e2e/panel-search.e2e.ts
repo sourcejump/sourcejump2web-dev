@@ -30,9 +30,12 @@ test("rail search stays aligned and opens only for a query", async ({
     .locator("svg");
   await expect(input).toBeVisible();
   await expect(input).toHaveCSS("border-top-color", "rgb(31, 32, 36)");
+  await expect(input).toHaveCSS("background-color", "rgb(15, 16, 18)");
   expect((await icon.boundingBox())!.x).toBe((await homeIcon.boundingBox())!.x);
   await input.click();
   await expect(input).toHaveCSS("border-top-color", "rgb(46, 48, 54)");
+  await expect(input).toHaveCSS("background-color", "rgb(15, 16, 18)");
+  await expect(icon).toHaveCSS("color", "rgb(61, 139, 255)");
   const list = rail.getByRole("listbox");
   await expect(input).toHaveAttribute("aria-expanded", "false");
   await expect(list).toBeHidden();

@@ -1,7 +1,4 @@
-// Paging a leaderboard without a wait, as on the Activity board: the server sends the chunk of players the page
-// asked for falls in, pages within it turn here at once, and the chunks either side load ahead, so Next and
-// Previous never wait. The page lives in the address (pushed, so Back works), and the pager's links and form still
-// work without script.
+// Use the points API to turn pages locally when it can supply the selected order.
 import { useSearchParams } from "next/navigation";
 import {
   type FormEvent,
@@ -11,26 +8,31 @@ import {
   useRef,
   useState,
 } from "react";
-import { api, type Schemas } from "@/api/client";
+import { api } from "@/api/client";
 import {
+  leaderboardHref,
   pageNumber,
+  type BoardParams,
+  type BoardSort,
   STANDINGS_CHUNK,
   STANDINGS_PAGE_SIZE as PAGE_SIZE,
   standingsChunk,
 } from "./boardRoute";
-
-type Standing = Schemas["ListedStanding"];
+import type { StandingsQuery } from "./standingsData";
+import type { Standing } from "./standingsOrder";
 
 export function useStandingsPages({
-  ranking,
+  sort,
+  filters,
   apiQuery,
   first,
   firstChunk,
   total,
 }: {
-  ranking: Schemas["Ranking"];
-  /** What the API takes for this board, without the paging. */
-  apiQuery: Record<string, string | undefined>;
+  sort: BoardSort;
+  filters: BoardParams;
+  /** Only set when the public API can serve subsequent pages in the selected order. */
+  apiQuery?: StandingsQuery;
   /** The chunk of standings sent by the server. */
   first: Standing[];
   firstChunk: number;
@@ -53,12 +55,13 @@ export function useStandingsPages({
   const load = useCallback(
     (k: number): Promise<boolean> => {
       if (loaded.current[k]) return Promise.resolve(true);
+      if (!apiQuery) return Promise.resolve(false);
       const pending = inFlight.current.get(k);
       if (pending) return pending;
       const request = api
         .GET("/v1/leaderboards/{ranking}", {
           params: {
-            path: { ranking },
+            path: { ranking: "points" },
             query: {
               ...apiQuery,
               limit: STANDINGS_CHUNK,
@@ -82,30 +85,21 @@ export function useStandingsPages({
       inFlight.current.set(k, request);
       return request;
     },
-    [ranking, apiQuery],
+    [apiQuery],
   );
 
   // The page shown, and the chunks either side of it, ready before they're asked for.
   const shownChunk = standingsChunk(page);
   useEffect(() => {
+    if (!apiQuery) return;
     void load(shownChunk).then((ok) => {
       if (!ok) return;
       if ((shownChunk + 1) * STANDINGS_CHUNK < total) void load(shownChunk + 1);
       if (shownChunk > 0) void load(shownChunk - 1);
     });
-  }, [shownChunk, total, load]);
+  }, [apiQuery, shownChunk, total, load]);
 
-  /** The page in the address, keeping the ranking and board filters. */
-  const pageHref = useCallback(
-    (to: number) => {
-      const search = new URLSearchParams(params.toString());
-      if (to > 1) search.set("page", String(to));
-      else search.delete("page");
-      const text = search.toString();
-      return text ? `/leaderboards?${text}` : "/leaderboards";
-    },
-    [params],
-  );
+  const pageHref = (to: number) => leaderboardHref(filters, sort, to);
 
   const turns = useRef(0);
   useEffect(
@@ -156,7 +150,7 @@ export function useStandingsPages({
     if (typed >= 1) void go(typed);
   }
 
-  const chunk = chunks[shownChunk];
+  const chunk = shownChunk === firstChunk ? first : chunks[shownChunk];
   const start = (page - 1) * PAGE_SIZE - shownChunk * STANDINGS_CHUNK;
   return {
     page,
@@ -165,7 +159,7 @@ export function useStandingsPages({
     shown: chunk?.slice(start, start + PAGE_SIZE),
     failed,
     pageHref,
-    onPagerClick,
-    onPagerSubmit,
+    onPagerClick: apiQuery ? onPagerClick : undefined,
+    onPagerSubmit: apiQuery ? onPagerSubmit : undefined,
   };
 }
