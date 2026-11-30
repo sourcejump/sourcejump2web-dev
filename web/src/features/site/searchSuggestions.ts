@@ -42,7 +42,7 @@ export async function loadSearchSuggestions() {
     {
       label: "Busiest servers",
       rows: byActivity(servers?.data?.servers ?? [])
-        .filter((server) => server.online && server.players > 0)
+        .filter((server) => server.online)
         .slice(0, 3)
         .map((server) => ({
           href: "/servers",
