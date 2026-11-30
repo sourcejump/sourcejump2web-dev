@@ -79,7 +79,7 @@ Pages swap in place with no full page load. The old page fades out quickly and t
 Links never prefetch, whether in view or hovered (lead's choice, 2026-10-19). A page loads only once it's opened, and the fade covers the wait. `e2e/navigation.e2e.ts` checks that following a link doesn't reload the page.
 
 ## Layout shell (`web/src/features/site/`)
-The root layout places section links and the account in a collapsible desktop rail or a mobile header. The rail restores its saved width before paint. The status bar pins live counts, the ruleset and community links. Account and status data stream through `<Suspense>`. Search lives on the Players page.
+Desktop uses a collapsible rail. Focus search with `/` or click to see top players, recent record maps and busy servers. Typing shows live matches, players before maps. Mobile uses a sticky header. The status bar shows live counts, the ruleset and community links.
 
 ## Screenshot tests
 `npm run test:ui` (part of `just check`) screenshots `/dev/ui` wide, on a phone, with the menu open and with the dialog open, and fails on any pixel change. After an intended visual change:

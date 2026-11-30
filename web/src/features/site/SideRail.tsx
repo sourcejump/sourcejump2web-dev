@@ -2,6 +2,7 @@
 // Collapsed (RailToggle), it narrows to a column of icons.
 import { Suspense } from "react";
 import { Link } from "@/ui/Link";
+import { HeaderSearch } from "./HeaderSearch";
 import { AccountArea } from "./AccountArea";
 import { RailNav } from "./RailNav";
 import { RailToggle } from "./RailToggle";
@@ -20,6 +21,9 @@ export function SideRail() {
         </Link>
       </div>
       <RailToggle />
+      <div className="shrink-0 px-3">
+        <HeaderSearch />
+      </div>
       <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto py-4">
         <Suspense fallback={<RailNav pathname={null} />}>
           <RailNav />
