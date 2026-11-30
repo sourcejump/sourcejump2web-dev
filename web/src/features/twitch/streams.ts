@@ -6,6 +6,22 @@ export interface TwitchStream {
 }
 
 const LOGIN = /^[a-z0-9_]{1,25}$/;
+const DEFAULT_CHANNELS = [
+  "hw_wk",
+  "x_bhop",
+  "parzbhop",
+  "Jehoshaphatgc",
+  "brylinbhops",
+  "krakoonity",
+  "benlol_l",
+  "tydo___",
+  "zasbu",
+  "tele4",
+  "edgepulse",
+  "plarbhop",
+  "biggest_michael",
+  "forestbhop",
+];
 const BHOP = /(?:^|[^a-z0-9])(?:bhop|bunny[ -]?hop(?:ping)?)(?![a-z0-9])/i;
 const NO_BHOP =
   /\b(?:no|without) (?:more )?(?:bhop|bunny[ -]?hop(?:ping)?)(?![a-z0-9])/i;
@@ -21,7 +37,8 @@ export async function liveBhopStreams(): Promise<TwitchStream[]> {
   const clientId = process.env.SJ_TWITCH_CLIENT_ID?.trim();
   const secret = process.env.SJ_TWITCH_CLIENT_SECRET?.trim();
   const roster = new Set(
-    process.env.SJ_TWITCH_CHANNELS?.toLowerCase()
+    (process.env.SJ_TWITCH_CHANNELS ?? DEFAULT_CHANNELS.join(","))
+      .toLowerCase()
       .split(/[\s,]+/)
       .filter((login) => LOGIN.test(login)),
   );
