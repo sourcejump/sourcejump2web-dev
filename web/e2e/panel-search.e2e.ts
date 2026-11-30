@@ -4,55 +4,6 @@ const contender = { steamid64: "76561198000000001", name: "Catalyst Cat" };
 const map = { name: "bhop_catalyst", tier: 6, players: 829 };
 
 test.beforeEach(async ({ page }) => {
-  await page.route("**/v1/leaderboards?*", (route) =>
-    route.fulfill({
-      json: { top_players: [{ player: contender, rank: 1, points: 95098 }] },
-    }),
-  );
-  await page.route("**/v1/runs?*", (route) =>
-    route.fulfill({
-      json: {
-        runs: [
-          {
-            map: map.name,
-            style: "normal",
-            track: 0,
-            time: 303.371,
-            finished_at: "2026-11-01T00:00:00Z",
-          },
-        ],
-      },
-    }),
-  );
-  await page.route("**/v1/servers", (route) =>
-    route.fulfill({
-      json: {
-        servers: [
-          {
-            hostname: "Empty server",
-            online: true,
-            players: 0,
-            max_slots: 64,
-            map: map.name,
-          },
-          {
-            hostname: "Busy hops",
-            online: true,
-            players: 40,
-            max_slots: 64,
-            map: map.name,
-          },
-          {
-            hostname: "Offline server",
-            online: false,
-            players: 50,
-            max_slots: 64,
-            map: map.name,
-          },
-        ],
-      },
-    }),
-  );
   await page.route("**/v1/players?*", async (route) => {
     const query = new URL(route.request().url()).searchParams.get("q");
     await route.fulfill({
@@ -68,7 +19,7 @@ test.beforeEach(async ({ page }) => {
   await page.goto("/dev/ui");
 });
 
-test("rail search is aligned and opens live suggestions before typing", async ({
+test("rail search stays aligned and opens only for a query", async ({
   page,
 }) => {
   const rail = page.locator("#side-rail");
@@ -81,15 +32,12 @@ test("rail search is aligned and opens live suggestions before typing", async ({
   expect((await icon.boundingBox())!.x).toBe((await homeIcon.boundingBox())!.x);
   await input.click();
   const list = rail.getByRole("listbox");
-  await expect(list.getByRole("group", { name: "Top players" })).toContainText(
-    "95,098 pts",
-  );
-  await expect(
-    list.getByRole("group", { name: "Recently beaten maps" }),
-  ).toContainText(map.name);
-  await expect(
-    list.getByRole("group", { name: "Busiest servers" }).getByRole("option"),
-  ).toHaveText([/Busy hops/, /Empty server.*0\/64/]);
+  await expect(input).toHaveAttribute("aria-expanded", "false");
+  await expect(list).toBeHidden();
+  await input.fill("   ");
+  await expect(list).toBeHidden();
+  await input.fill("cat");
+  await expect(list.getByRole("option")).toHaveCount(2);
   const railBox = (await rail.boundingBox())!;
   const inputBox = (await input.boundingBox())!;
   const listBox = (await list.boundingBox())!;
@@ -103,7 +51,7 @@ test("rail search is aligned and opens live suggestions before typing", async ({
   await expect(list).toBeVisible();
 });
 
-test("typing updates results in place and clears back to suggestions", async ({
+test("typing shows blue players before lavender maps and clearing closes the list", async ({
   page,
 }) => {
   const rail = page.locator("#side-rail");
@@ -114,6 +62,12 @@ test("typing updates results in place and clears back to suggestions", async ({
     /Players.*Catalyst Cat/,
     /Maps.*bhop_catalyst/,
   ]);
+  await expect(
+    list.getByText("Catalyst Cat", { exact: true }).locator(".."),
+  ).toHaveCSS("color", "rgb(106, 166, 255)");
+  await expect(
+    list.getByText("bhop_catalyst", { exact: true }).locator(".."),
+  ).toHaveCSS("color", "rgb(175, 153, 246)");
   await input.press("ArrowDown");
   await expect(
     list.getByRole("option", { name: /Catalyst Cat/ }),
@@ -136,7 +90,7 @@ test("typing updates results in place and clears back to suggestions", async ({
   await input.fill("zzzzz");
   await expect(list).toContainText("No players or maps match");
   await rail.getByRole("button", { name: "Clear the search" }).click();
-  await expect(list.getByRole("group", { name: "Top players" })).toBeVisible();
+  await expect(list).toBeHidden();
 });
 
 test("collapsed rail keeps the search icon aligned and opens a compact field", async ({
@@ -161,14 +115,15 @@ test("collapsed rail keeps the search icon aligned and opens a compact field", a
   const input = rail.getByRole("combobox");
   await expect(input).toBeFocused();
   expect((await input.boundingBox())!.width).toBeLessThan(240);
-  await expect(rail.getByRole("group", { name: "Top players" })).toBeVisible();
-  await input.press("Escape");
+  await expect(rail.getByRole("listbox")).toBeHidden();
   await input.press("Escape");
   await expect(input).toBeHidden();
   await expect(trigger).toBeFocused();
 });
 
-test("an in-flight query cannot reopen dismissed results", async ({ page }) => {
+test("a pending query clears old matches without a placeholder or reopening after Escape", async ({
+  page,
+}) => {
   let release!: () => void;
   const responseAllowed = new Promise<void>((resolve) => {
     release = resolve;
@@ -182,10 +137,14 @@ test("an in-flight query cannot reopen dismissed results", async ({ page }) => {
   const input = page.locator("#side-rail").getByRole("combobox");
   const list = page.locator("#side-rail").getByRole("listbox");
   try {
+    await input.fill("cat");
+    await expect(list.getByRole("option")).toHaveCount(2);
     const request = page.waitForRequest("**/v1/maps?q=wait&*");
     await input.fill("wait");
     await request;
-    await expect(list).toContainText("Searching");
+    await expect(input).toHaveAttribute("aria-busy", "true");
+    await expect(list).toBeHidden();
+    await expect(page.getByText("Searching…", { exact: true })).toBeHidden();
     await input.press("Escape");
     const response = page.waitForResponse("**/v1/maps?q=wait&*");
     release();

@@ -29,6 +29,8 @@
   --color-accent-soft: rgb(61 139 255 / 0.12);
   --color-on-accent: #020814;
 
+  --color-search-map: #af99f6;
+
   /* Video scrims and the like, where content sits over imagery. */
   --color-scrim: rgb(5 5 7 / 0.85);
 

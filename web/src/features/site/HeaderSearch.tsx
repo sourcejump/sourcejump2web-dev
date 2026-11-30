@@ -1,6 +1,7 @@
 "use client";
-// Search the desktop rail, showing suggestions while the field is empty.
-import { Search, X } from "lucide-react";
+// Live player and map search. A brief debounce limits requests during typing, and
+// cached answers make backspacing to a previous query immediate.
+import { Map as MapIcon, Search, Users, X } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import {
   type KeyboardEvent,
@@ -15,11 +16,9 @@ import { formatSince } from "@/features/runs/time";
 import { classNames } from "@/ui/classNames";
 import { Flag } from "@/ui/Flag";
 import { Link } from "@/ui/Link";
-import { loadSearchSuggestions } from "./searchSuggestions";
 
-const PAUSE_MS = 110;
+const PAUSE_MS = 55;
 const SHOWN = 5;
-const SUGGESTIONS_TTL_MS = 60_000;
 /** Answers kept for text already searched; the oldest go first. */
 const KEPT = 40;
 
@@ -33,7 +32,7 @@ interface Found {
 
 type State =
   | { status: "idle" }
-  | { status: "searching" }
+  | { status: "pending" }
   | { status: "found"; found: Found }
   | { status: "failed" };
 
@@ -44,8 +43,6 @@ export function HeaderSearch() {
   const root = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
-  const [suggestions, setSuggestions] =
-    useState<Awaited<ReturnType<typeof loadSearchSuggestions>>>();
   const [text, setText] = useState("");
   const [state, setState] = useState<State>({ status: "idle" });
   const [open, setOpen] = useState(false);
@@ -56,23 +53,6 @@ export function HeaderSearch() {
   const controller = useRef<AbortController | null>(null);
   const sequence = useRef(0);
   const kept = useRef(new Map<string, Found>());
-
-  const showSuggestions = open && !text.trim();
-  const suggestionsLoading = useRef(false);
-  const suggestionsExpireAt = useRef(0);
-
-  function openSuggestions() {
-    setOpen(true);
-    if (suggestionsLoading.current || Date.now() < suggestionsExpireAt.current)
-      return;
-    suggestionsLoading.current = true;
-    void loadSearchSuggestions().then((groups) => {
-      setSuggestions(groups);
-      suggestionsLoading.current = false;
-      if (groups.length)
-        suggestionsExpireAt.current = Date.now() + SUGGESTIONS_TTL_MS;
-    });
-  }
 
   // `/` focuses the search from anywhere that isn't already a text field.
   useEffect(() => {
@@ -113,11 +93,6 @@ export function HeaderSearch() {
     [],
   );
 
-  function show(found: Found) {
-    setState({ status: "found", found });
-    setActive(-1);
-  }
-
   function search(value: string) {
     const query = value.trim();
     window.clearTimeout(timer.current);
@@ -128,21 +103,17 @@ export function HeaderSearch() {
     setOpen(Boolean(query));
     if (!query) {
       setState({ status: "idle" });
-      openSuggestions();
       return;
     }
     const known = kept.current.get(query.toLowerCase());
     if (known) {
-      show({ ...known, query });
+      setState({ status: "found", found: { ...known, query } });
       return;
     }
+    setState({ status: "pending" });
     timer.current = window.setTimeout(async () => {
       const abort = new AbortController();
       controller.current = abort;
-      // Results already up stay until the new ones land; only a first search shows "Searching".
-      setState((current) =>
-        current.status === "found" ? current : { status: "searching" },
-      );
       try {
         const [players, maps] = await Promise.all([
           api.GET("/v1/players", {
@@ -166,7 +137,7 @@ export function HeaderSearch() {
         if (kept.current.size > KEPT) {
           kept.current.delete(kept.current.keys().next().value!);
         }
-        show(found);
+        setState({ status: "found", found });
       } catch (error) {
         if ((error as Error).name === "AbortError") return;
         if (seq === sequence.current) setState({ status: "failed" });
@@ -181,7 +152,7 @@ export function HeaderSearch() {
         ...found.players.map((p) => `/players/${p.steamid64}`),
         ...found.maps.map((m) => `/maps/${encodeURIComponent(m.name)}`),
       ]
-    : (suggestions ?? []).flatMap(({ rows }) => rows.map(({ href }) => href));
+    : [];
 
   function close() {
     setOpen(false);
@@ -209,8 +180,7 @@ export function HeaderSearch() {
       return;
     }
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-      if (targets.length === 0 || (text.trim() && found?.query !== text.trim()))
-        return;
+      if (targets.length === 0) return;
       event.preventDefault();
       setOpen(true);
       const step = event.key === "ArrowDown" ? 1 : -1;
@@ -230,15 +200,19 @@ export function HeaderSearch() {
     if (event.key === "Enter") {
       event.preventDefault();
       const query = text.trim();
-      if (active >= 0 && targets[active] && (!query || found?.query === query))
-        go(targets[active]);
+      if (active >= 0 && targets[active]) go(targets[active]);
       // No result picked: the player search page holds every match, and finds a SteamID too.
       else if (query) go(`/players?q=${encodeURIComponent(query)}`);
     }
   }
 
   const optionId = (index: number) => `${listId}-${index}`;
-  const showList = open && (state.status !== "idle" || showSuggestions);
+  const showList =
+    open && (state.status === "found" || state.status === "failed");
+
+  function reopen() {
+    if (text.trim()) setOpen(true);
+  }
 
   return (
     <div
@@ -289,6 +263,7 @@ export function HeaderSearch() {
             placeholder="Search players or maps"
             aria-label="Search players or maps"
             role="combobox"
+            aria-busy={state.status === "pending" && open}
             aria-expanded={showList}
             aria-controls={listId}
             aria-autocomplete="list"
@@ -299,15 +274,8 @@ export function HeaderSearch() {
               setText(event.target.value);
               search(event.target.value);
             }}
-            onFocus={() => {
-              if (!text.trim()) openSuggestions();
-              else if (text.trim()) setOpen(true);
-            }}
-            onClick={() => {
-              if (open) return;
-              if (text.trim()) setOpen(true);
-              else openSuggestions();
-            }}
+            onFocus={reopen}
+            onClick={reopen}
             onKeyDown={onKeyDown}
             className="border-border bg-surface text-text placeholder:text-text-subtle hover:border-border-strong focus:border-accent focus:bg-bg h-9 w-full rounded-md border pr-8 pl-10 text-sm transition-colors duration-(--duration-fast) outline-none"
           />
@@ -334,9 +302,7 @@ export function HeaderSearch() {
             style={{
               maxHeight: "min(calc(var(--spacing) * 120), calc(100dvh - 9rem))",
             }}
-            aria-label={
-              showSuggestions ? "Search suggestions" : "Players and maps"
-            }
+            aria-label="Players and maps"
             // Keeps the field focused while a result is clicked.
             onMouseDown={(event) => event.preventDefault()}
             className={classNames(
@@ -344,52 +310,6 @@ export function HeaderSearch() {
               "inset-x-0",
             )}
           >
-            {showSuggestions && (
-              <>
-                {suggestions?.length ? (
-                  suggestions.map(({ label, rows }, groupIndex) => (
-                    <Group key={label} label={label}>
-                      {rows.map(({ href, name, country, detail }, index) => {
-                        const position =
-                          suggestions
-                            .slice(0, groupIndex)
-                            .reduce(
-                              (total, group) => total + group.rows.length,
-                              0,
-                            ) + index;
-                        return (
-                          <Option
-                            key={position}
-                            id={optionId(position)}
-                            href={href}
-                            active={active === position}
-                            onPick={leave}
-                            name={
-                              <>
-                                {country && <Flag code={country} />}
-                                <span className="truncate">{name}</span>
-                              </>
-                            }
-                            figure={detail}
-                          />
-                        );
-                      })}
-                    </Group>
-                  ))
-                ) : (
-                  <p className="text-text-muted px-3 py-3">
-                    {suggestions
-                      ? "No suggestions available."
-                      : "Loading suggestions…"}
-                  </p>
-                )}
-              </>
-            )}
-            {state.status === "searching" && (
-              <p className="text-text-muted px-3 py-4 text-center">
-                Searching…
-              </p>
-            )}
             {state.status === "failed" && (
               <p className="text-text-muted px-3 py-4 text-center">
                 Search isn&apos;t available right now. Try again in a moment.
@@ -407,6 +327,7 @@ export function HeaderSearch() {
                       {found.players.map((player, index) => (
                         <Option
                           key={player.steamid64}
+                          category="Players"
                           id={optionId(index)}
                           href={targets[index]!}
                           active={active === index}
@@ -438,6 +359,7 @@ export function HeaderSearch() {
                         return (
                           <Option
                             key={map.name}
+                            category="Maps"
                             id={optionId(index)}
                             href={targets[index]!}
                             active={active === index}
@@ -481,10 +403,30 @@ export function HeaderSearch() {
   );
 }
 
-function Group({ label, children }: { label: string; children: ReactNode }) {
+const categories = {
+  Players: { Icon: Users, color: "text-accent-hover" },
+  Maps: { Icon: MapIcon, color: "text-search-map" },
+};
+
+type SearchCategory = keyof typeof categories;
+
+function Group({
+  label,
+  children,
+}: {
+  label: SearchCategory;
+  children: ReactNode;
+}) {
+  const { Icon, color } = categories[label];
   return (
     <div role="group" aria-label={label}>
-      <div className="text-text-subtle px-2.5 pt-2 pb-1.5 text-xs tracking-widest uppercase">
+      <div
+        className={classNames(
+          "flex items-center gap-1.5 px-2.5 pt-2 pb-1.5 text-xs font-semibold",
+          color,
+        )}
+      >
+        <Icon aria-hidden className="size-3.5" />
         {label}
       </div>
       {children}
@@ -493,6 +435,7 @@ function Group({ label, children }: { label: string; children: ReactNode }) {
 }
 
 function Option({
+  category,
   id,
   href,
   active,
@@ -501,6 +444,7 @@ function Option({
   name,
   figure,
 }: {
+  category: SearchCategory;
   id: string;
   href: string;
   active: boolean;
@@ -526,7 +470,12 @@ function Option({
         {kind && (
           <span className="text-text-subtle text-xs leading-4">{kind}</span>
         )}
-        <span className="text-text flex min-w-0 items-center gap-1.5 font-bold">
+        <span
+          className={classNames(
+            "flex min-w-0 items-center gap-1.5 font-bold",
+            categories[category].color,
+          )}
+        >
           {name}
         </span>
       </span>
