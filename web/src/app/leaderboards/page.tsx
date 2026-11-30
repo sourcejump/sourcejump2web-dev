@@ -1,7 +1,6 @@
 // Leaderboards page: the top players by points and by completions, per style and track, and pre-2.0.
 import type { Metadata } from "next";
 import { Leaderboards } from "@/features/leaderboards/Leaderboards";
-import { SectionTitle } from "@/features/site/SectionTitle";
 import { Page } from "@/ui/Page";
 
 export const metadata: Metadata = {
@@ -13,8 +12,11 @@ export default function LeaderboardsPage({
   searchParams,
 }: PageProps<"/leaderboards">) {
   return (
-    <Page className="gap-6">
-      <SectionTitle>Leaderboards</SectionTitle>
+    // The home page's width and padding, so the two read as one site.
+    <Page
+      width="fill"
+      className="mx-auto max-w-(--breakpoint-2xl) px-4 py-5 lg:px-6 lg:py-6"
+    >
       {searchParams.then(({ style, track, view }) => (
         <Leaderboards
           params={{

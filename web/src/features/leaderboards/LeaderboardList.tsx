@@ -1,9 +1,8 @@
 // One leaderboard in full, by points or by completions, under the same choices as the overview it opens from.
-import { ArrowLeft } from "lucide-react";
 import { api } from "@/api/client";
+import { Empty } from "@/features/home/HomePanel";
 import { currentStyles } from "@/features/ruleset/styles";
-import { Card } from "@/ui/Card";
-import { Link } from "@/ui/Link";
+import { BoardHeader } from "./BoardHeader";
 import {
   type BoardParams,
   BoardChoices,
@@ -17,6 +16,8 @@ import { PointsNote } from "./PointsNote";
 import { StandingsTable } from "./StandingsTable";
 
 export type Ranking = "points" | "completed";
+
+const numbers = new Intl.NumberFormat("en");
 
 export function listTitle(ranking: Ranking, track: string | undefined) {
   return ranking === "points"
@@ -45,35 +46,47 @@ export async function LeaderboardList({
   const query = boardQuery(board, styles);
   const label = completedLabel(board.track);
 
+  const description = [
+    board.legacy
+      ? "Pre-2.0 records"
+      : board.style
+        ? styles.name(board.style)
+        : "All styles",
+    board.legacy ? null : board.track === "bonuses" ? "Bonuses" : "Main tracks",
+    list ? `${numbers.format(list.total)} players` : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-2">
-        <Link
-          href={`/leaderboards${query}`}
-          className="text-text-muted hover:text-accent flex items-center gap-1 self-start text-sm"
-        >
-          <ArrowLeft aria-hidden className="size-3.5" />
-          Leaderboards
-        </Link>
-        <h1 className="text-3xl font-bold">
-          {listTitle(ranking, board.track)}
-        </h1>
-      </div>
-      <BoardChoices
-        board={board}
-        styles={styles}
-        path={`/leaderboards/${ranking}`}
-      />
+      <BoardHeader
+        title={listTitle(ranking, board.track)}
+        description={description}
+        back={{ href: `/leaderboards${query}`, label: "Leaderboards" }}
+      >
+        <BoardChoices
+          board={board}
+          styles={styles}
+          path={`/leaderboards/${ranking}`}
+        />
+      </BoardHeader>
       {!list ? (
-        <p>This leaderboard couldn&apos;t be loaded. Try again in a moment.</p>
+        <div className="border-border bg-surface rounded-xl border">
+          <Empty>
+            This leaderboard couldn&apos;t be loaded. Try again in a moment.
+          </Empty>
+        </div>
       ) : list.standings.length === 0 ? (
-        <Card className="text-text-muted">
-          {ranking === "points"
-            ? !board.legacy && !list.points.tiers
-              ? "Points start once maps have tiers."
-              : "Nobody has points here yet."
-            : "Nobody has finished one yet."}
-        </Card>
+        <div className="border-border bg-surface rounded-xl border">
+          <Empty>
+            {ranking === "points"
+              ? !board.legacy && !list.points.tiers
+                ? "Points start once maps have tiers."
+                : "Nobody has points here yet."
+              : "Nobody has finished one yet."}
+          </Empty>
+        </div>
       ) : (
         <StandingsTable key={query} first={list} completedLabel={label} />
       )}

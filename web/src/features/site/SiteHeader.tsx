@@ -1,28 +1,25 @@
-// The top bar on every page: wordmark, sections, and the account corner.
+// The phone and tablet header: the sections menu, wordmark and account. Wide screens get the side panel instead.
 import { Suspense } from "react";
 import { Link } from "@/ui/Link";
 import { AccountArea } from "./AccountArea";
 import { SiteNav, SiteNavLinks } from "./SiteNav";
+import { Wordmark } from "./Wordmark";
 
 export function SiteHeader() {
   return (
     <header
       // Named so page fades leave the header in place (motion.css).
       style={{ viewTransitionName: "site-header" }}
-      className="border-border bg-bg/90 sticky top-0 z-10 border-b backdrop-blur"
+      className="border-border bg-bg/90 sticky top-0 z-20 border-b backdrop-blur-md lg:hidden"
     >
-      <div className="mx-auto flex h-16 max-w-6xl items-center gap-1 px-4 lg:gap-6">
-        <Link
-          href="/"
-          className="text-lg font-bold tracking-wider whitespace-nowrap uppercase"
-        >
-          Source<span className="text-accent">Jump</span>
-        </Link>
+      <div className="flex h-14 items-center gap-2 px-4">
         <Suspense fallback={<SiteNavLinks pathname={null} />}>
           <SiteNav />
         </Suspense>
-        <div className="ml-auto flex items-center">
-          {/* Depends on the session cookie, so it streams in per request while the shell stays static. */}
+        <Link href="/" aria-label="SourceJump home" className="shrink-0">
+          <Wordmark />
+        </Link>
+        <div className="ml-auto">
           <Suspense>
             <AccountArea />
           </Suspense>

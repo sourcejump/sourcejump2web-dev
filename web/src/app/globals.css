@@ -3,6 +3,9 @@
 @import "../ui/tokens.css";
 @import "../ui/motion.css";
 
+/* Styles for when the side panel is collapsed: `<html data-rail="collapsed">`, set by RailToggle. */
+@custom-variant rail-collapsed (&:where([data-rail="collapsed"], [data-rail="collapsed"] *));
+
 @layer base {
   /* Tailwind leaves buttons with the default arrow; everything clickable here shows the hand. */
   button:not(:disabled),

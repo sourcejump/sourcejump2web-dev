@@ -6,6 +6,7 @@ export const sections = [
   { href: "/players", label: "Players" },
   { href: "/activity", label: "Activity" },
   { href: "/servers", label: "Servers" },
+  { href: "/help", label: "Help" },
 ] as const;
 
 /** A section is current on its own page and on every page below it. */

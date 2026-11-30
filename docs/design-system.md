@@ -5,7 +5,7 @@ One visual language that every page is built from, so pages can't drift apart. S
 "Navy", chosen by the lead on 2026-10-19 (reference: `design/reference.webp`, a direction, not a target).
 - Dark blue slate, never pitch black. One cyan accent; at most one primary button per view.
 - Gamified but professional: medals, tier colors, WR badges, count-ups and small motions. No mascots, confetti, slogans or sales copy.
-- Play for everything. Its digits are all the same width, so times line up in columns without a second font.
+- Manrope for interface text and Geist Mono for monospace. The SourceJump wordmark keeps Play.
 - Header-named pages don't repeat their name: `SectionTitle` keeps a hidden `<h1>` (lead, 2026-11-09).
 - Corners: `rounded-sm` (4px) for badges, `rounded-md` (8px) for controls and rows, `rounded-lg` (12px) only for padded cards and dialogs.
 
@@ -79,7 +79,7 @@ Pages swap in place with no full page load. The old page fades out quickly and t
 Links never prefetch, whether in view or hovered (lead's choice, 2026-10-19). A page loads only once it's opened, and the fade covers the wait. `e2e/navigation.e2e.ts` checks that following a link doesn't reload the page.
 
 ## Layout shell (`web/src/features/site/`)
-Header (wordmark, sections, account corner) and footer, applied in the root layout. On narrow screens the sections collapse into a menu. The account corner and the current-section highlight depend on the request, so each sits in `<Suspense>` and every page's shell stays static. Search lives on the Players page.
+The root layout places section links and the account in a collapsible desktop rail or a mobile header. The rail width is saved in this browser and restored before paint. The pinned status bar carries live counts, the ruleset and community links. Request-dependent account and status data stream through `<Suspense>`. Search lives on the Players page.
 
 ## Screenshot tests
 `npm run test:ui` (part of `just check`) screenshots `/dev/ui` wide, on a phone, with the menu open and with the dialog open, and fails on any pixel change. After an intended visual change:

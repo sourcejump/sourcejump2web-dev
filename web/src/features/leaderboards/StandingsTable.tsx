@@ -105,7 +105,7 @@ export function StandingsTable({
 
   return (
     <div className="flex flex-col gap-4">
-      <Table>
+      <Table className="rounded-xl">
         <TableHead>
           <tr>
             <TableHeaderCell className="w-16">Rank</TableHeaderCell>
@@ -152,12 +152,12 @@ export function StandingsTable({
                 <span className="flex items-center gap-2">
                   <Link
                     href={`/players/${standing.player.steamid64}`}
-                    className="hover:text-accent flex items-center gap-3"
+                    className="hover:text-accent flex items-center gap-3 font-semibold transition-colors duration-(--duration-fast)"
                   >
                     <Avatar
                       name={standing.player.name}
                       src={standing.player.avatar_url ?? undefined}
-                      size="sm"
+                      size="md"
                     />
                     {standing.player.name}
                   </Link>

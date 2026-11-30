@@ -7,8 +7,8 @@ test("following a link doesn't reload the page", async ({ page }) => {
     (window as { stillHere?: boolean }).stillHere = true;
   });
   await page
-    .getByRole("main")
-    .getByRole("link", { name: "Browse maps" })
+    .getByRole("navigation", { name: "Main", exact: true })
+    .getByRole("link", { name: "Maps", exact: true })
     .click();
   await expect(page).toHaveURL(/\/maps$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Maps");
@@ -17,11 +17,12 @@ test("following a link doesn't reload the page", async ({ page }) => {
   ).toBe(true);
 });
 
-// Needs the development seed (`just db`): bhop_forest has runs on several styles and a bonus.
+// The development seed has Sideways runs on bhop_forest. Point at an equivalent map when using another API.
+const fixtureMap = process.env.SJ_E2E_MAP ?? "bhop_forest";
 test("styles switch in place, and a run opens in a dialog without leaving the page", async ({
   page,
 }) => {
-  await page.goto("/maps/bhop_forest");
+  await page.goto(`/maps/${encodeURIComponent(fixtureMap)}`);
   await page.evaluate(() => {
     (window as { stillHere?: boolean }).stillHere = true;
   });

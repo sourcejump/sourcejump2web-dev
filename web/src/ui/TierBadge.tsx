@@ -29,16 +29,15 @@ export function TierBadge({
   tierCount: number;
 }) {
   const color = tierColor(tier, tierCount);
-  // A faint fill of the tier's own color behind the border, so the badge reads as a colored chip at a glance.
   const style = {
     "--tier": color,
-    "--tier-tint": `color-mix(in oklch, ${color} 15%, transparent)`,
+    backgroundColor: `color-mix(in oklch, ${color} 16%, transparent)`,
   } as CSSProperties;
   return (
     <span
       style={style}
       title={`Tier ${tier} of ${tierCount}`}
-      className="inline-flex h-5 items-center rounded-sm border border-(color:--tier) bg-(color:--tier-tint) px-1.5 text-xs font-bold text-(color:--tier)"
+      className="inline-flex h-5 min-w-7 shrink-0 items-center justify-center rounded-md px-1.5 text-xs font-bold text-(color:--tier) tabular-nums"
     >
       T{tier}
     </span>
