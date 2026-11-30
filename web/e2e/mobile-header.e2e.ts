@@ -1,7 +1,7 @@
 // The recovered mobile menu keeps rich section rows and native keyboard/dismissal behavior.
 import { expect, test } from "@playwright/test";
 
-for (const width of [320, 390, 768, 900]) {
+for (const width of [320, 390, 768, 900, 1023]) {
   test(`mobile sections at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 740 });
     await page.goto("/dev/ui");
@@ -40,7 +40,7 @@ for (const width of [320, 390, 768, 900]) {
   });
 }
 
-test("desktop keeps the current header", async ({ page }) => {
+test("desktop shows the sections in the side rail", async ({ page }) => {
   await page.goto("/dev/ui");
   await expect(
     page.getByRole("button", { name: "Sections", exact: true }),
@@ -48,6 +48,6 @@ test("desktop keeps the current header", async ({ page }) => {
   await expect(
     page
       .getByRole("navigation", { name: "Main", exact: true })
-      .getByRole("link", { name: "Records", exact: true }),
+      .getByRole("link", { name: "Activity", exact: true }),
   ).toBeVisible();
 });

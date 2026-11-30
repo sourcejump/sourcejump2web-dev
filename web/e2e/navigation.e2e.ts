@@ -7,7 +7,7 @@ test("following a link doesn't reload the page", async ({ page }) => {
     (window as { stillHere?: boolean }).stillHere = true;
   });
   await page
-    .getByRole("banner")
+    .getByRole("navigation", { name: "Main", exact: true })
     .getByRole("link", { name: "Maps", exact: true })
     .click();
   await expect(page).toHaveURL(/\/maps$/);
@@ -17,11 +17,12 @@ test("following a link doesn't reload the page", async ({ page }) => {
   ).toBe(true);
 });
 
-// Needs the development seed (`just db`): bhop_forest has runs on several styles and a bonus.
+// The local seed has Sideways runs on bhop_forest; previews can supply another map with Sideways runs.
 test("styles switch in place, and a run opens in a dialog without leaving the page", async ({
   page,
 }) => {
-  await page.goto("/maps/bhop_forest");
+  const map = process.env.SJ_E2E_MAP ?? "bhop_forest";
+  await page.goto(`/maps/${encodeURIComponent(map)}`);
   await page.evaluate(() => {
     (window as { stillHere?: boolean }).stillHere = true;
   });
@@ -61,27 +62,23 @@ test("styles switch in place, and a run opens in a dialog without leaving the pa
   ).toBe(true);
 });
 
-test("the shared header stays seamless at the top and becomes fixed with blur on every route", async ({
+test("the desktop rail and status bar stay fixed across routes", async ({
   page,
 }) => {
-  let footer = "";
   for (const route of ["/", "/maps", "/players"]) {
     await page.goto(route);
-    const header = page.getByRole("banner");
-    await expect(header).toHaveCount(1);
-    await expect(header).toHaveAttribute("data-scrolled", "false");
-    await expect(header).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
-    const mark = header.getByRole("link", { name: "SourceJump", exact: true });
-    await expect(mark).toHaveText("SOURCEJUMP");
-    expect(
-      await mark.evaluate((e) => getComputedStyle(e).fontFamily),
-    ).toContain("Play");
-    const text = await page.getByRole("contentinfo").innerText();
-    if (footer) expect(text).toBe(footer);
-    footer = text;
+    const rail = page.locator("#side-rail");
+    const footer = page.getByRole("contentinfo");
+    await expect(rail).toBeVisible();
+    await expect(
+      rail.getByRole("link", { name: "SourceJump home" }),
+    ).toHaveAttribute("href", "/");
+    await expect(rail).toHaveCSS("position", "fixed");
+    await expect(footer.getByRole("link", { name: "Ruleset" })).toBeVisible();
+    await expect(footer).toHaveCSS("position", "fixed");
+    const footerBox = (await footer.boundingBox())!;
+    expect(footerBox.y + footerBox.height).toBe(page.viewportSize()?.height);
     await page.evaluate(() => scrollTo(0, 400));
-    await expect(header).toHaveAttribute("data-scrolled", "true");
-    await expect(header).toHaveCSS("backdrop-filter", "blur(18px)");
-    expect((await header.boundingBox())!.y).toBe(0);
+    expect((await rail.boundingBox())!.y).toBe(0);
   }
 });

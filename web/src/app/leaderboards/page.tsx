@@ -13,8 +13,10 @@ export default function LeaderboardsPage({
   searchParams,
 }: PageProps<"/leaderboards">) {
   return (
-    <Page className="gap-4">
-      <h1 className="text-3xl font-bold">Leaderboards</h1>
+    <Page
+      width="fill"
+      className="mx-auto max-w-(--breakpoint-2xl) px-4 py-5 lg:px-6 lg:py-6"
+    >
       {searchParams.then(
         ({ style, track, view, points_page, completed_page }) => (
           <Leaderboards

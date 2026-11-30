@@ -29,7 +29,10 @@ export default function LeaderboardListPage({
   searchParams,
 }: PageProps<"/leaderboards/[ranking]">) {
   return (
-    <Page className="gap-6">
+    <Page
+      width="fill"
+      className="mx-auto max-w-(--breakpoint-2xl) px-4 py-5 lg:px-6 lg:py-6"
+    >
       {Promise.all([params, searchParams]).then(
         ([{ ranking }, { style, track, view, page }]) => {
           if (!rankings.includes(ranking)) notFound();

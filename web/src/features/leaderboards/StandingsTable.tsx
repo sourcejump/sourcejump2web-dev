@@ -105,7 +105,10 @@ export function StandingsTable({
       {/* On a phone the first view is the rank, the player and the ranked number, ending at the edge; the other
           numbers scroll into view. The lead is the rank column and the ranked number's (measured, with a little
           to spare), with the completed heading on two lines there. */}
-      <Table phoneLead={byPoints ? "9.75rem" : "11.75rem"}>
+      <Table
+        className="rounded-xl"
+        phoneLead={byPoints ? "9.75rem" : "11.75rem"}
+      >
         <TableHead>
           <tr>
             {/* Centered over the medals and numbers, which are narrower than the heading. */}
@@ -158,7 +161,7 @@ export function StandingsTable({
                 <span className="flex min-w-0 items-center gap-1.5">
                   <Link
                     href={`/players/${standing.player.steamid64}`}
-                    className="hover:text-accent flex min-w-0 items-center gap-3"
+                    className="hover:text-accent flex min-w-0 items-center gap-3 font-semibold transition-colors duration-(--duration-fast)"
                   >
                     {/* Left out below 360px, where the name needs the room. */}
                     <Avatar

@@ -27,12 +27,10 @@ const icons: Record<(typeof sections)[number]["href"], LucideIcon> = {
   "/servers": Server,
 };
 
-import styles from "./SiteHeader.module.css";
-
 // Recovered from the navigation before the desktop header redesign.
 export function MobileSiteNav({ pathname }: { pathname: string | null }) {
   return (
-    <div className={styles.mobileMenu}>
+    <div>
       <Menu
         label="Sections"
         sheet

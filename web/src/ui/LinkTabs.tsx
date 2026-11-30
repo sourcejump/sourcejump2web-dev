@@ -29,7 +29,9 @@ export function LinkTabs({
       aria-label={label}
       className={classNames(
         styles.list,
-        "max-w-full overflow-x-auto",
+        // overflow-x-auto alone also scrolls vertically when a caller caps the height, which Windows shows as
+        // a scrollbar with up and down arrows beside the tabs.
+        "max-w-full overflow-x-auto overflow-y-hidden",
         className,
       )}
     >
