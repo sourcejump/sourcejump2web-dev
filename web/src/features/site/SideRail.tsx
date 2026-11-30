@@ -20,9 +20,9 @@ export function SideRail() {
           <Wordmark short className="rail-collapsed:inline hidden text-xl" />
         </Link>
       </div>
-      <div className="flex items-center justify-center gap-1">
-        <HeaderSearch compact />
-        <RailToggle />
+      <RailToggle />
+      <div className="shrink-0 px-3">
+        <HeaderSearch rail />
       </div>
       <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto py-4">
         <Suspense fallback={<RailNav pathname={null} />}>
