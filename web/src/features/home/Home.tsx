@@ -18,7 +18,7 @@ import { HomeServers } from "./HomeServers";
 import { HomeTwitch } from "./HomeTwitch";
 import { HomeVideo } from "./HomeVideo";
 
-export async function Home() {
+export async function Home({ twitchDemo = false }: { twitchDemo?: boolean }) {
   // Read at request time, never while the site is built: the API isn't reachable then.
   await connection();
   const [videos, records, servers, maps, ranking] = await Promise.all([
@@ -45,7 +45,7 @@ export async function Home() {
           </div>
         )}
         <Suspense fallback={null}>
-          <HomeTwitch />
+          <HomeTwitch demo={twitchDemo} />
         </Suspense>
         <HomeRecords
           runs={latest}
