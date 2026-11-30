@@ -667,6 +667,30 @@
             }
           },
           {
+            "name": "times",
+            "in": "query",
+            "description": "True adds each map's `top` three times in the list's style, and its `viewer_time` with `viewer`. Off by\ndefault, so clients that show only the record don't pay for the lookups; the website's map tiles ask.",
+            "required": false,
+            "schema": {
+              "type": [
+                "boolean",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "viewer",
+            "in": "query",
+            "description": "With `times`: a player, by any form of `SteamID`, whose own time and placement each map carries. The\nwebsite sends the signed-in player.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
             "name": "limit",
             "in": "query",
             "description": "1 to 100. Default 50.",
@@ -1144,24 +1168,23 @@
         "tags": [
           "auth"
         ],
-        "summary": "The signed-in player, from the session cookie.",
+        "summary": "The signed-in player, from the session cookie, or `null` for a visitor who isn't signed in.",
+        "description": "Not a `401`: public pages ask on every visit, and a failed request shows as an error in the visitor's\nconsole.",
         "operationId": "me",
         "responses": {
           "200": {
+            "description": "The player, or `null` when not signed in",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Me"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Not signed in",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Me"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 }
               }
             }
@@ -1174,7 +1197,7 @@
         "tags": [
           "players"
         ],
-        "summary": "Players matching a search, most recently active first; or, with no search, players with runs in the last\n30 days.",
+        "summary": "Players matching a search, closest names first; or, with no search, players with runs in the last 30 days,\nmost recently active first.",
         "operationId": "list_players",
         "parameters": [
           {
@@ -1201,6 +1224,18 @@
               ],
               "format": "int64"
             }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "Continue after this point: a `next_cursor` from an earlier page of the same list.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
           }
         ],
         "responses": {
@@ -1214,7 +1249,7 @@
             }
           },
           "422": {
-            "description": "Search too short, or limit out of range",
+            "description": "Search too short, or limit or cursor not valid",
             "content": {
               "application/json": {
                 "schema": {
@@ -1470,6 +1505,18 @@
                 "null"
               ]
             }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Only maps whose name contains this, as the map list searches (spaces match underscores). No near misses.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
           }
         ],
         "responses": {
@@ -1494,6 +1541,101 @@
           },
           "422": {
             "description": "Not a SteamID, or not a valid limit or cursor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/players/{player}/runs": {
+      "get": {
+        "tags": [
+          "players"
+        ],
+        "summary": "The player's valid runs on one map, style and track, fastest first. Takes any `SteamID` form, like the profile.",
+        "operationId": "player_runs",
+        "parameters": [
+          {
+            "name": "player",
+            "in": "path",
+            "description": "SteamID64, SteamID2 (STEAM_0:1:2) or SteamID3 ([U:1:4])",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "map",
+            "in": "query",
+            "description": "Map name.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "style",
+            "in": "query",
+            "description": "Style key.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "track",
+            "in": "query",
+            "description": "0 is the main track, 1 and up are bonuses. Default 0.",
+            "required": false,
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "1 to 100. Default 50: the fastest that many.",
+            "required": false,
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlayerRunPage"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "SourceJump has no such player or map",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Not a SteamID, or not a valid limit",
             "content": {
               "application/json": {
                 "schema": {
@@ -5945,7 +6087,7 @@
         "tags": [
           "staff"
         ],
-        "summary": "Every map's stored viewer file, for staff uploading many at once.",
+        "summary": "Every map's stored viewer file, and the maps with runs that still need one, for staff uploading many at\nonce.",
         "operationId": "list_viewer_files",
         "responses": {
           "200": {
@@ -7016,6 +7158,84 @@
           "invalidated"
         ]
       },
+      "LatestRun": {
+        "type": "object",
+        "required": [
+          "run_id",
+          "map",
+          "style",
+          "track",
+          "time",
+          "finished_at",
+          "world_record"
+        ],
+        "properties": {
+          "finished_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "By the game server's clock."
+          },
+          "map": {
+            "type": "string"
+          },
+          "map_image": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/MapImage",
+                "description": "The map's cover picture, if it has one."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "placement": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Where the run placed on its board when it finished, as on the Activity page. None when it didn't beat\nthe player's own best, so it never placed."
+          },
+          "previous_best": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "The player's best time on the board before this run, in seconds. None when this was their first\nfinish there."
+          },
+          "run_id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "style": {
+            "type": "string"
+          },
+          "tier": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "The board's tier. None while tiers aren't in force or staff haven't set this board's."
+          },
+          "time": {
+            "type": "number",
+            "format": "double",
+            "description": "Seconds."
+          },
+          "track": {
+            "type": "integer",
+            "format": "int32",
+            "description": "0 is the main track, 1 and up are bonuses."
+          },
+          "world_record": {
+            "type": "boolean",
+            "description": "Faster than every valid run before it on the board."
+          }
+        }
+      },
       "Leaderboard": {
         "type": "object",
         "required": [
@@ -7762,7 +7982,7 @@
       },
       "MapStats": {
         "type": "object",
-        "description": "The whole list at a glance, whatever the search or filter.",
+        "description": "The whole list at a glance, whatever the search or filter, except that `newest` and `played_this_week` keep\nto the `tier` filter: someone looking at one tier wants that tier's new and busy maps.",
         "required": [
           "maps",
           "by_tier",
@@ -7894,6 +8114,27 @@
             "format": "int32",
             "description": "The main track's tier."
           },
+          "top": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/PlacedTime"
+            },
+            "description": "With `times`: the main track's three fastest times in the list's style, fastest first. Equal times\nshare a place."
+          },
+          "viewer_time": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/PlacedTime",
+                "description": "With `times` and `viewer`: the viewer's own best on the main track in the list's style. None if they\nhaven't finished it."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "world_record": {
             "oneOf": [
               {
@@ -7973,6 +8214,30 @@
           }
         }
       },
+      "MissingViewerFile": {
+        "type": "object",
+        "description": "A map with runs but no viewer file, so none of its replays can be watched yet.",
+        "required": [
+          "map",
+          "runs",
+          "replays"
+        ],
+        "properties": {
+          "map": {
+            "type": "string"
+          },
+          "replays": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Its stored replays: the ones waiting on the file."
+          },
+          "runs": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Its valid runs."
+          }
+        }
+      },
       "NewestMap": {
         "type": "object",
         "description": "A map that joined the list recently.",
@@ -8007,7 +8272,9 @@
           "track",
           "time",
           "legacy",
-          "run_id"
+          "run_id",
+          "runs",
+          "has_replay"
         ],
         "properties": {
           "finished_at": {
@@ -8017,6 +8284,10 @@
             ],
             "format": "date-time",
             "description": "None only for a few legacy runs whose date the old site stored unreadably."
+          },
+          "has_replay": {
+            "type": "boolean",
+            "description": "Whether `GET /v1/replays/{run_id}` serves this run's replay: it's stored and its style's replays are\npublic. Always false for legacy runs."
           },
           "legacy": {
             "type": "boolean",
@@ -8037,6 +8308,11 @@
             "type": "integer",
             "format": "int64"
           },
+          "runs": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Their valid 2.0 runs on this map, style and track, this one included (`GET /v1/players/{player}/runs`\nlists them); 1 for a legacy run."
+          },
           "style": {
             "type": "string"
           },
@@ -8049,6 +8325,14 @@
             "type": "integer",
             "format": "int32",
             "description": "0 is the main track, 1 and up are bonuses."
+          },
+          "world_record_time": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "Seconds: the board's 2.0 world record now, for how far behind it this time is. None for a legacy run,\nwhose map may not be on 2.0's list."
           }
         }
       },
@@ -8091,6 +8375,34 @@
             ],
             "format": "int64",
             "description": "A top-level comment on the run, or None to unpin."
+          }
+        }
+      },
+      "PlacedTime": {
+        "type": "object",
+        "description": "A personal best on a map's main track and where it places: one more than the number of faster times, as on\nthe map's board.",
+        "required": [
+          "place",
+          "player",
+          "time",
+          "run_id"
+        ],
+        "properties": {
+          "place": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "player": {
+            "$ref": "#/components/schemas/PlayerRef"
+          },
+          "run_id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "time": {
+            "type": "number",
+            "format": "double",
+            "description": "Seconds."
           }
         }
       },
@@ -8178,14 +8490,35 @@
       "PlayerList": {
         "type": "object",
         "required": [
-          "players"
+          "players",
+          "total"
         ],
         "properties": {
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Pass as `cursor` for the players after these. None at the end."
+          },
           "players": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/PlayerSummary"
             }
+          },
+          "tier_count": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Number of tiers in force; None while the community hasn't set tiers, and runs then have no tier."
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64",
+            "description": "How many players the whole list has: everyone the search finds, or everyone with a run in the last\n30 days. A search page past the last match says 0."
           }
         }
       },
@@ -8256,12 +8589,22 @@
           "country_chosen",
           "details_from_old_site",
           "map_count",
+          "maps_by_tier",
+          "activity",
           "styles",
           "all_styles",
           "points_draft",
           "legacy_maps"
         ],
         "properties": {
+          "activity": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            },
+            "description": "Valid runs they finished on each UTC day of the last 365, oldest first and today last."
+          },
           "all_styles": {
             "$ref": "#/components/schemas/StyleTotals",
             "description": "The counts across every style: maps and bonus tracks finished in any of them, and every style's world\nrecords added up."
@@ -8323,6 +8666,14 @@
             "format": "int64",
             "description": "Maps with at least one run, as on the map list: what completed maps are counted out of."
           },
+          "maps_by_tier": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Maps on the map list per main-track tier, tier 1 first: what each tier's completions are counted out of."
+          },
           "name": {
             "type": "string",
             "description": "The name from their latest run, or from Steam if they haven't played yet."
@@ -8341,6 +8692,14 @@
               "$ref": "#/components/schemas/PlayerStyle"
             },
             "description": "One entry per style they hold a personal best in, sorted by style key. Counts are 2.0 alone."
+          },
+          "tier_count": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "The tier count, as on the map list. None until the community has decided one; the `by_tier` counts\nare then empty."
           }
         }
       },
@@ -8375,12 +8734,66 @@
           }
         }
       },
+      "PlayerRun": {
+        "type": "object",
+        "required": [
+          "run_id",
+          "time",
+          "finished_at",
+          "server_id",
+          "server_name"
+        ],
+        "properties": {
+          "finished_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "run_id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "server_id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "server_name": {
+            "type": "string"
+          },
+          "time": {
+            "type": "number",
+            "format": "double",
+            "description": "Seconds."
+          }
+        }
+      },
+      "PlayerRunPage": {
+        "type": "object",
+        "required": [
+          "runs",
+          "total"
+        ],
+        "properties": {
+          "runs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlayerRun"
+            },
+            "description": "Fastest first; equal times by when they were finished."
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64",
+            "description": "All of their valid runs there, which may be more than `runs` holds."
+          }
+        }
+      },
       "PlayerStyle": {
         "type": "object",
         "description": "What the player has done in one style.",
         "required": [
           "style",
           "completed_maps",
+          "completed_by_tier",
           "completed_bonuses",
           "world_records",
           "personal_bests"
@@ -8401,6 +8814,14 @@
             "type": "integer",
             "format": "int64",
             "description": "Bonus tracks they've finished, across all maps."
+          },
+          "completed_by_tier": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Those maps per main-track tier, tier 1 first, out of `maps_by_tier`. Untiered maps aren't counted."
           },
           "completed_maps": {
             "type": "integer",
@@ -8446,9 +8867,18 @@
         "type": "object",
         "required": [
           "steamid64",
-          "name"
+          "name",
+          "activity"
         ],
         "properties": {
+          "activity": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            },
+            "description": "Valid runs finished on each of the last 30 UTC days, oldest first; the last is today."
+          },
           "avatar_url": {
             "type": [
               "string",
@@ -8461,13 +8891,16 @@
               "null"
             ]
           },
-          "last_run_at": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "date-time",
-            "description": "When their latest run finished. None for a player with no runs."
+          "latest_run": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/LatestRun",
+                "description": "Their latest valid run. None for a player with no 2.0 runs."
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "name": {
             "type": "string"
@@ -8952,7 +9385,8 @@
           "track",
           "time",
           "finished_at",
-          "world_record"
+          "world_record",
+          "has_replay"
         ],
         "properties": {
           "finished_at": {
@@ -8967,6 +9401,10 @@
             ],
             "format": "double",
             "description": "Seconds against the board's record when the run finished: negative for a new world record, positive\nwhen slower. None for the board's first run."
+          },
+          "has_replay": {
+            "type": "boolean",
+            "description": "Whether `GET /v1/replays/{run_id}` serves this run's replay: it's stored and its style's replays are\npublic."
           },
           "map": {
             "type": "string"
@@ -9040,6 +9478,14 @@
             ],
             "format": "int32",
             "description": "Number of tiers in force; None while the community hasn't set tiers, and runs then have no tier."
+          },
+          "total": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "How many runs match the filters. Only on the first page (no `cursor`): counting reads every matching\nrun, which a list that loads a page at a time shouldn't pay for again on each page."
           }
         }
       },
@@ -10745,7 +11191,8 @@
       "StoredViewerFiles": {
         "type": "object",
         "required": [
-          "files"
+          "files",
+          "missing"
         ],
         "properties": {
           "files": {
@@ -10754,6 +11201,13 @@
               "$ref": "#/components/schemas/StoredViewerFile"
             },
             "description": "Every map that has a viewer file, by name."
+          },
+          "missing": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MissingViewerFile"
+            },
+            "description": "Every map with a valid run and no viewer file, most stored replays first, then most runs."
           }
         }
       },
@@ -10788,12 +11242,21 @@
         "required": [
           "completed_maps",
           "completed_bonuses",
-          "world_records"
+          "world_records",
+          "completed_by_tier"
         ],
         "properties": {
           "completed_bonuses": {
             "type": "integer",
             "format": "int64"
+          },
+          "completed_by_tier": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Maps whose main track they've finished in any style, per main-track tier, tier 1 first."
           },
           "completed_maps": {
             "type": "integer",

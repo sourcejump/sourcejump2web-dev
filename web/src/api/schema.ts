@@ -346,7 +346,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The signed-in player, from the session cookie. */
+        /**
+         * The signed-in player, from the session cookie, or `null` for a visitor who isn't signed in.
+         * @description Not a `401`: public pages ask on every visit, and a failed request shows as an error in the visitor's
+         *     console.
+         */
         get: operations["me"];
         put?: never;
         post?: never;
@@ -364,8 +368,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Players matching a search, most recently active first; or, with no search, players with runs in the last
-         *     30 days.
+         * Players matching a search, closest names first; or, with no search, players with runs in the last 30 days,
+         *     most recently active first.
          */
         get: operations["list_players"];
         put?: never;
@@ -419,6 +423,23 @@ export interface paths {
         };
         /** The player's personal bests in one style or all of them, a page at a time. Takes any `SteamID` form, like the profile. */
         get: operations["player_personal_bests"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/players/{player}/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The player's valid runs on one map, style and track, fastest first. Takes any `SteamID` form, like the profile. */
+        get: operations["player_runs"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1460,7 +1481,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Every map's stored viewer file, for staff uploading many at once. */
+        /**
+         * Every map's stored viewer file, and the maps with runs that still need one, for staff uploading many at
+         *     once.
+         */
         get: operations["list_viewer_files"];
         put?: never;
         post?: never;
@@ -1863,6 +1887,47 @@ export interface components {
         };
         /** @enum {string} */
         Kind: "run" | "replay" | "invalidated";
+        LatestRun: {
+            /**
+             * Format: date-time
+             * @description By the game server's clock.
+             */
+            finished_at: string;
+            map: string;
+            map_image?: components["schemas"]["MapImage"] | null;
+            /**
+             * Format: int64
+             * @description Where the run placed on its board when it finished, as on the Activity page. None when it didn't beat
+             *     the player's own best, so it never placed.
+             */
+            placement?: number | null;
+            /**
+             * Format: double
+             * @description The player's best time on the board before this run, in seconds. None when this was their first
+             *     finish there.
+             */
+            previous_best?: number | null;
+            /** Format: int64 */
+            run_id: number;
+            style: string;
+            /**
+             * Format: int32
+             * @description The board's tier. None while tiers aren't in force or staff haven't set this board's.
+             */
+            tier?: number | null;
+            /**
+             * Format: double
+             * @description Seconds.
+             */
+            time: number;
+            /**
+             * Format: int32
+             * @description 0 is the main track, 1 and up are bonuses.
+             */
+            track: number;
+            /** @description Faster than every valid run before it on the board. */
+            world_record: boolean;
+        };
         Leaderboard: {
             /** @description Fastest first. Equal times share a rank; the earlier run is listed first. */
             entries: components["schemas"]["LeaderboardEntry"][];
@@ -2193,7 +2258,10 @@ export interface components {
             /** @description Sorted by style, track and rank. One flat list keeps it simple to read in SourcePawn. */
             records: components["schemas"]["Record"][];
         };
-        /** @description The whole list at a glance, whatever the search or filter. */
+        /**
+         * @description The whole list at a glance, whatever the search or filter, except that `newest` and `played_this_week` keep
+         *     to the `tier` filter: someone looking at one tier wants that tier's new and busy maps.
+         */
         MapStats: {
             /**
              * @description Of those, the maps whose main track has each tier, tier 1 first. Empty until a tier count is
@@ -2253,6 +2321,12 @@ export interface components {
              * @description The main track's tier.
              */
             tier?: number | null;
+            /**
+             * @description With `times`: the main track's three fastest times in the list's style, fastest first. Equal times
+             *     share a place.
+             */
+            top?: components["schemas"]["PlacedTime"][] | null;
+            viewer_time?: components["schemas"]["PlacedTime"] | null;
             world_record?: components["schemas"]["WorldRecord"] | null;
         };
         MapTrack: {
@@ -2277,6 +2351,20 @@ export interface components {
             /** @description SteamID64, as a string. */
             steamid64: string;
         };
+        /** @description A map with runs but no viewer file, so none of its replays can be watched yet. */
+        MissingViewerFile: {
+            map: string;
+            /**
+             * Format: int64
+             * @description Its stored replays: the ones waiting on the file.
+             */
+            replays: number;
+            /**
+             * Format: int64
+             * @description Its valid runs.
+             */
+            runs: number;
+        };
         /** @description A map that joined the list recently. */
         NewestMap: {
             /**
@@ -2298,6 +2386,11 @@ export interface components {
              */
             finished_at?: string | null;
             /**
+             * @description Whether `GET /v1/replays/{run_id}` serves this run's replay: it's stored and its style's replays are
+             *     public. Always false for legacy runs.
+             */
+            has_replay: boolean;
+            /**
              * @description A legacy run from the old site, on the main track. Its `run_id` is then the old site's, and it has no
              *     run page.
              */
@@ -2311,6 +2404,12 @@ export interface components {
             rank?: number | null;
             /** Format: int64 */
             run_id: number;
+            /**
+             * Format: int64
+             * @description Their valid 2.0 runs on this map, style and track, this one included (`GET /v1/players/{player}/runs`
+             *     lists them); 1 for a legacy run.
+             */
+            runs: number;
             style: string;
             /**
              * Format: double
@@ -2322,6 +2421,12 @@ export interface components {
              * @description 0 is the main track, 1 and up are bonuses.
              */
             track: number;
+            /**
+             * Format: double
+             * @description Seconds: the board's 2.0 world record now, for how far behind it this time is. None for a legacy run,
+             *     whose map may not be on 2.0's list.
+             */
+            world_record_time?: number | null;
         };
         PersonalBestPage: {
             /** @description Pass as `cursor` for the personal bests after these. None at the end. */
@@ -2337,6 +2442,22 @@ export interface components {
              * @description A top-level comment on the run, or None to unpin.
              */
             comment?: number | null;
+        };
+        /**
+         * @description A personal best on a map's main track and where it places: one more than the number of faster times, as on
+         *     the map's board.
+         */
+        PlacedTime: {
+            /** Format: int64 */
+            place: number;
+            player: components["schemas"]["PlayerRef"];
+            /** Format: int64 */
+            run_id: number;
+            /**
+             * Format: double
+             * @description Seconds.
+             */
+            time: number;
         };
         /** @description A map many players ran lately. */
         PlayedMap: {
@@ -2368,7 +2489,20 @@ export interface components {
             sensitivity?: number | null;
         };
         PlayerList: {
+            /** @description Pass as `cursor` for the players after these. None at the end. */
+            next_cursor?: string | null;
             players: components["schemas"]["PlayerSummary"][];
+            /**
+             * Format: int32
+             * @description Number of tiers in force; None while the community hasn't set tiers, and runs then have no tier.
+             */
+            tier_count?: number | null;
+            /**
+             * Format: int64
+             * @description How many players the whole list has: everyone the search finds, or everyone with a run in the last
+             *     30 days. A search page past the last match says 0.
+             */
+            total: number;
         };
         PlayerPersonalBest: {
             /** Format: date-time */
@@ -2399,6 +2533,8 @@ export interface components {
             privileges: components["schemas"]["Privilege"][];
         };
         PlayerProfile: {
+            /** @description Valid runs they finished on each UTC day of the last 365, oldest first and today last. */
+            activity: number[];
             /**
              * @description The counts across every style: maps and bonus tracks finished in any of them, and every style's world
              *     records added up.
@@ -2430,6 +2566,8 @@ export interface components {
              * @description Maps with at least one run, as on the map list: what completed maps are counted out of.
              */
             map_count: number;
+            /** @description Maps on the map list per main-track tier, tier 1 first: what each tier's completions are counted out of. */
+            maps_by_tier: number[];
             /** @description The name from their latest run, or from Steam if they haven't played yet. */
             name: string;
             /** @description True while points come from the draft formula, as on `GET /v1/leaderboards`; ranks are a draft too. */
@@ -2438,6 +2576,12 @@ export interface components {
             steamid64: string;
             /** @description One entry per style they hold a personal best in, sorted by style key. Counts are 2.0 alone. */
             styles: components["schemas"]["PlayerStyle"][];
+            /**
+             * Format: int32
+             * @description The tier count, as on the map list. None until the community has decided one; the `by_tier` counts
+             *     are then empty.
+             */
+            tier_count?: number | null;
         };
         /**
          * @description A player as leaderboards, records and runs show them: enough to draw their name, avatar and flag, and to
@@ -2452,6 +2596,29 @@ export interface components {
             /** @description SteamID64, as a string. */
             steamid64: string;
         };
+        PlayerRun: {
+            /** Format: date-time */
+            finished_at: string;
+            /** Format: int64 */
+            run_id: number;
+            /** Format: int64 */
+            server_id: number;
+            server_name: string;
+            /**
+             * Format: double
+             * @description Seconds.
+             */
+            time: number;
+        };
+        PlayerRunPage: {
+            /** @description Fastest first; equal times by when they were finished. */
+            runs: components["schemas"]["PlayerRun"][];
+            /**
+             * Format: int64
+             * @description All of their valid runs there, which may be more than `runs` holds.
+             */
+            total: number;
+        };
         /** @description What the player has done in one style. */
         PlayerStyle: {
             bonus_standing?: components["schemas"]["StyleStanding"] | null;
@@ -2460,6 +2627,8 @@ export interface components {
              * @description Bonus tracks they've finished, across all maps.
              */
             completed_bonuses: number;
+            /** @description Those maps per main-track tier, tier 1 first, out of `maps_by_tier`. Untiered maps aren't counted. */
+            completed_by_tier: number[];
             /**
              * Format: int64
              * @description Maps whose main track they've finished.
@@ -2481,13 +2650,11 @@ export interface components {
             world_records: number;
         };
         PlayerSummary: {
+            /** @description Valid runs finished on each of the last 30 UTC days, oldest first; the last is today. */
+            activity: number[];
             avatar_url?: string | null;
             country_code?: string | null;
-            /**
-             * Format: date-time
-             * @description When their latest run finished. None for a player with no runs.
-             */
-            last_run_at?: string | null;
+            latest_run?: components["schemas"]["LatestRun"] | null;
             name: string;
             /** @description SteamID64, as a string. */
             steamid64: string;
@@ -2696,6 +2863,11 @@ export interface components {
              *     when slower. None for the board's first run.
              */
             gap?: number | null;
+            /**
+             * @description Whether `GET /v1/replays/{run_id}` serves this run's replay: it's stored and its style's replays are
+             *     public.
+             */
+            has_replay: boolean;
             map: string;
             /**
              * Format: int64
@@ -2735,6 +2907,12 @@ export interface components {
              * @description Number of tiers in force; None while the community hasn't set tiers, and runs then have no tier.
              */
             tier_count?: number | null;
+            /**
+             * Format: int64
+             * @description How many runs match the filters. Only on the first page (no `cursor`): counting reads every matching
+             *     run, which a list that loads a page at a time shouldn't pay for again on each page.
+             */
+            total?: number | null;
         };
         Record: {
             /** Format: date-time */
@@ -3387,6 +3565,8 @@ export interface components {
         StoredViewerFiles: {
             /** @description Every map that has a viewer file, by name. */
             files: components["schemas"]["StoredViewerFile"][];
+            /** @description Every map with a valid run and no viewer file, most stored replays first, then most runs. */
+            missing: components["schemas"]["MissingViewerFile"][];
         };
         /** @enum {string} */
         StyleFlag: "nolandfix" | "autosync";
@@ -3403,6 +3583,8 @@ export interface components {
         StyleTotals: {
             /** Format: int64 */
             completed_bonuses: number;
+            /** @description Maps whose main track they've finished in any style, per main-track tier, tier 1 first. */
+            completed_by_tier: number[];
             /** Format: int64 */
             completed_maps: number;
             /** Format: int64 */
@@ -3905,6 +4087,16 @@ export interface operations {
                 completed?: boolean | null;
                 /** @description Only maps whose main track has this tier. */
                 tier?: number | null;
+                /**
+                 * @description True adds each map's `top` three times in the list's style, and its `viewer_time` with `viewer`. Off by
+                 *     default, so clients that show only the record don't pay for the lookups; the website's map tiles ask.
+                 */
+                times?: boolean | null;
+                /**
+                 * @description With `times`: a player, by any form of `SteamID`, whose own time and placement each map carries. The
+                 *     website sends the signed-in player.
+                 */
+                viewer?: string | null;
                 /** @description 1 to 100. Default 50. */
                 limit?: number | null;
                 /** @description Maps to skip, for paging. Default 0. */
@@ -4192,21 +4384,13 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description The player, or `null` when not signed in */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Me"];
-                };
-            };
-            /** @description Not signed in */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
+                    "application/json": components["schemas"]["Me"] | null;
                 };
             };
         };
@@ -4222,6 +4406,8 @@ export interface operations {
                 q?: string | null;
                 /** @description 1 to 100. Default 20. */
                 limit?: number | null;
+                /** @description Continue after this point: a `next_cursor` from an earlier page of the same list. */
+                cursor?: string | null;
             };
             header?: never;
             path?: never;
@@ -4237,7 +4423,7 @@ export interface operations {
                     "application/json": components["schemas"]["PlayerList"];
                 };
             };
-            /** @description Search too short, or limit out of range */
+            /** @description Search too short, or limit or cursor not valid */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -4376,6 +4562,8 @@ export interface operations {
                 view?: ("current" | "all" | "legacy") | null;
                 /** @description True for only the personal bests that rank first: their world records, ties included. 2.0 runs only. */
                 records?: boolean | null;
+                /** @description Only maps whose name contains this, as the map list searches (spaces match underscores). No near misses. */
+                q?: string | null;
             };
             header?: never;
             path: {
@@ -4404,6 +4592,55 @@ export interface operations {
                 };
             };
             /** @description Not a SteamID, or not a valid limit or cursor */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    player_runs: {
+        parameters: {
+            query: {
+                /** @description Map name. */
+                map: string;
+                /** @description Style key. */
+                style: string;
+                /** @description 0 is the main track, 1 and up are bonuses. Default 0. */
+                track?: number | null;
+                /** @description 1 to 100. Default 50: the fastest that many. */
+                limit?: number | null;
+            };
+            header?: never;
+            path: {
+                /** @description SteamID64, SteamID2 (STEAM_0:1:2) or SteamID3 ([U:1:4]) */
+                player: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlayerRunPage"];
+                };
+            };
+            /** @description SourceJump has no such player or map */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Not a SteamID, or not a valid limit */
             422: {
                 headers: {
                     [name: string]: unknown;

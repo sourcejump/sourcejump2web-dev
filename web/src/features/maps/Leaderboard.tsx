@@ -7,14 +7,19 @@ import { useEffect, useState } from "react";
 import { api, type Schemas } from "@/api/client";
 import { LegacyBadge } from "@/features/legacy/LegacyBadge";
 import type { View } from "@/features/legacy/views";
+import {
+  ReplayCell,
+  ReplayHeaderCell,
+  TIME_BESIDE_REPLAY,
+} from "@/features/replays/ReplayLink";
 import { RunLink } from "@/features/runs/RunLink";
 import { formatDate, formatGap, formatTime } from "@/features/runs/time";
 import { Avatar } from "@/ui/Avatar";
 import { Badge } from "@/ui/Badge";
-import { Button } from "@/ui/Button";
 import { Flag } from "@/ui/Flag";
 import { Link } from "@/ui/Link";
 import { Medal } from "@/ui/Medal";
+import { ListFooter } from "@/ui/ListFooter";
 import {
   Table,
   TableBody,
@@ -148,12 +153,24 @@ export function Leaderboard({
           <tr>
             <TableHeaderCell className="w-16">Place</TableHeaderCell>
             <TableHeaderCell>Player</TableHeaderCell>
-            <TableHeaderCell numeric>Time</TableHeaderCell>
+            <TableHeaderCell numeric className={TIME_BESIDE_REPLAY}>
+              Time
+            </TableHeaderCell>
+            <ReplayHeaderCell />
+            {/* A phone shows place, player and time; the run's dialog, opened from the time, has the rest. */}
             <TableHeaderCell numeric>Gap</TableHeaderCell>
-            <TableHeaderCell numeric>Jumps</TableHeaderCell>
-            <TableHeaderCell numeric>Strafes</TableHeaderCell>
-            <TableHeaderCell numeric>Sync</TableHeaderCell>
-            <TableHeaderCell numeric>Date</TableHeaderCell>
+            <TableHeaderCell numeric className="hidden md:table-cell">
+              Jumps
+            </TableHeaderCell>
+            <TableHeaderCell numeric className="hidden md:table-cell">
+              Strafes
+            </TableHeaderCell>
+            <TableHeaderCell numeric className="hidden md:table-cell">
+              Sync
+            </TableHeaderCell>
+            <TableHeaderCell numeric className="hidden sm:table-cell">
+              Date
+            </TableHeaderCell>
           </tr>
         </TableHead>
         <TableBody>
@@ -182,27 +199,16 @@ export function Leaderboard({
           </TableBody>
         )}
       </Table>
-      <div className="flex items-center justify-between gap-4">
-        <span className="text-text-muted text-sm tabular-nums">
-          {entries.length === page.total
+      <ListFooter
+        summary={
+          entries.length === page.total
             ? `All ${page.total} players`
-            : `Top ${entries.length} of ${page.total} players`}
-        </span>
-        {failed && (
-          <span className="text-danger text-sm">
-            More couldn&apos;t be loaded. Try again.
-          </span>
-        )}
-        {cursor && (
-          <Button
-            size="sm"
-            onClick={() => void showMore(cursor)}
-            disabled={loading}
-          >
-            {loading ? "Loading…" : "Show more"}
-          </Button>
-        )}
-      </div>
+            : `Top ${entries.length} of ${page.total} players`
+        }
+        onShowMore={cursor ? () => void showMore(cursor) : undefined}
+        loading={loading}
+        failed={failed}
+      />
     </div>
   );
 }
@@ -242,13 +248,17 @@ function EntryRow({
               src={entry.player.avatar_url ?? undefined}
               size="sm"
             />
-            {entry.player.name}
+            <span className="max-w-24 truncate sm:max-w-none">
+              {entry.player.name}
+            </span>
           </Link>
-          <Flag code={entry.player.country_code} />
+          <span className="hidden sm:contents">
+            <Flag code={entry.player.country_code} />
+          </span>
           {entry.legacy && <LegacyBadge />}
         </span>
       </TableCell>
-      <TableCell numeric>
+      <TableCell numeric className={TIME_BESIDE_REPLAY}>
         <RunLink
           runId={entry.run_id}
           legacy={entry.legacy}
@@ -257,6 +267,7 @@ function EntryRow({
           {formatTime(entry.time)}
         </RunLink>
       </TableCell>
+      <ReplayCell runId={entry.run_id} hasReplay={entry.has_replay} />
       <TableCell numeric className="text-text-muted">
         {!entry.legacy && entry.time === record ? (
           <Badge tone="accent">WR</Badge>
@@ -264,16 +275,16 @@ function EntryRow({
           formatGap(entry.time - fastest)
         )}
       </TableCell>
-      <TableCell numeric className="text-text-muted">
+      <TableCell numeric className="text-text-muted hidden md:table-cell">
         {entry.jumps}
       </TableCell>
-      <TableCell numeric className="text-text-muted">
+      <TableCell numeric className="text-text-muted hidden md:table-cell">
         {entry.strafes}
       </TableCell>
-      <TableCell numeric className="text-text-muted">
+      <TableCell numeric className="text-text-muted hidden md:table-cell">
         {sync.format(entry.sync)}%
       </TableCell>
-      <TableCell numeric className="text-text-muted">
+      <TableCell numeric className="text-text-muted hidden sm:table-cell">
         {entry.finished_at ? (
           <time dateTime={entry.finished_at}>
             {formatDate(entry.finished_at)}
