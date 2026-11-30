@@ -1,10 +1,16 @@
-// Style, track, era and ranking filters for the standings table.
+// Style, track and era filters for the standings table.
 import type { Schemas } from "@/api/client";
 import type { currentStyles } from "@/features/ruleset/styles";
 import { ChoiceMenu } from "@/ui/ChoiceMenu";
 import { classNames } from "@/ui/classNames";
 import { Link } from "@/ui/Link";
-import { leaderboardHref, type BoardParams, type Ranking } from "./boardRoute";
+import {
+  leaderboardHref,
+  DEFAULT_SORT,
+  type BoardParams,
+  type BoardSort,
+} from "./boardRoute";
+import type { StandingsQuery } from "./standingsData";
 
 export type Track = Schemas["LeaderboardTrack"];
 type Styles = Awaited<ReturnType<typeof currentStyles>>;
@@ -29,20 +35,28 @@ export function boardFrom(params: BoardParams, styles: Styles): Board {
   };
 }
 
-export function boardHref(board: Board, styles: Styles, ranking: Ranking) {
-  return leaderboardHref(
-    board.legacy
-      ? { view: "legacy" }
-      : {
-          style: board.style === styles.keys[0] ? undefined : board.style,
-          track: board.track === "bonuses" ? board.track : undefined,
-        },
-    ranking,
-  );
+export function sortForBoard(board: Board, sort: BoardSort): BoardSort {
+  if (sort.column === "records" && (board.legacy || board.track === "bonuses"))
+    return DEFAULT_SORT;
+  if (
+    sort.column === "bonus-records" &&
+    (board.legacy || board.track === "main")
+  )
+    return DEFAULT_SORT;
+  return sort;
+}
+
+export function boardParams(board: Board, styles: Styles): BoardParams {
+  return board.legacy
+    ? { view: "legacy" }
+    : {
+        style: board.style === styles.keys[0] ? undefined : board.style,
+        track: board.track === "bonuses" ? board.track : undefined,
+      };
 }
 
 /** What the API takes for a board. */
-export function boardApiQuery(board: Board) {
+export function boardApiQuery(board: Board): StandingsQuery {
   return board.legacy
     ? { view: "legacy" as const }
     : { style: board.style, track: board.track, view: "current" as const };
@@ -51,32 +65,18 @@ export function boardApiQuery(board: Board) {
 export function BoardChoices({
   board,
   styles,
-  ranking,
+  sort,
 }: {
   board: Board;
   styles: Styles;
-  ranking: Ranking;
+  sort: BoardSort;
 }) {
-  const href = (change: Partial<Board>) =>
-    boardHref({ ...board, ...change }, styles, ranking);
+  const href = (change: Partial<Board>) => {
+    const next = { ...board, ...change };
+    return leaderboardHref(boardParams(next, styles), sortForBoard(next, sort));
+  };
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <ChoiceMenu
-        label="Rank by"
-        options={[
-          {
-            value: "points",
-            label: "Points",
-            href: boardHref(board, styles, "points"),
-          },
-          {
-            value: "completed",
-            label: completedLabel(board.track),
-            href: boardHref(board, styles, "completed"),
-          },
-        ]}
-        value={ranking}
-      />
       {/* Pre-2.0 records are one style's main tracks, so the style menu keeps the others in place but off. */}
       <ChoiceMenu
         label="Style"
@@ -134,7 +134,7 @@ function Segment({
   return (
     <nav
       aria-label={label}
-      className="border-border bg-surface flex h-9 items-stretch gap-0.5 rounded-md border p-0.5"
+      className="border-border bg-bg flex h-8 items-stretch gap-0.5 rounded-md border p-0.5 sm:h-9"
     >
       {options.map((option) => (
         <Link
@@ -145,7 +145,7 @@ function Segment({
           className={classNames(
             "flex flex-1 items-center justify-center gap-1.5 rounded-sm px-3 text-sm whitespace-nowrap transition-colors duration-(--duration-fast)",
             option.current
-              ? "bg-surface-overlay text-text ring-border-strong font-semibold ring-1 ring-inset"
+              ? "bg-surface-raised text-text ring-border-strong font-semibold ring-1 ring-inset"
               : "text-text-muted hover:bg-surface-raised hover:text-text",
           )}
         >
@@ -157,9 +157,4 @@ function Segment({
       ))}
     </nav>
   );
-}
-
-/** The heading of the completions list, which counts maps or bonuses. */
-export function completedLabel(track: Track): string {
-  return track === "bonuses" ? "Completed bonuses" : "Completed maps";
 }

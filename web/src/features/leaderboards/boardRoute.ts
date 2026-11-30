@@ -1,14 +1,40 @@
-// URLs and paging shared by the standings table and its older routes.
-import type { Schemas } from "@/api/client";
-
-export type Ranking = Schemas["Ranking"];
+// Shareable sorting and paging for the standings table and its older routes.
 export const STANDINGS_PAGE_SIZE = 15;
 export const STANDINGS_CHUNK = 60;
+
+const sortColumns = [
+  "rank",
+  "player",
+  "points",
+  "finished",
+  "completion",
+  "records",
+  "bonus-records",
+] as const;
+export type SortColumn = (typeof sortColumns)[number];
+export type SortDirection = "asc" | "desc";
+export interface BoardSort {
+  column: SortColumn;
+  direction: SortDirection;
+}
+
+export const DEFAULT_SORT: BoardSort = { column: "points", direction: "desc" };
 
 export interface BoardParams {
   style?: string;
   track?: string;
   view?: string;
+}
+
+export function initialDirection(column: SortColumn): SortDirection {
+  return column === "rank" || column === "player" ? "asc" : "desc";
+}
+
+export function apiOrdered(sort: BoardSort): boolean {
+  return (
+    (sort.column === "points" && sort.direction === "desc") ||
+    (sort.column === "rank" && sort.direction === "asc")
+  );
 }
 
 export function pageNumber(value: string | null | undefined): number {
@@ -26,11 +52,19 @@ export function standingsChunk(page: number): number {
 
 export function leaderboardHref(
   { style, track, view }: BoardParams,
-  ranking: Ranking,
+  sort: BoardSort,
   page = 1,
 ): string {
   const query = new URLSearchParams();
-  if (ranking === "completed") query.set("rank", ranking);
+  if (
+    sort.column !== DEFAULT_SORT.column ||
+    sort.direction !== DEFAULT_SORT.direction
+  ) {
+    query.set("sort", sort.column);
+    if (sort.direction !== initialDirection(sort.column)) {
+      query.set("direction", sort.direction);
+    }
+  }
   if (style) query.set("style", style);
   if (track) query.set("track", track);
   if (view) query.set("view", view);
@@ -53,24 +87,36 @@ export function leaderboardRequest(
   const oldPoints = single("points_page");
   const oldCompleted = single("completed_page");
   const rank = single("rank");
-  const ranking: Ranking =
+  const hadOldPaging = oldPoints !== undefined || oldCompleted !== undefined;
+  const oldCompletions =
     rank === "completed" ||
     (rank === undefined &&
       oldPoints === undefined &&
-      oldCompleted !== undefined)
-      ? "completed"
-      : "points";
-  const hadOldPaging = oldPoints !== undefined || oldCompleted !== undefined;
-  const oldPage = pageNumber(
-    ranking === "completed" ? oldCompleted : oldPoints,
-  );
+      oldCompleted !== undefined);
+  const column =
+    sortColumns.find((option) => option === single("sort")) ??
+    (oldCompletions ? "finished" : DEFAULT_SORT.column);
+  const direction = single("direction");
+  const sort: BoardSort = {
+    column,
+    direction:
+      direction === "asc" || direction === "desc"
+        ? direction
+        : initialDirection(column),
+  };
+  const oldPage = pageNumber(oldCompletions ? oldCompleted : oldPoints);
   const requestedPage = single("page");
-  // The previous overview showed 20 rows per board. Keep the first player from that page in view.
+  // The previous overview used 20 rows. Keep its first player on the new 15-row page.
   const page =
     requestedPage !== undefined || !hadOldPaging
       ? pageNumber(requestedPage)
       : pageNumber(
           String(Math.floor(((oldPage - 1) * 20) / STANDINGS_PAGE_SIZE) + 1),
         );
-  return { filters, ranking, page, hadOldPaging };
+  return {
+    filters,
+    sort,
+    page,
+    redirectOldUrl: hadOldPaging || rank !== undefined,
+  };
 }

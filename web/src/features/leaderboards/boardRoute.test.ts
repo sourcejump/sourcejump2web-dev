@@ -1,6 +1,8 @@
-// Compatibility and page boundaries for leaderboard URLs.
+// Compatibility, sort direction and paging for leaderboard URLs.
 import { describe, expect, it } from "vitest";
 import {
+  apiOrdered,
+  DEFAULT_SORT,
   leaderboardHref,
   leaderboardRequest,
   pageNumber,
@@ -8,41 +10,50 @@ import {
 } from "./boardRoute";
 
 describe("leaderboard URLs", () => {
-  it("keeps points as the default and drops the first page from links", () => {
+  it("uses the API's descending points order by default and omits it from the URL", () => {
     expect(leaderboardRequest({})).toMatchObject({
-      ranking: "points",
+      sort: DEFAULT_SORT,
       page: 1,
-      hadOldPaging: false,
+      redirectOldUrl: false,
     });
-    expect(leaderboardHref({}, "points", 1)).toBe("/leaderboards");
+    expect(leaderboardHref({}, DEFAULT_SORT)).toBe("/leaderboards");
+    expect(apiOrdered(DEFAULT_SORT)).toBe(true);
+    expect(apiOrdered({ column: "rank", direction: "asc" })).toBe(true);
+    expect(apiOrdered({ column: "points", direction: "asc" })).toBe(false);
   });
 
-  it("keeps the first player from the old 20-row overview on the new page", () => {
-    const { filters, ranking, page, hadOldPaging } = leaderboardRequest({
+  it("translates earlier completion links and their 20-row pages", () => {
+    const { filters, sort, page, redirectOldUrl } = leaderboardRequest({
       completed_page: "4",
       style: "scroll",
       track: "bonuses",
     });
-    expect(hadOldPaging).toBe(true);
-    expect(leaderboardHref(filters, ranking, page)).toBe(
-      "/leaderboards?rank=completed&style=scroll&track=bonuses&page=5",
+    expect(redirectOldUrl).toBe(true);
+    expect(leaderboardHref(filters, sort, page)).toBe(
+      "/leaderboards?sort=finished&style=scroll&track=bonuses&page=5",
     );
-    expect(
-      leaderboardRequest({ points_page: "4", completed_page: "2" }),
-    ).toMatchObject({
-      ranking: "points",
-      page: 5,
-    });
-  });
-
-  it("preserves an explicit page and drops invalid page numbers", () => {
     expect(
       leaderboardRequest({ page: "4", points_page: "6", rank: "completed" }),
     ).toMatchObject({
-      ranking: "completed",
+      sort: { column: "finished", direction: "desc" },
       page: 4,
     });
-    for (const input of [
+  });
+
+  it("keeps valid sort state and rejects ambiguous or invalid parameters", () => {
+    const request = leaderboardRequest({
+      sort: "player",
+      direction: "desc",
+      page: "2",
+    });
+    expect(leaderboardHref(request.filters, request.sort, request.page)).toBe(
+      "/leaderboards?sort=player&direction=desc&page=2",
+    );
+    expect(
+      leaderboardRequest({ sort: ["rank", "player"], direction: "invalid" })
+        .sort,
+    ).toEqual(DEFAULT_SORT);
+    for (const value of [
       "0",
       "-1",
       "Infinity",
@@ -50,7 +61,7 @@ describe("leaderboard URLs", () => {
       "9999999999999999999",
       undefined,
     ]) {
-      expect(pageNumber(input)).toBe(1);
+      expect(pageNumber(value)).toBe(1);
     }
     expect(standingsChunk(4)).toBe(0);
     expect(standingsChunk(5)).toBe(1);

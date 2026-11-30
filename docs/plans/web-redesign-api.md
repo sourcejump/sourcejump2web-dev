@@ -36,6 +36,18 @@ side, and the shortcuts the web takes until then. Delete each item once it's don
 - **Map boards sorted by more than time:** sorting a map leaderboard by jumps, sync or date loads the whole board
   (shortcut in `Leaderboard.tsx`). A `sort` parameter would serve boards with thousands of runs.
 
+- **Separate world and bonus record counts:** `GET /v1/leaderboards/points` returns `world_records` for the
+  selected track only. Add `main_world_records` and `bonus_world_records` to each current standing for the
+  selected style, counting held records and ties as today. Return zero for a known empty count and null for
+  unavailable counts, including pre-2.0. Keep `world_records` track-scoped for existing clients. The table
+  currently shows the other track's count as unavailable.
+- **Standings order:** expose server-side sorting by rank, name, points, finishes, completion and each record
+  count, before applying pagination. Keep official points ranks stable under alternate orders and null counts
+  last. Until then the web pages the points order directly when every finisher is ranked. It reads the complete
+  board for other orders or when finishers without a points rank need to be included.
+- **Server player list:** the clickable player count needs a fresh roster from the server heartbeat. See
+  [the server player list API plan](server-players-api.md) for the endpoint, payload and expiry rules.
+
 ## Open questions for the lead
 
 - **Style order:** the Style menus list Autosync right after Normal, a display order in the web

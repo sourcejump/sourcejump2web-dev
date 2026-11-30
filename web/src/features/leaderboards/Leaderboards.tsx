@@ -1,86 +1,77 @@
-// The selected ranking, with one table for the current style, track and era.
-import { api } from "@/api/client";
+// One points leaderboard with sortable headers for the selected style, track and era.
 import { Empty } from "@/features/home/HomePanel";
 import { currentStyles } from "@/features/ruleset/styles";
-import { BoardHeader } from "./BoardHeader";
 import {
   BoardChoices,
   boardApiQuery,
   boardFrom,
-  boardHref,
+  boardParams,
+  sortForBoard,
 } from "./BoardChoices";
 import {
+  DEFAULT_SORT,
+  leaderboardHref,
   type BoardParams,
-  type Ranking,
-  STANDINGS_CHUNK,
+  type BoardSort,
   standingsChunk,
 } from "./boardRoute";
 import { PointsNote } from "./PointsNote";
+import { loadStandings } from "./standingsData";
 import { StandingsTable } from "./StandingsTable";
 
-const numbers = new Intl.NumberFormat("en");
-
 export async function Leaderboards({
-  ranking,
+  sort: requestedSort,
   params,
   page,
 }: {
-  ranking: Ranking;
+  sort: BoardSort;
   params: BoardParams;
   page: number;
 }) {
   const chunk = standingsChunk(page);
   const styles = await currentStyles();
   const board = boardFrom(params, styles);
+  const boardSort = sortForBoard(board, requestedSort);
   const apiQuery = boardApiQuery(board);
-  const list = await api
-    .GET("/v1/leaderboards/{ranking}", {
-      params: {
-        path: { ranking },
-        query: {
-          ...apiQuery,
-          limit: STANDINGS_CHUNK,
-          offset: chunk * STANDINGS_CHUNK,
-        },
-      },
-    })
-    .then((result) => result.data)
-    .catch(() => undefined);
+  const filters = boardParams(board, styles);
+  const list = await loadStandings(apiQuery, boardSort, chunk).catch(
+    () => undefined,
+  );
 
-  const bonuses = board.track === "bonuses";
-  const description = list
-    ? `${numbers.format(list.total)} players · ${numbers.format(list.out_of)} ${bonuses ? "bonus tracks" : "maps"}`
-    : undefined;
+  const sort =
+    list && !list.ranked && boardSort.column === "rank"
+      ? DEFAULT_SORT
+      : boardSort;
 
   return (
-    <div className="flex min-w-0 flex-col gap-5">
-      <BoardHeader title="Leaderboards" description={description} />
+    <>
+      <h1 className="sr-only">Leaderboards</h1>
       <section
         aria-label="Standings"
         className="border-border bg-surface min-w-0 overflow-hidden rounded-xl border"
       >
         <div className="border-border border-b p-3">
-          <BoardChoices board={board} styles={styles} ranking={ranking} />
+          <BoardChoices board={board} styles={styles} sort={sort} />
         </div>
         {!list ? (
           <Empty>
             This leaderboard couldn&apos;t be loaded. Try again in a moment.
           </Empty>
-        ) : list.standings.length === 0 ? (
+        ) : !list.standings.length ? (
           <Empty>
             {chunk > 0
               ? "There's no page this far."
-              : ranking === "completed"
-                ? "Nobody has finished one yet."
-                : !board.legacy && !list.points.tiers
-                  ? "Points start once maps have tiers."
-                  : "Nobody has points here yet."}
+              : !board.legacy && !list.points.tiers
+                ? "Points start once maps have tiers."
+                : "Nobody has points here yet."}
           </Empty>
         ) : (
           <StandingsTable
-            key={boardHref(board, styles, ranking)}
-            ranking={ranking}
-            apiQuery={apiQuery}
+            key={`${leaderboardHref(filters, sort)}:${chunk}`}
+            sort={sort}
+            params={filters}
+            apiQuery={list.apiPaging ? apiQuery : undefined}
+            hasPointsRank={list.ranked}
             first={list.standings}
             firstChunk={chunk}
             total={list.total}
@@ -89,10 +80,8 @@ export async function Leaderboards({
             bonuses={list.track === "bonuses"}
           />
         )}
-        {list && ranking === "points" && (
-          <PointsNote formula={list.points} legacy={board.legacy} />
-        )}
+        {list && <PointsNote formula={list.points} legacy={board.legacy} />}
       </section>
-    </div>
+    </>
   );
 }
