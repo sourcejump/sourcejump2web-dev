@@ -2,12 +2,11 @@
 import { Home } from "@/features/home/Home";
 import { Page } from "@/ui/Page";
 
-export default async function HomePage({ searchParams }: PageProps<"/">) {
-  const { twitch } = await searchParams;
+export default function HomePage() {
   return (
     <Page width="fill">
       <h1 className="sr-only">SourceJump</h1>
-      <Home twitchDemo={twitch === "demo"} />
+      <Home />
     </Page>
   );
 }

@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test("server cards share map hover with the background and align with the video", async ({
+test("server cards share map hover with the background and leave the video at 16:9", async ({
   page,
 }) => {
   await page.goto("/");
@@ -35,8 +35,12 @@ test("server cards share map hover with the background and align with the video"
   await expect(join).toHaveAttribute("href", /^steam:\/\/connect\//);
 
   const video = page.getByRole("region", { name: "Latest video" });
-  expect((await video.boundingBox())?.height).toBe(
-    (await stack.boundingBox())?.height,
+  const play = await video
+    .getByRole("button", { name: /^Play / })
+    .boundingBox();
+  expect(play!.width / play!.height).toBeCloseTo(16 / 9, 2);
+  expect((await video.boundingBox())!.height).toBeGreaterThan(
+    (await stack.boundingBox())!.height,
   );
   expect((await cards.first().boundingBox())?.height).toBe(96);
 
@@ -50,22 +54,38 @@ test("server cards share map hover with the background and align with the video"
   await expect(page).toHaveURL(/\/maps\//);
 });
 
-test("Twitch is in the desktop rail and mobile footer omits duplicate links", async ({
+test("the homepage shows scrollable example channels above the sign-in and centers the mobile stats", async ({
   page,
 }) => {
-  await page.goto("/?twitch=demo");
+  await page.goto("/");
   const rail = page.locator("#side-rail");
-  const streams = page.getByRole("region", { name: "Live bhop on Twitch" });
-  await expect(
-    rail.getByRole("region", { name: "Live bhop on Twitch" }),
-  ).toBeVisible();
-  await expect(
-    streams.getByRole("link", { name: /x_bhop.*132 viewers/ }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("contentinfo").getByRole("link", { name: "Ruleset" }),
-  ).toBeVisible();
-  await page.setViewportSize({ width: 390, height: 844 });
+  const streams = page.getByRole("region", { name: "Streaming now" });
+  const railStreams = rail.getByRole("region", { name: "Streaming now" });
+  await expect(railStreams).toBeVisible();
+  const viewport = railStreams.getByRole("region", {
+    name: "Example channels",
+  });
+  await expect(viewport.getByText("Copper Kestrel")).toBeVisible();
+  await expect(viewport.getByRole("link")).toHaveCount(0);
+  expect(await viewport.evaluate((el) => el.scrollHeight)).toBeGreaterThan(
+    await viewport.evaluate((el) => el.clientHeight),
+  );
+  await viewport.focus();
+  await viewport.press("End");
+  await expect
+    .poll(() => viewport.evaluate((el) => el.scrollTop))
+    .toBeGreaterThan(0);
+  const signIn = rail.getByRole("link", { name: "Sign in with Steam" });
+  const [listBox, signInBox] = await Promise.all([
+    railStreams.boundingBox(),
+    signIn.boundingBox(),
+  ]);
+  expect(signInBox!.y - listBox!.y - listBox!.height).toBeLessThan(45);
+
+  await page.getByRole("link", { name: "Leaderboards", exact: true }).click();
+  await expect(railStreams).toHaveCount(0);
+  await page.setViewportSize({ width: 320, height: 844 });
+  await page.goto("/");
   await expect(rail).toBeHidden();
   await expect(streams).toBeVisible();
   const footer = page.getByRole("contentinfo");
@@ -73,4 +93,9 @@ test("Twitch is in the desktop rail and mobile footer omits duplicate links", as
   await expect(
     footer.getByRole("navigation", { name: "Community" }),
   ).toHaveCount(0);
+  for (const metric of ["Players online", "Servers up", "Runs", "Records"]) {
+    await expect(footer.getByText(metric, { exact: true })).toBeVisible();
+  }
+  const metrics = await footer.getByRole("list").boundingBox();
+  expect(metrics!.x + metrics!.width / 2).toBeCloseTo(160, 0);
 });

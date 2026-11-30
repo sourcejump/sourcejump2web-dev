@@ -1,19 +1,13 @@
-// Twitch rows in the desktop rail and on the homepage when the rail is unavailable.
-import { connection } from "next/server";
-import { demoStreams, liveBhopStreams } from "@/features/twitch/streams";
+"use client";
+
+import { usePathname } from "next/navigation";
 import { TwitchRows } from "./TwitchRows";
 
-export async function RailTwitch() {
-  await connection();
-  return (
-    <TwitchRows
-      streams={await liveBhopStreams()}
-      rail
-      demoStreams={demoStreams}
-    />
-  );
+export function RailTwitch() {
+  const pathname = usePathname();
+  return pathname === "/" ? <TwitchRows rail /> : null;
 }
 
-export async function HomeTwitch({ demo = false }: { demo?: boolean }) {
-  return <TwitchRows streams={demo ? demoStreams : await liveBhopStreams()} />;
+export function HomeTwitch() {
+  return <TwitchRows />;
 }

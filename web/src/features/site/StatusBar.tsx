@@ -13,7 +13,7 @@ const number = new Intl.NumberFormat("en");
 export function StatusBar() {
   return (
     <footer className="border-border bg-bg/95 text-text-muted max-compact:gap-2 max-compact:px-2 fixed inset-x-0 bottom-0 z-30 flex h-10 items-center gap-4 border-t px-4 text-xs font-medium backdrop-blur-md lg:px-6">
-      <div className="flex min-w-0 flex-1 items-center">
+      <div className="flex min-w-0 flex-1 items-center justify-center lg:justify-start">
         <Suspense>
           <Figures />
         </Suspense>
@@ -54,31 +54,49 @@ async function Figures() {
     monthRunTotals(),
   ]);
   const runs = totals?.points.reduce((sum, point) => sum + point.runs, 0);
+  const records = totals?.points.reduce(
+    (sum, point) => sum + point.world_records,
+    0,
+  );
   return (
-    <ul className="divide-border flex items-center divide-x whitespace-nowrap">
+    <ul className="divide-border flex items-center divide-x text-center leading-tight whitespace-nowrap lg:text-left">
       {online && (
-        <li className="pr-4">
+        <li className="px-2 lg:px-0 lg:pr-4">
           <Link
             href="/servers"
-            className="hover:text-text flex items-center gap-2 transition-colors duration-(--duration-fast)"
+            className="hover:text-text transition-colors duration-(--duration-fast) lg:flex lg:items-center lg:gap-2"
           >
-            <OnlineSquare players={online.players} />
+            <span className="hidden lg:flex">
+              <OnlineSquare players={online.players} />
+            </span>
             <span>
               <span className="text-text">{number.format(online.players)}</span>{" "}
-              online
+              <span className="block lg:hidden">Players online</span>
+              <span className="hidden lg:inline">online</span>
             </span>
           </Link>
         </li>
       )}
       {online && (
-        <li className="hidden px-4 xl:block">
-          <span className="text-text">{online.servers}</span> servers up
+        <li className="px-2 lg:hidden xl:flex xl:items-center xl:gap-2 xl:px-4">
+          <span>
+            <span className="text-text">{number.format(online.servers)}</span>{" "}
+            <span className="block lg:hidden">Servers up</span>
+            <span className="hidden xl:inline">servers up</span>
+          </span>
         </li>
       )}
       {runs != null && (
-        <li className="hidden px-4 md:block">
-          <span className="text-text">{number.format(runs)}</span> runs this
-          month
+        <li className="px-2 lg:px-4" title="Runs this month">
+          <span className="text-text">{number.format(runs)}</span>{" "}
+          <span className="block lg:hidden">Runs</span>
+          <span className="hidden lg:inline">runs this month</span>
+        </li>
+      )}
+      {records != null && (
+        <li className="px-2 lg:hidden" title="World records this month">
+          <span className="text-text">{number.format(records)}</span>
+          <span className="block">Records</span>
         </li>
       )}
     </ul>

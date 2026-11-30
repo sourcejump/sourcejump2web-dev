@@ -4,28 +4,13 @@
 import { Play } from "lucide-react";
 import { useState } from "react";
 import type { ChannelVideo } from "@/features/youtube/channel";
-import { classNames } from "@/ui/classNames";
 
-export function VideoPlayer({
-  video,
-  fill = false,
-  className,
-}: {
-  video: ChannelVideo;
-  fill?: boolean;
-  className?: string;
-}) {
+export function VideoPlayer({ video }: { video: ChannelVideo }) {
   const [playing, setPlaying] = useState(false);
   // maxres isn't made for every upload; YouTube answers with a 404 placeholder, so fall back to hq.
   const [poster, setPoster] = useState("maxresdefault");
   return (
-    <div
-      className={classNames(
-        "bg-bg relative aspect-video w-full overflow-hidden",
-        fill && "@4xl:aspect-auto @4xl:min-h-0 @4xl:flex-1",
-        className,
-      )}
-    >
+    <div className="bg-bg relative aspect-video w-full overflow-hidden">
       {playing ? (
         <iframe
           src={`https://www.youtube-nocookie.com/embed/${video.id}?autoplay=1&rel=0&modestbranding=1&playsinline=1`}

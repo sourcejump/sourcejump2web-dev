@@ -25,11 +25,11 @@ export function SideRail() {
       <div className="shrink-0 px-3">
         <HeaderSearch />
       </div>
-      <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto py-4">
+      <div className="flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto py-4">
         <Suspense fallback={<RailNav pathname={null} />}>
           <RailNav />
         </Suspense>
-        <div className="rail-collapsed:hidden">
+        <div className="rail-collapsed:hidden mt-auto">
           <Suspense>
             <RailTwitch />
           </Suspense>
