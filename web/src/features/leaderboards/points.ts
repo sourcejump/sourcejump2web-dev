@@ -1,17 +1,36 @@
 // The points formula, worked out the way the API's SQL `points_for` does (migration 0058), for the pages
 // that explain it with examples. The API's stored points stay the only ones shown on leaderboards.
-import type { Schemas } from "@/api/client";
+// This shape is used by beta even when the generated client describes an older API.
+const recordPolicyKeys = [
+  "finish_base",
+  "finish_growth_percent",
+  "record_tier_points",
+  "record_finisher_points",
+  "median_share_percent",
+  "min_median_gap_percent",
+  "bonus_percent",
+] as const;
 
-export type PointsPolicy = Pick<
-  Schemas["PointsFormula"],
-  | "finish_base"
-  | "finish_growth_percent"
-  | "record_tier_points"
-  | "record_finisher_points"
-  | "median_share_percent"
-  | "min_median_gap_percent"
-  | "bonus_percent"
->;
+type PointsPolicy = Record<(typeof recordPolicyKeys)[number], number>;
+export type RecordPointsFormula = PointsPolicy & { tier_count?: number };
+
+export function readRecordFormula(
+  formula: object,
+): RecordPointsFormula | undefined {
+  const fields = formula as Record<string, unknown>;
+  if (!recordPolicyKeys.every((key) => Number.isFinite(fields[key]))) return;
+  const tierCount = fields.tier_count;
+  return {
+    ...(fields as PointsPolicy),
+    tier_count:
+      typeof tierCount === "number" &&
+      Number.isSafeInteger(tierCount) &&
+      tierCount > 0 &&
+      tierCount <= 100
+        ? tierCount
+        : undefined,
+  };
+}
 
 /** What finishing a track of this tier earns. */
 export function finishPoints(policy: PointsPolicy, tier: number): number {

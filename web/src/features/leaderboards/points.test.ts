@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { finishPoints, points, recordShare, recordValue } from "./points";
+import {
+  finishPoints,
+  points,
+  readRecordFormula,
+  recordShare,
+  recordValue,
+} from "./points";
 
 const draft = {
   finish_base: 10,
@@ -12,6 +18,27 @@ const draft = {
 };
 
 describe("points", () => {
+  it("only uses record examples for complete record formulas", () => {
+    expect(readRecordFormula({ ...draft, tier_count: 10 })).toMatchObject({
+      ...draft,
+      tier_count: 10,
+    });
+    expect(
+      readRecordFormula({ ...draft, tier_count: null })?.tier_count,
+    ).toBeUndefined();
+    expect(
+      readRecordFormula({ ...draft, median_share_percent: undefined }),
+    ).toBeUndefined();
+    expect(
+      readRecordFormula({
+        base: 50,
+        growth_percent: 200,
+        finish_percent: 50,
+        bonus_percent: 25,
+      }),
+    ).toBeUndefined();
+  });
+
   it("matches the API's numbers", () => {
     // The API's test board (`leaderboards.rs`): T3, 30 s and 33 s, so the median is 5% behind.
     const board = { tier: 3, finishers: 2, medianBehind: 0.05 };

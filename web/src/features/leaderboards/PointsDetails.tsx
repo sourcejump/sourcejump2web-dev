@@ -1,8 +1,6 @@
 // The points formula in numbers: what each tier is worth, one map worked through, and the exact formula, for
 // players who want more than the plain-words summary above it.
 import type { ReactNode } from "react";
-import type { Schemas } from "@/api/client";
-import { DividedSection } from "@/ui/Divided";
 import {
   Table,
   TableBody,
@@ -11,7 +9,13 @@ import {
   TableHeaderCell,
   TableRow,
 } from "@/ui/Table";
-import { finishPoints, points, recordShare, recordValue } from "./points";
+import {
+  finishPoints,
+  points,
+  recordShare,
+  recordValue,
+  type RecordPointsFormula,
+} from "./points";
 
 const whole = new Intl.NumberFormat("en", { maximumFractionDigits: 0 });
 const decimal = new Intl.NumberFormat("en", { maximumFractionDigits: 2 });
@@ -26,6 +30,7 @@ const percent = new Intl.NumberFormat("en", {
 
 /** Tiers listed when none are published yet. */
 const DEFAULT_TIERS = 10;
+const mobileCells = "max-sm:[&_th]:px-2 max-sm:[&_td]:px-2";
 
 /** The worked example: a tier 3 map whose median player is 10% behind a 30 s record. */
 const EXAMPLE = {
@@ -36,17 +41,13 @@ const EXAMPLE = {
   times: [30, 31.5, 33, 36, 45],
 };
 
-export function PointsDetails({
-  formula,
-}: {
-  formula: Schemas["PointsFormula"];
-}) {
+export function PointsDetails({ formula }: { formula: RecordPointsFormula }) {
   const tiers = Array.from(
     { length: formula.tier_count ?? DEFAULT_TIERS },
     (_, i) => i + 1,
   );
   const example = {
-    tier: EXAMPLE.tier,
+    tier: Math.min(EXAMPLE.tier, formula.tier_count ?? DEFAULT_TIERS),
     finishers: EXAMPLE.finishers,
     medianBehind: EXAMPLE.median / EXAMPLE.record - 1,
   };
@@ -55,12 +56,12 @@ export function PointsDetails({
 
   return (
     <>
-      <DividedSection className="grid gap-6 pt-5 lg:grid-cols-2">
+      <div className="border-border grid gap-6 border-t pt-5 @3xl:grid-cols-2">
         <Part
           title="What each tier is worth"
           intro="Points for finishing, and for the world record (finishing included) on a map that 10 or 100 players have finished."
         >
-          <Table>
+          <Table aria-label="Points by tier" className={mobileCells}>
             <TableHead>
               <TableRow>
                 <TableHeaderCell>Tier</TableHeaderCell>
@@ -91,10 +92,10 @@ export function PointsDetails({
         </Part>
 
         <Part
-          title="An example"
-          intro={`A tier ${EXAMPLE.tier} map that ${EXAMPLE.finishers} players have finished. The world record is ${seconds.format(EXAMPLE.record)} s, and the median player is ${percent.format(example.medianBehind)} behind it, at ${seconds.format(EXAMPLE.median)} s. Finishing is worth ${whole.format(finishPoints(formula, EXAMPLE.tier))}, and the record ${whole.format(recordValue(formula, EXAMPLE.tier, EXAMPLE.finishers))} more.`}
+          title="Worked example"
+          intro={`A tier ${example.tier} map that ${EXAMPLE.finishers} players have finished. The world record is ${seconds.format(EXAMPLE.record)} s, and the median player is ${percent.format(example.medianBehind)} behind it, at ${seconds.format(EXAMPLE.median)} s. Finishing is worth ${whole.format(finishPoints(formula, example.tier))}, and the record ${whole.format(recordValue(formula, example.tier, EXAMPLE.finishers))} more.`}
         >
-          <Table>
+          <Table aria-label="Points worked example" className={mobileCells}>
             <TableHead>
               <TableRow>
                 <TableHeaderCell numeric>Time</TableHeaderCell>
@@ -126,9 +127,9 @@ export function PointsDetails({
             </TableBody>
           </Table>
         </Part>
-      </DividedSection>
+      </div>
 
-      <DividedSection className="pt-5">
+      <div className="border-border border-t pt-5">
         <Part title="The exact formula">
           <dl className="flex flex-col gap-3 text-sm">
             <Term name="Finishing">
@@ -160,11 +161,11 @@ export function PointsDetails({
             <Term name="Your share">
               <Formula>
                 {decimal.format(share)}
-                <sup>behind ÷ median behind</sup>
+                <sup>min(100, behind ÷ median behind)</sup>
               </Formula>
-              All of it at the world record, {formula.median_share_percent}% at
-              the median player, and {formula.median_share_percent}% of that
-              again for each further step as far.
+              The world record earns the full share. A run at the adjusted
+              median gap earns {formula.median_share_percent}%. Each additional
+              gap multiplies that share by {decimal.format(share)}.
             </Term>
             <Term name="Your points">
               <Formula>finishing + record value × your share</Formula>A bonus
@@ -182,7 +183,7 @@ export function PointsDetails({
             you playing.
           </p>
         </Part>
-      </DividedSection>
+      </div>
     </>
   );
 }

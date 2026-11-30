@@ -1,141 +1,177 @@
-// How points are counted, in plain words and one chart, from the formula the API uses. Says so while it's
-// still a draft.
+// Explain the formula served with this board. Old API responses still use the time-ratio formula.
+import { ChevronDown, Info } from "lucide-react";
 import type { Schemas } from "@/api/client";
-import { Card } from "@/ui/Card";
 import { PointsDetails } from "./PointsDetails";
+import { readRecordFormula } from "./points";
 
 const numbers = new Intl.NumberFormat("en", { maximumFractionDigits: 2 });
-const whole = new Intl.NumberFormat("en", { maximumFractionDigits: 0 });
 
 export function PointsNote({
   formula,
   legacy,
 }: {
   formula: Schemas["PointsFormula"];
-  /** The pre-2.0 view, counted on the old site's tiers. */
   legacy: boolean;
 }) {
-  const growth = formula.finish_growth_percent / 100;
-  const tier5 = formula.finish_base * growth ** 4;
+  const recordFormula = readRecordFormula(formula);
+
   return (
-    <Card className="flex flex-col gap-6">
-      <div className="grid gap-6 md:grid-cols-2 md:items-center">
-        <div className="flex flex-col gap-3 text-sm">
-          <h2 className="font-bold">How points work</h2>
-          {formula.draft && (
-            <p className="text-text">
-              This is a draft until the community agrees on a formula.
+    <details className="group border-border @container border-t px-4 py-3">
+      <summary className="text-text-muted hover:text-text flex cursor-pointer list-none items-center gap-2 text-sm font-medium">
+        <Info aria-hidden className="size-4" />
+        How points work
+        {formula.draft && (
+          <span className="bg-warning-soft text-warning text-2xs rounded-full px-2 py-0.5 font-semibold">
+            Draft formula
+          </span>
+        )}
+        <ChevronDown
+          aria-hidden
+          className="ml-auto size-4 group-open:rotate-180"
+        />
+      </summary>
+      <div className="mt-4 flex min-w-0 flex-col gap-5">
+        <div className="grid min-w-0 gap-5 @2xl:grid-cols-2 @2xl:items-center">
+          <div className="text-text-muted flex flex-col gap-2 text-sm leading-relaxed">
+            {formula.draft && (
+              <p>The community is still testing this scoring formula.</p>
+            )}
+            {recordFormula ? (
+              <>
+                <p>
+                  <strong className="text-text">Completion points</strong> start
+                  at {numbers.format(recordFormula.finish_base)} for tier 1.
+                  Each tier multiplies that amount by{" "}
+                  {numbers.format(recordFormula.finish_growth_percent / 100)}.
+                </p>
+                <p>
+                  <strong className="text-text">Speed points</strong> come from
+                  a pool that grows with the map&apos;s tier and the number of
+                  finishers. The record gets the full pool. Your share depends
+                  on how far your time is from the record compared with the
+                  median finisher&apos;s time.
+                </p>
+                <p>
+                  Bonuses use their own tier and award{" "}
+                  {recordFormula.bonus_percent}% of the calculated points.
+                </p>
+              </>
+            ) : (
+              <TimeRatioNotes formula={formula} />
+            )}
+            <p>
+              {legacy
+                ? "Pre-2.0 records use the original map tiers and count on their own board."
+                : "Each style has its own standings, with separate rankings for main maps and bonuses."}
             </p>
-          )}
-          <p className="text-text-muted">
-            <span className="text-text">Finishing a map</span> earns points by
-            its tier: {numbers.format(formula.finish_base)} at tier 1, and{" "}
-            {numbers.format(growth)} times more with each tier up, so tier 5 is
-            worth {whole.format(tier5)}.
-          </p>
-          <p className="text-text-muted">
-            <span className="text-text">Each world record</span> is worth extra
-            on top: more on harder maps, and a little more the more players have
-            finished the map. The record holder gets all of it. Everyone else
-            gets a share, smaller the further behind they are. How far behind
-            counts is judged against the map&apos;s median player, so short and
-            long maps are treated alike.
-          </p>
-          <p className="text-text-muted">
-            A bonus is worth {formula.bonus_percent}% of a map at its own tier.{" "}
-            {legacy
-              ? "Pre-2.0 records are counted on the old site's tiers and never count toward 2.0."
-              : "Each style counts on its own, and pre-2.0 runs don't count."}
-          </p>
-          {!legacy && !formula.tiers && (
-            <p className="text-text-muted">
-              Points start once maps have tiers.
-            </p>
+            {!legacy && !formula.tiers && (
+              <p>Tracks start awarding points when tiers are published.</p>
+            )}
+          </div>
+          {recordFormula && (
+            <ShareChart sharePercent={recordFormula.median_share_percent} />
           )}
         </div>
-        <ShareChart sharePercent={formula.median_share_percent} />
+        {recordFormula && <PointsDetails formula={recordFormula} />}
       </div>
-      <PointsDetails formula={formula} />
-    </Card>
+    </details>
   );
 }
 
-/** How far behind the record the chart reaches, in multiples of the median player's distance. */
-const REACH = 3;
-const W = 300;
-const H = 100;
+function TimeRatioNotes({ formula }: { formula: object }) {
+  const fields = formula as Record<string, unknown>;
+  const {
+    base,
+    growth_percent: growth,
+    finish_percent: finish,
+    speed_exponent: exponent,
+    bonus_percent: bonus,
+  } = fields;
+  const finite = (value: unknown): value is number =>
+    typeof value === "number" && Number.isFinite(value);
 
-/**
- * The share of a record's value a time earns, by how far behind the record it is: all of it at the record,
- * `sharePercent` as far behind as the median player, and the same fraction again for each such distance.
- */
+  if (!finite(base) || !finite(finish)) {
+    return <p>The full scoring breakdown is unavailable for this board.</p>;
+  }
+
+  return (
+    <>
+      <p>
+        A tier 1 world record is worth {numbers.format(base)} points.
+        {finite(growth) &&
+          ` Each tier multiplies the value by ${numbers.format(growth / 100)}.`}
+      </p>
+      <p>
+        Finishing earns {numbers.format(finish)}% of a map&apos;s value. Faster
+        times earn a share of the remainder, and the world record gets it all.
+        {finite(exponent) && (
+          <>
+            {" "}
+            The speed share is (record time ÷ your time)<sup>{exponent}</sup>.
+          </>
+        )}
+      </p>
+      {finite(bonus) && (
+        <p>
+          A bonus earns {numbers.format(bonus)}% of the calculation at its own
+          tier.
+        </p>
+      )}
+    </>
+  );
+}
+
 function ShareChart({ sharePercent }: { sharePercent: number }) {
   const share = sharePercent / 100;
-  const steps = 60;
-  const curve = Array.from({ length: steps + 1 }, (_, i) => {
-    const behind = (i / steps) * REACH;
-    return `${i === 0 ? "M" : "L"}${(behind / REACH) * W},${(1 - share ** behind) * H}`;
+  const width = 300;
+  const height = 90;
+  const curve = Array.from({ length: 31 }, (_, i) => {
+    const distance = i / 10;
+    return `${i === 0 ? "M" : "L"}${distance * 100},${(1 - share ** distance) * height}`;
   }).join(" ");
-  const marks = [
-    { behind: 0, name: "World record", value: "all of it" },
-    {
-      behind: 1,
-      name: "Median player",
-      value: `${whole.format(sharePercent)}%`,
-    },
-    {
-      behind: 2,
-      name: "Twice as far",
-      value: `${numbers.format(Math.round(share ** 2 * 1000) / 10)}%`,
-    },
-  ];
   return (
-    <figure className="flex flex-col gap-2">
+    <figure className="min-w-0 space-y-2">
       <figcaption className="text-text-muted text-xs">
-        Share of a world record&apos;s extra points
+        Share of the world record&apos;s speed points
       </figcaption>
-      <div className="border-border-strong relative mt-5 h-40 border-b border-l">
+      <div className="border-border-strong relative h-24 border-b border-l">
         <svg
-          viewBox={`0 0 ${W} ${H}`}
+          viewBox={`0 0 ${width} ${height}`}
           preserveAspectRatio="none"
-          className="absolute inset-0 size-full overflow-visible"
+          className="absolute inset-0 size-full"
           aria-hidden
         >
           <path
-            d={`${curve} L${W},${H} L0,${H} Z`}
+            d={`${curve} L${width},${height} L0,${height} Z`}
             className="fill-accent-soft"
           />
           <path
             d={curve}
             fill="none"
             strokeWidth={2}
-            strokeLinecap="round"
             vectorEffect="non-scaling-stroke"
-            pathLength={1}
-            className="stroke-accent motion-draw"
+            className="stroke-accent"
           />
         </svg>
-        {marks.map((mark) => {
-          const left = (mark.behind / REACH) * 100;
-          const top = (1 - share ** mark.behind) * 100;
-          return (
-            <div
-              key={mark.name}
-              className="absolute"
-              style={{ left: `${left}%`, top: `${top}%` }}
-            >
-              <span className="bg-accent border-surface absolute size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2" />
-              <span className="absolute bottom-2 left-2 text-xs whitespace-nowrap">
-                <span className="text-text">{mark.name}</span>{" "}
-                <span className="text-text-muted">{mark.value}</span>
-              </span>
-            </div>
-          );
-        })}
       </div>
-      <p className="text-text-muted text-xs">
-        Further behind the world record →
-      </p>
+      <dl className="text-text-muted grid grid-cols-3 gap-2 text-xs">
+        <div>
+          <dt>World record</dt>
+          <dd className="text-text font-semibold">100%</dd>
+        </div>
+        <div>
+          <dt>Adjusted median gap</dt>
+          <dd className="text-text font-semibold">
+            {numbers.format(sharePercent)}%
+          </dd>
+        </div>
+        <div>
+          <dt>Twice that gap</dt>
+          <dd className="text-text font-semibold">
+            {numbers.format(share ** 2 * 100)}%
+          </dd>
+        </div>
+      </dl>
     </figure>
   );
 }
