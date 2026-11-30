@@ -78,7 +78,7 @@ Pages swap in place: the old page fades out and the new one in (React's `<ViewTr
 Links never prefetch, whether in view or hovered (lead's choice, 2026-10-19). A page loads only once it's opened, and the fade covers the wait. `e2e/navigation.e2e.ts` checks that following a link doesn't reload the page.
 
 ## Layout shell (`web/src/features/site/`)
-Desktop uses a collapsible rail. Focus its search field to see top players, recent record maps and busy servers. Typing shows live matches, players before maps. Use `/` to focus search, arrow keys to select and Escape to close. Mobile keeps search in the sticky header.
+Desktop uses a collapsible rail. Use `/` to focus search. Typing shows live results with blue player names first and lavender map names second. Arrow keys select a result and Escape closes the dropdown. Mobile keeps search in the sticky header.
 
 ## Screenshot tests
 `npm run test:ui` (part of `just check`) screenshots `/dev/ui` wide, on a phone, with the menu open and with the dialog open, and fails on any pixel change. After an intended visual change:
