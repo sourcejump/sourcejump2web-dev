@@ -23,9 +23,11 @@ import { classNames } from "@/ui/classNames";
 import { Flag } from "@/ui/Flag";
 import { Link } from "@/ui/Link";
 import { avatarSrc } from "@/features/players/avatarSrc";
+import { loadSearchSuggestions } from "./searchSuggestions";
 
 const PAUSE_MS = 110;
 const SHOWN = 5;
+const SUGGESTIONS_TTL_MS = 60_000;
 /** Answers kept for text already searched; the oldest go first. */
 const KEPT = 40;
 
@@ -43,12 +45,15 @@ type State =
   | { status: "found"; found: Found }
   | { status: "failed" };
 
-export function HeaderSearch({ compact = false }: { compact?: boolean }) {
+export function HeaderSearch({ rail = false }: { rail?: boolean }) {
   const router = useRouter();
   const pathname = usePathname();
   const listId = useId();
   const root = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const [suggestions, setSuggestions] =
+    useState<Awaited<ReturnType<typeof loadSearchSuggestions>>>();
   const [text, setText] = useState("");
   const [state, setState] = useState<State>({ status: "idle" });
   const [open, setOpen] = useState(false);
@@ -59,6 +64,23 @@ export function HeaderSearch({ compact = false }: { compact?: boolean }) {
   const controller = useRef<AbortController | null>(null);
   const sequence = useRef(0);
   const kept = useRef(new Map<string, Found>());
+
+  const showSuggestions = rail && open && !text.trim();
+  const suggestionsLoading = useRef(false);
+  const suggestionsExpireAt = useRef(0);
+
+  function openSuggestions() {
+    setOpen(true);
+    if (suggestionsLoading.current || Date.now() < suggestionsExpireAt.current)
+      return;
+    suggestionsLoading.current = true;
+    void loadSearchSuggestions().then((groups) => {
+      setSuggestions(groups);
+      suggestionsLoading.current = false;
+      if (groups.length)
+        suggestionsExpireAt.current = Date.now() + SUGGESTIONS_TTL_MS;
+    });
+  }
 
   // `/` focuses the search from anywhere that isn't already a text field.
   useEffect(() => {
@@ -102,7 +124,6 @@ export function HeaderSearch({ compact = false }: { compact?: boolean }) {
   function show(found: Found) {
     setState({ status: "found", found });
     setActive(-1);
-    setOpen(true);
   }
 
   function search(value: string) {
@@ -111,14 +132,16 @@ export function HeaderSearch({ compact = false }: { compact?: boolean }) {
     // Abort on the keystroke, not when the pause ends: a request in flight answers text that's gone.
     controller.current?.abort();
     const seq = ++sequence.current;
+    setActive(-1);
+    setOpen(Boolean(query));
     if (!query) {
       setState({ status: "idle" });
-      setOpen(false);
+      if (rail) openSuggestions();
       return;
     }
     const known = kept.current.get(query.toLowerCase());
     if (known) {
-      show(known);
+      show({ ...known, query });
       return;
     }
     timer.current = window.setTimeout(async () => {
@@ -128,7 +151,6 @@ export function HeaderSearch({ compact = false }: { compact?: boolean }) {
       setState((current) =>
         current.status === "found" ? current : { status: "searching" },
       );
-      setOpen(true);
       try {
         const [players, maps] = await Promise.all([
           api.GET("/v1/players", {
@@ -167,7 +189,7 @@ export function HeaderSearch({ compact = false }: { compact?: boolean }) {
         ...found.players.map((p) => `/players/${p.steamid64}`),
         ...found.maps.map((m) => `/maps/${encodeURIComponent(m.name)}`),
       ]
-    : [];
+    : (suggestions ?? []).flatMap(({ rows }) => rows.map(({ href }) => href));
 
   function close() {
     setOpen(false);
@@ -188,38 +210,57 @@ export function HeaderSearch({ compact = false }: { compact?: boolean }) {
   function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
     if (event.key === "Escape") {
       if (open) close();
-      else {
-        input.current?.blur();
+      else if (trigger.current?.getClientRects().length) {
         setExpanded(false);
-      }
+        trigger.current.focus();
+      } else input.current?.blur();
       return;
     }
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-      if (targets.length === 0) return;
+      if (targets.length === 0 || (text.trim() && found?.query !== text.trim()))
+        return;
       event.preventDefault();
       setOpen(true);
       const step = event.key === "ArrowDown" ? 1 : -1;
       // -1 is the field itself, so the keys walk field, results, field.
       const slots = targets.length + 1;
-      setActive((at) => ((at + 1 + step + slots) % slots) - 1);
+      const next = ((active + 1 + step + slots) % slots) - 1;
+      setActive(next);
+      if (next >= 0) {
+        requestAnimationFrame(() =>
+          document
+            .getElementById(optionId(next))
+            ?.scrollIntoView({ block: "nearest" }),
+        );
+      }
       return;
     }
     if (event.key === "Enter") {
       event.preventDefault();
       const query = text.trim();
-      if (active >= 0 && targets[active]) go(targets[active]);
+      if (active >= 0 && targets[active] && (!query || found?.query === query))
+        go(targets[active]);
       // No result picked: the player search page holds every match, and finds a SteamID too.
       else if (query) go(`/players?q=${encodeURIComponent(query)}`);
     }
   }
 
   const optionId = (index: number) => `${listId}-${index}`;
-  const showList = open && state.status !== "idle";
+  const showList = open && (state.status !== "idle" || showSuggestions);
 
   return (
-    <div ref={root} className="relative flex items-center">
+    <div
+      ref={root}
+      className="relative flex items-center"
+      onBlur={(event) => {
+        if (event.currentTarget.contains(event.relatedTarget)) return;
+        close();
+        setExpanded(false);
+      }}
+    >
       {/* The button that opens the field where the header has no room for it. */}
       <button
+        ref={trigger}
         type="button"
         aria-label="Search players and maps"
         onClick={() => {
@@ -227,9 +268,8 @@ export function HeaderSearch({ compact = false }: { compact?: boolean }) {
           requestAnimationFrame(() => input.current?.focus());
         }}
         className={classNames(
-          "text-text-muted hover:text-text hover:bg-surface-raised flex size-9 items-center justify-center rounded-md transition-colors duration-(--duration-fast)",
-          !compact && "xl:hidden",
-          expanded && "invisible",
+          "text-text-muted hover:text-text hover:bg-surface-raised items-center justify-center rounded-md transition-colors duration-(--duration-fast)",
+          rail ? "rail-collapsed:flex hidden h-10 w-full" : "flex size-9",
         )}
       >
         <Search aria-hidden className="size-4.5" />
@@ -237,23 +277,25 @@ export function HeaderSearch({ compact = false }: { compact?: boolean }) {
       <div
         role="search"
         className={classNames(
-          // Across the header's row on narrow screens once opened; in its place in the row on wide ones.
           "bg-gutter z-20 items-center",
-          compact
-            ? "fixed inset-x-0 top-0 h-16 px-4"
-            : "max-xl:fixed max-xl:inset-x-0 max-xl:top-0 max-xl:h-16 max-xl:px-4 xl:relative xl:flex",
-          expanded ? "flex" : "hidden",
+          rail
+            ? classNames(
+                "rail-collapsed:absolute rail-collapsed:top-0 rail-collapsed:left-full rail-collapsed:ml-3 rail-collapsed:w-54 relative flex w-full",
+                !expanded && "rail-collapsed:hidden",
+              )
+            : classNames(
+                "fixed inset-x-0 top-0 h-16 px-4",
+                expanded ? "flex" : "hidden",
+              ),
         )}
       >
-        <div
-          className={classNames(
-            "group/field relative flex w-full items-center",
-            !compact && "xl:w-64",
-          )}
-        >
+        <div className="group/field relative flex w-full items-center">
           <Search
             aria-hidden
-            className="text-text-subtle group-focus-within/field:text-accent pointer-events-none absolute left-3 size-4 transition-colors duration-(--duration-fast)"
+            className={classNames(
+              "text-text-subtle group-focus-within/field:text-accent pointer-events-none absolute left-3 transition-colors duration-(--duration-fast)",
+              rail ? "size-4.5" : "size-4",
+            )}
           />
           <input
             ref={input}
@@ -276,17 +318,16 @@ export function HeaderSearch({ compact = false }: { compact?: boolean }) {
               search(event.target.value);
             }}
             onFocus={() => {
-              if (text.trim()) setOpen(true);
+              if (rail && !text.trim()) openSuggestions();
+              else if (text.trim()) setOpen(true);
             }}
-            onBlur={() => {
-              // Late enough that a click on a result lands first.
-              window.setTimeout(() => {
-                close();
-                if (!text.trim()) setExpanded(false);
-              }, 150);
+            onClick={() => {
+              if (open) return;
+              if (text.trim()) setOpen(true);
+              else if (rail) openSuggestions();
             }}
             onKeyDown={onKeyDown}
-            className="border-border bg-surface text-text placeholder:text-text-subtle hover:border-border-strong focus:border-accent focus:bg-bg h-9 w-full rounded-md border pr-14 pl-9 text-sm transition-colors duration-(--duration-fast) outline-none"
+            className="border-border bg-surface text-text placeholder:text-text-subtle hover:border-border-strong focus:border-accent focus:bg-bg h-9 w-full rounded-md border pr-8 pl-10 text-sm transition-colors duration-(--duration-fast) outline-none"
           />
           {text ? (
             <button
@@ -302,39 +343,81 @@ export function HeaderSearch({ compact = false }: { compact?: boolean }) {
             >
               <X aria-hidden className="size-3.5" />
             </button>
-          ) : (
-            <kbd className="border-border text-text-subtle pointer-events-none absolute right-2 rounded-sm border px-1.5 text-xs leading-5 max-xl:hidden">
-              /
-            </kbd>
-          )}
+          ) : null}
         </div>
-        <button
-          type="button"
-          aria-label="Close the search"
-          onClick={() => {
-            setExpanded(false);
-            close();
-          }}
-          className={classNames(
-            "text-text-muted hover:text-text ml-2 flex size-9 shrink-0 items-center justify-center rounded-md",
-            !compact && "xl:hidden",
-          )}
-        >
-          <X aria-hidden className="size-4.5" />
-        </button>
+        {!rail && (
+          <button
+            type="button"
+            aria-label="Close the search"
+            onClick={() => {
+              leave();
+              trigger.current?.focus();
+            }}
+            className="text-text-muted hover:text-text ml-2 flex size-9 shrink-0 items-center justify-center rounded-md"
+          >
+            <X aria-hidden className="size-4.5" />
+          </button>
+        )}
 
         {showList && (
           <div
             id={listId}
             role="listbox"
-            aria-label="Players and maps"
+            style={{
+              maxHeight: "min(calc(var(--spacing) * 120), calc(100dvh - 9rem))",
+            }}
+            aria-label={
+              showSuggestions ? "Search suggestions" : "Players and maps"
+            }
             // Keeps the field focused while a result is clicked.
             onMouseDown={(event) => event.preventDefault()}
             className={classNames(
-              "border-border-strong bg-surface-raised shadow-popover absolute top-full right-0 mt-2 max-h-120 overflow-y-auto overscroll-contain rounded-md border p-1.5 text-sm",
-              compact ? "inset-x-4" : "max-xl:inset-x-4 xl:w-96",
+              "border-border-strong bg-surface-raised shadow-popover absolute top-full mt-2 overflow-y-auto overscroll-contain rounded-md border p-1.5 text-sm",
+              rail ? "inset-x-0" : "inset-x-4",
             )}
           >
+            {showSuggestions && (
+              <>
+                {suggestions?.length ? (
+                  suggestions.map(({ label, rows }, groupIndex) => (
+                    <Group key={label} label={label}>
+                      {rows.map(({ href, name, country, detail }, index) => {
+                        const position =
+                          suggestions
+                            .slice(0, groupIndex)
+                            .reduce(
+                              (total, group) => total + group.rows.length,
+                              0,
+                            ) + index;
+                        return (
+                          <Option
+                            key={position}
+                            id={optionId(position)}
+                            href={href}
+                            active={active === position}
+                            onPick={leave}
+                            name={
+                              <>
+                                {country && <Flag code={country} />}
+                                <span className="truncate">{name}</span>
+                              </>
+                            }
+                            figure={detail}
+                            compact
+                          />
+                        );
+                      })}
+                    </Group>
+                  ))
+                ) : (
+                  <p className="text-text-muted px-3 py-3">
+                    {suggestions
+                      ? "No suggestions available."
+                      : "Loading suggestions…"}
+                  </p>
+                )}
+              </>
+            )}
             {state.status === "searching" && (
               <p className="text-text-muted px-3 py-4 text-center">
                 Searching…
@@ -361,11 +444,14 @@ export function HeaderSearch({ compact = false }: { compact?: boolean }) {
                           href={targets[index]!}
                           active={active === index}
                           onPick={leave}
+                          compact={rail}
                           picture={
-                            <Avatar
-                              name={player.name}
-                              src={avatarSrc(player)}
-                            />
+                            !rail && (
+                              <Avatar
+                                name={player.name}
+                                src={avatarSrc(player)}
+                              />
+                            )
                           }
                           kind="Player"
                           name={
@@ -396,8 +482,10 @@ export function HeaderSearch({ compact = false }: { compact?: boolean }) {
                             href={targets[index]!}
                             active={active === index}
                             onPick={leave}
+                            compact={rail}
                             picture={
-                              map.image ? (
+                              !rail &&
+                              (map.image ? (
                                 // eslint-disable-next-line @next/next/no-img-element -- the API serves the thumbnail at its size
                                 <img
                                   src={map.image.thumbnail_url}
@@ -408,7 +496,7 @@ export function HeaderSearch({ compact = false }: { compact?: boolean }) {
                                 <span className="border-border bg-surface text-text-subtle flex size-8 items-center justify-center rounded-sm border text-xs">
                                   #
                                 </span>
-                              )
+                              ))
                             }
                             kind={
                               map.tier != null
@@ -429,7 +517,9 @@ export function HeaderSearch({ compact = false }: { compact?: boolean }) {
                       onClick={close}
                       className="text-accent hover:text-accent-hover truncate"
                     >
-                      All players matching “{found.query}”
+                      {rail
+                        ? "All players"
+                        : `All players matching “${found.query}”`}
                     </Link>
                     <Link
                       href={`/maps?q=${encodeURIComponent(found.query)}`}
@@ -470,13 +560,15 @@ function Option({
   kind,
   name,
   figure,
+  compact,
 }: {
   id: string;
   href: string;
   active: boolean;
   onPick: () => void;
-  picture: ReactNode;
-  kind: string;
+  picture?: ReactNode;
+  kind?: string;
+  compact?: boolean;
   name: ReactNode;
   figure: string;
 }) {
@@ -489,18 +581,21 @@ function Option({
       tabIndex={-1}
       onClick={onPick}
       className={classNames(
-        "flex min-h-12 items-center gap-3 rounded-sm px-2.5 py-1.5 transition-colors duration-(--duration-fast)",
+        "flex rounded-sm px-2.5 py-1.5 transition-colors duration-(--duration-fast)",
+        compact ? "flex-col" : "min-h-12 items-center gap-3",
         active ? "bg-text/8" : "hover:bg-text/6",
       )}
     >
-      <span className="shrink-0">{picture}</span>
+      {picture && <span className="shrink-0">{picture}</span>}
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className="text-text-subtle text-xs leading-4">{kind}</span>
+        {kind && (!compact || kind !== "Player") && (
+          <span className="text-text-subtle text-xs leading-4">{kind}</span>
+        )}
         <span className="text-text flex min-w-0 items-center gap-1.5 font-bold">
           {name}
         </span>
       </span>
-      <span className="text-text-muted shrink-0 text-xs tabular-nums">
+      <span className="text-text-muted shrink-0 truncate text-xs tabular-nums">
         {figure}
       </span>
     </Link>
