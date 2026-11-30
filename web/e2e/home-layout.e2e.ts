@@ -75,7 +75,7 @@ test("server cards share map hover and end level with the compact desktop video"
   await expect(page).toHaveURL(/\/maps\//);
 });
 
-test("the homepage shows scrollable example channels above the sign-in and centers the mobile stats", async ({
+test("the sidebar keeps scrollable example channels above sign-in and centers the mobile stats", async ({
   page,
 }) => {
   await page.goto("/");
@@ -148,7 +148,8 @@ test("the homepage shows scrollable example channels above the sign-in and cente
   await expect(square).toHaveCSS("height", "6px");
 
   await page.getByRole("link", { name: "Leaderboards", exact: true }).click();
-  await expect(railStreams).toHaveCount(0);
+  await expect(page).toHaveURL(/\/leaderboards/);
+  await expect(railStreams).toBeVisible();
   await page.setViewportSize({ width: 320, height: 844 });
   await page.goto("/");
   await expect(rail).toBeHidden();

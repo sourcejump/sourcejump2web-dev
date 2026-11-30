@@ -65,7 +65,7 @@ export function HomeLadder({
                 <span
                   className={classNames(
                     "text-sm font-bold tabular-nums",
-                    entry.rank === 1 ? "text-accent" : "text-text-muted",
+                    entry.rank === 1 ? "text-gold" : "text-text-muted",
                   )}
                 >
                   {number.format(entry.points)}
