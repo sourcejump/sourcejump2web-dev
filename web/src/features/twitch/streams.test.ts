@@ -83,10 +83,26 @@ describe("live bhop channels", () => {
         ],
       }),
     );
+    request.mockResolvedValueOnce(
+      Response.json({
+        data: [
+          {
+            login: "two",
+            profile_image_url: "https://static-cdn.jtvnw.net/two.png",
+          },
+          { login: "one", profile_image_url: "https://example.com/one.png" },
+        ],
+      }),
+    );
     const { liveBhopStreams } = await import("./streams");
 
     expect(await liveBhopStreams()).toEqual([
-      { login: "two", name: "TWO", viewers: 45 },
+      {
+        login: "two",
+        name: "TWO",
+        viewers: 45,
+        avatar: "https://static-cdn.jtvnw.net/two.png",
+      },
       { login: "one", name: "ONE", viewers: 12 },
     ]);
     expect(request.mock.calls[0]?.[0]).toBe(
@@ -117,6 +133,7 @@ describe("live bhop channels", () => {
     request
       .mockResolvedValueOnce(appToken())
       .mockResolvedValueOnce(Response.json({ data: [stream("one")] }))
+      .mockResolvedValueOnce(new Response(null, { status: 503 }))
       .mockResolvedValueOnce(Response.json({ data: [] }));
     const { liveBhopStreams } = await import("./streams");
 
@@ -128,10 +145,10 @@ describe("live bhop channels", () => {
     expect(second).toEqual(first);
     vi.advanceTimersByTime(59_000);
     expect(await liveBhopStreams()).toEqual(first);
-    expect(request).toHaveBeenCalledTimes(2);
+    expect(request).toHaveBeenCalledTimes(3);
     vi.advanceTimersByTime(1_000);
     expect(await liveBhopStreams()).toEqual([]);
-    expect(request).toHaveBeenCalledTimes(3);
+    expect(request).toHaveBeenCalledTimes(4);
   });
 
   it("replaces a rejected token once and hides the strip while the provider fails", async () => {
@@ -149,6 +166,6 @@ describe("live bhop channels", () => {
     expect(request).toHaveBeenCalledTimes(4);
     vi.advanceTimersByTime(15_000);
     expect(await liveBhopStreams()).toHaveLength(1);
-    expect(request).toHaveBeenCalledTimes(6);
+    expect(request).toHaveBeenCalledTimes(7);
   });
 });

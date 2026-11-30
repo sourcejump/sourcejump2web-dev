@@ -1,6 +1,7 @@
 // The side panel on wide screens, fixed while the page scrolls: the mark, the sections, and the account.
 // Collapsed (RailToggle), it narrows to a column of icons.
 import { Suspense } from "react";
+import { RailTwitch } from "@/features/home/HomeTwitch";
 import { Link } from "@/ui/Link";
 import { HeaderSearch } from "./HeaderSearch";
 import { AccountArea } from "./AccountArea";
@@ -28,6 +29,11 @@ export function SideRail() {
         <Suspense fallback={<RailNav pathname={null} />}>
           <RailNav />
         </Suspense>
+        <div className="rail-collapsed:hidden">
+          <Suspense>
+            <RailTwitch />
+          </Suspense>
+        </div>
       </div>
       <div className="border-border rail-collapsed:flex rail-collapsed:justify-center rail-collapsed:px-3 border-t p-5 pt-4">
         <Suspense>

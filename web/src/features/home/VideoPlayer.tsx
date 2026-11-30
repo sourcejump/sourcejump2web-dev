@@ -8,9 +8,11 @@ import { classNames } from "@/ui/classNames";
 
 export function VideoPlayer({
   video,
+  fill = false,
   className,
 }: {
   video: ChannelVideo;
+  fill?: boolean;
   className?: string;
 }) {
   const [playing, setPlaying] = useState(false);
@@ -20,6 +22,7 @@ export function VideoPlayer({
     <div
       className={classNames(
         "bg-bg relative aspect-video w-full overflow-hidden",
+        fill && "@4xl:aspect-auto @4xl:min-h-0 @4xl:flex-1",
         className,
       )}
     >

@@ -3,6 +3,7 @@ export interface TwitchStream {
   login: string;
   name: string;
   viewers: number;
+  avatar?: string;
 }
 
 const LOGIN = /^[a-z0-9_]{1,25}$/;
@@ -158,9 +159,50 @@ async function fetchStreams(
       viewers,
     });
   }
+  if (streams.size > 0) {
+    await addAvatars(streams, clientId, secret).catch(() => {
+      // Live channels still render with initials if profile lookups fail.
+    });
+  }
+
   return [...streams.values()].sort(
     (a, b) => b.viewers - a.viewers || a.login.localeCompare(b.login),
   );
+}
+
+async function addAvatars(
+  streams: Map<string, TwitchStream>,
+  clientId: string,
+  secret: string,
+) {
+  const url = new URL("https://api.twitch.tv/helix/users");
+  for (const login of streams.keys()) url.searchParams.append("login", login);
+
+  const response = await fetch(url, {
+    headers: {
+      "Client-Id": clientId,
+      Authorization: `Bearer ${await appToken(clientId, secret)}`,
+    },
+    cache: "no-store",
+    signal: AbortSignal.timeout(2_000),
+  });
+  if (!response.ok) return;
+
+  const payload = (await response.json()) as { data?: unknown } | null;
+  if (!Array.isArray(payload?.data)) return;
+  for (const entry of payload.data as unknown[]) {
+    if (typeof entry !== "object" || entry === null) continue;
+    const { login, profile_image_url } = entry as Record<string, unknown>;
+    if (
+      typeof login !== "string" ||
+      typeof profile_image_url !== "string" ||
+      !profile_image_url.startsWith("https://static-cdn.jtvnw.net/")
+    )
+      continue;
+
+    const stream = streams.get(login);
+    if (stream) stream.avatar = profile_image_url;
+  }
 }
 
 function isBhop(title: unknown, tags: unknown): boolean {

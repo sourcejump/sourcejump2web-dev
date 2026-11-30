@@ -37,7 +37,7 @@ export async function Home({ twitchDemo = false }: { twitchDemo?: boolean }) {
       {/* One grid for both rows, so the video lines up with the records and the servers with the ladder. */}
       <div className="@4xl:grid-cols-main-aside grid gap-6">
         <div className="min-w-0 @4xl:col-start-1">
-          <HomeVideo video={video} />
+          <HomeVideo video={video} matchServers={Boolean(servers?.length)} />
         </div>
         {servers && servers.length > 0 && (
           <div className="flex min-w-0 @4xl:col-start-2">
