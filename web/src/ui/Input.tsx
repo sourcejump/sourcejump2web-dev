@@ -27,8 +27,6 @@ export function Input({
           aria-hidden
           className={classNames(
             "text-text-subtle pointer-events-none absolute left-3 size-4",
-            search &&
-              "group-focus-within/input:text-accent transition-colors duration-(--duration-fast)",
           )}
         />
       )}
@@ -39,7 +37,7 @@ export function Input({
           size === "sm" ? "h-9" : "h-10",
           "placeholder:text-text-subtle transition-colors duration-(--duration-fast)",
           "hover:border-border-strong focus:outline-hidden",
-          search ? "focus:border-border-strong" : "focus:border-accent",
+          "focus:border-border-strong",
           Icon && "pl-9",
         )}
         {...props}

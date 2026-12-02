@@ -26,10 +26,10 @@ function RunActions({
         aria-description={
           delta ? `${delta} behind the world record` : undefined
         }
-        className="group/time flex items-baseline gap-1 font-mono whitespace-nowrap tabular-nums"
+        className="group/time flex items-baseline gap-1 font-sans whitespace-nowrap tabular-nums"
       >
         <span
-          className={`py-1 font-medium underline-offset-2 group-hover/time:underline ${run.place === 1 ? "text-gold" : "text-text"}`}
+          className={`group-hover/time:text-accent py-1 font-medium transition-colors ${run.place === 1 ? "text-gold" : "text-text"}`}
         >
           {time}
         </span>
