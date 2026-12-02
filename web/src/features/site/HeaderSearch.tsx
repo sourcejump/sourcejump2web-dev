@@ -289,7 +289,7 @@ export function HeaderSearch({ rail = false }: { rail?: boolean }) {
             onFocus={reopen}
             onClick={reopen}
             onKeyDown={onKeyDown}
-            className="border-border bg-surface text-text placeholder:text-text-subtle focus:border-border-strong h-9 w-full rounded-md border pr-8 pl-10 text-sm transition-colors duration-(--duration-fast) outline-none"
+            className="border-border bg-surface text-text placeholder:text-text-subtle focus:border-border-strong h-9 w-full rounded-md border pr-8 pl-10 text-sm outline-hidden transition-colors duration-(--duration-fast)"
           />
           {text ? (
             <button
@@ -301,7 +301,7 @@ export function HeaderSearch({ rail = false }: { rail?: boolean }) {
                 search("");
                 input.current?.focus();
               }}
-              className="text-text-subtle hover:text-text absolute right-2 flex size-6 items-center justify-center rounded-sm"
+              className="text-text-subtle hover:text-text absolute right-2 flex size-6 cursor-pointer items-center justify-center rounded-sm"
             >
               <X aria-hidden className="size-3.5" />
             </button>

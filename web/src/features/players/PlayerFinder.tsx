@@ -135,7 +135,7 @@ export function PlayerFinder({
               enterKeyHint="search"
               name="q"
               value={text}
-              placeholder="Name or SteamID"
+              placeholder="Player name"
               aria-label="Search players"
               autoComplete="off"
               spellCheck={false}
@@ -143,7 +143,7 @@ export function PlayerFinder({
                 setText(event.target.value);
                 search(event.target.value);
               }}
-              className="border-border bg-surface text-text placeholder:text-text-subtle hover:border-border-strong focus:border-accent focus:bg-bg h-10 w-full rounded-md border pr-10 pl-10 transition-colors duration-(--duration-fast) outline-none"
+              className="border-border bg-surface text-text placeholder:text-text-subtle hover:border-border-strong focus:border-border-strong h-10 w-full rounded-md border pr-10 pl-10 outline-hidden transition-colors duration-(--duration-fast)"
             />
             {text && (
               <button
@@ -153,7 +153,7 @@ export function PlayerFinder({
                   setText("");
                   search("");
                 }}
-                className="text-text-subtle hover:text-text absolute right-2 flex size-7 items-center justify-center rounded-md"
+                className="text-text-subtle hover:text-text absolute right-2 flex size-7 cursor-pointer items-center justify-center rounded-md"
               >
                 <X aria-hidden className="size-4" />
               </button>

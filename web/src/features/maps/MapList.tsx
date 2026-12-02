@@ -21,6 +21,7 @@ import { ChoiceMenu } from "@/ui/ChoiceMenu";
 import { LinkTabs } from "@/ui/LinkTabs";
 import { Pager } from "@/ui/Pager";
 import { TierBadge } from "@/ui/TierBadge";
+import { TierFilter } from "@/ui/TierFilter";
 import { TierSpread } from "@/ui/TierSpread";
 import { managesMaps } from "./MapHeader";
 import { MapCard } from "./MapCard";
@@ -224,6 +225,14 @@ export async function MapList({ params }: { params: MapListParams }) {
 
       <div className={overviewStyles.toolbar}>
         <ChoiceBar>
+          {!unplayed && list && (
+            <TierFilter
+              byTier={list.stats.by_tier}
+              total={list.stats.maps}
+              selected={tier}
+              tierHref={(choice) => href({ tier: choice })}
+            />
+          )}
           {!unplayed && (
             <>
               <ChoiceMenu
@@ -275,7 +284,7 @@ export async function MapList({ params }: { params: MapListParams }) {
           live
           name="q"
           defaultValue={q}
-          placeholder="Map name, WR holder or SteamID"
+          placeholder="Map or WR holder"
           label="Search maps, WR holders, or enter a SteamID"
           className={overviewStyles.search}
         />
