@@ -26,10 +26,10 @@ function RunActions({
         aria-description={
           delta ? `${delta} behind the world record` : undefined
         }
-        className="group/time flex items-baseline gap-1 font-sans whitespace-nowrap tabular-nums"
+        className="group/time flex items-baseline gap-1 font-mono whitespace-nowrap tabular-nums"
       >
         <span
-          className={`group-hover/time:text-text-muted py-1 font-medium transition-colors ${run.place === 1 ? "text-gold" : "text-text"}`}
+          className={`py-1 font-medium transition-opacity group-hover/time:opacity-80 ${run.place === 1 ? "text-gold" : "text-text"}`}
         >
           {time}
         </span>
@@ -126,7 +126,7 @@ export function MapTile({
               </span>
               <Link
                 href={`/players/${entry.player.steamid64}`}
-                className="hover:text-text-muted mr-auto min-w-0 truncate py-1 transition-colors"
+                className="mr-auto min-w-0 truncate py-1 transition-opacity hover:opacity-80"
               >
                 {entry.player.steamid64 === mine?.player.steamid64
                   ? "You"
