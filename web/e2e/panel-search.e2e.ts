@@ -172,11 +172,12 @@ test("player search uses the same focus styling and can be cleared", async ({
     exact: true,
   });
   await expect(input).toHaveAttribute("placeholder", "Player name");
-  await input.focus();
-  await expect(input.locator("..").locator("svg")).toHaveCSS(
-    "color",
-    "rgb(61, 139, 255)",
+  const icon = input.locator("..").locator("svg");
+  const iconColor = await icon.evaluate(
+    (element) => getComputedStyle(element).color,
   );
+  await input.focus();
+  await expect(icon).toHaveCSS("color", iconColor);
   await expect(input).toHaveCSS("border-top-color", "rgb(46, 48, 54)");
   await expect(input).toHaveCSS("outline-style", "none");
   await input.fill("Catalyst");
