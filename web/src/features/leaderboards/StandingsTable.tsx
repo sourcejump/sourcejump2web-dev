@@ -1,13 +1,13 @@
 "use client";
-// One leaderboard in full, as a table: the first 50 come with the page and "Show more" loads 50 at a time.
-// Beside each player's points and completions, their share of the tracks and their world records.
-import { type CSSProperties, useState } from "react";
-import { api, type Schemas } from "@/api/client";
+// Standings with fixed column positions and globally sortable headers.
+import { ArrowDown, ArrowDownUp, ArrowUp } from "lucide-react";
+import type { ReactNode } from "react";
 import { Avatar } from "@/ui/Avatar";
+import { classNames } from "@/ui/classNames";
 import { Flag } from "@/ui/Flag";
 import { Link } from "@/ui/Link";
 import { Medal } from "@/ui/Medal";
-import { ListFooter } from "@/ui/ListFooter";
+import { Pager } from "@/ui/Pager";
 import {
   Table,
   TableBody,
@@ -16,184 +16,279 @@ import {
   TableHeaderCell,
   TableRow,
 } from "@/ui/Table";
-import { LIST_PAGE_SIZE as PAGE_SIZE } from "./BoardChoices";
+import {
+  type BoardParams,
+  type BoardSort,
+  initialDirection,
+  leaderboardHref,
+  type SortColumn,
+} from "./boardRoute";
+import type { StandingsQuery } from "./standingsData";
+import type { Standing } from "./standingsOrder";
+import { useStandingsPages } from "./useStandingsPages";
 
 const numbers = new Intl.NumberFormat("en");
-const percent = new Intl.NumberFormat("en", { style: "percent" });
+const percent = new Intl.NumberFormat("en", {
+  style: "percent",
+  maximumFractionDigits: 2,
+});
 
-type List = Schemas["LeaderboardList"];
-
-/** Give it a `key` per board, so another choice starts again from the top. */
 export function StandingsTable({
+  sort,
+  params,
+  apiQuery,
+  hasPointsRank,
   first,
-  completedLabel,
+  firstChunk,
+  total,
+  outOf,
+  legacy,
+  bonuses,
 }: {
-  first: List;
-  /** "Completed maps" or "Completed bonuses". */
-  completedLabel: string;
+  sort: BoardSort;
+  params: BoardParams;
+  apiQuery?: StandingsQuery;
+  hasPointsRank: boolean;
+  first: Standing[];
+  firstChunk: number;
+  total: number;
+  outOf: number;
+  legacy: boolean;
+  bonuses: boolean;
 }) {
-  const [standings, setStandings] = useState(first.standings);
-  // Rows read so far, counting repeats, so a page of players already shown still moves the next one on.
-  const [offset, setOffset] = useState(first.standings.length);
-  const [loading, setLoading] = useState(false);
-  const [failed, setFailed] = useState(false);
-  // Set when a page comes back empty: players left the board since the first page, so the total overstates it.
-  const [ended, setEnded] = useState(false);
-  const complete = ended || standings.length >= first.total;
-  const byPoints = first.ranking === "points";
-  const legacy = first.view === "legacy";
+  const {
+    page,
+    pageCount,
+    shown,
+    failed,
+    pageHref,
+    onPagerClick,
+    onPagerSubmit,
+  } = useStandingsPages({
+    sort,
+    filters: params,
+    apiQuery,
+    first,
+    firstChunk,
+    total,
+  });
+  const sortHeaders = { sort, params };
+  const mainRecords = !legacy && !bonuses;
+  const bonusRecords = !legacy && bonuses;
 
-  async function showMore() {
-    setLoading(true);
-    setFailed(false);
-    const loaded = await api
-      .GET("/v1/leaderboards/{ranking}", {
-        params: {
-          path: { ranking: first.ranking },
-          query: {
-            ...(legacy
-              ? { view: "legacy" }
-              : {
-                  style: first.style ?? undefined,
-                  track: first.track,
-                  view: "current",
-                }),
-            limit: PAGE_SIZE,
-            offset,
-          },
-        },
-      })
-      .then((result) => result.data)
-      .catch(() => undefined);
-    setLoading(false);
-    if (!loaded) {
-      setFailed(true);
-      return;
-    }
-    if (loaded.standings.length === 0) setEnded(true);
-    setOffset((read) => read + loaded.standings.length);
-    // Standings move while someone reads them, so a player already shown can come again on a later page.
-    setStandings((shown) => {
-      const seen = new Set(shown.map((standing) => standing.player.steamid64));
-      return [
-        ...shown,
-        ...loaded.standings.filter(
-          (standing) => !seen.has(standing.player.steamid64),
-        ),
-      ];
-    });
+  if (!shown) {
+    return (
+      <p className="text-text-muted px-4 py-5 text-sm" role="status">
+        {failed
+          ? "This page couldn't be loaded. Try again in a moment."
+          : "Loading…"}
+      </p>
+    );
   }
 
-  // The ranked value comes first after the player, the other one after it. A phone shows only the ranked one,
-  // so the row fits without scrolling sideways.
-  const second = "text-text-muted hidden sm:table-cell";
-  const pointsCell = (standing: Schemas["ListedStanding"]) => (
-    <TableCell numeric className={byPoints ? "font-bold" : second}>
-      {numbers.format(standing.points)}
-    </TableCell>
-  );
-  const completedCell = (standing: Schemas["ListedStanding"]) => (
-    <TableCell numeric className={byPoints ? second : "font-bold"}>
-      {numbers.format(standing.completed)}
-      {first.out_of > 0 && (
-        <span className="text-text-subtle ml-2 font-normal">
-          {percent.format(standing.completed / first.out_of)}
-        </span>
-      )}
-    </TableCell>
-  );
-
   return (
-    <div className="flex flex-col gap-4">
-      <Table className="rounded-xl">
-        <TableHead>
+    <>
+      <Table
+        flush
+        aria-label="Leaderboard standings"
+        className="md:[&_table]:table-fixed [&_td]:h-10 md:[&_td]:px-2 md:[&_th]:px-2"
+        phoneLead="9.5rem"
+      >
+        <TableHead className="bg-surface-raised">
           <tr>
-            <TableHeaderCell className="w-16">Rank</TableHeaderCell>
-            {/* The player column takes the spare width, so the numbers sit together on the right, evenly spaced. */}
-            <TableHeaderCell className="w-full">Player</TableHeaderCell>
-            {byPoints ? (
-              <>
-                <TableHeaderCell numeric>Points</TableHeaderCell>
-                <TableHeaderCell numeric className="hidden sm:table-cell">
-                  {completedLabel}
-                </TableHeaderCell>
-              </>
-            ) : (
-              <>
-                <TableHeaderCell numeric>{completedLabel}</TableHeaderCell>
-                <TableHeaderCell numeric className="hidden sm:table-cell">
-                  Points
-                </TableHeaderCell>
-              </>
-            )}
-            {!legacy && (
-              <TableHeaderCell numeric className="hidden sm:table-cell">
-                World records
-              </TableHeaderCell>
-            )}
+            <SortHeader column="rank" enabled={hasPointsRank} {...sortHeaders}>
+              Rank
+            </SortHeader>
+            <SortHeader column="player" {...sortHeaders}>
+              Player
+            </SortHeader>
+            <SortHeader column="points" {...sortHeaders}>
+              Points
+            </SortHeader>
+            <SortHeader column="finished" {...sortHeaders}>
+              {bonuses ? "Bonuses finished" : "Maps finished"}
+            </SortHeader>
+            <SortHeader
+              column="completion"
+              enabled={outOf > 0}
+              {...sortHeaders}
+            >
+              Completion
+            </SortHeader>
+            <SortHeader column="records" enabled={mainRecords} {...sortHeaders}>
+              World records
+            </SortHeader>
+            <SortHeader
+              column="bonus-records"
+              enabled={bonusRecords}
+              {...sortHeaders}
+            >
+              Bonus records
+            </SortHeader>
           </tr>
         </TableHead>
         <TableBody>
-          {standings.map((standing, index) => (
-            <TableRow
-              key={standing.player.steamid64}
-              className="motion-enter"
-              // Rows loaded by "Show more" stagger from the first new one, not from the top.
-              style={
-                {
-                  "--motion-delay": `${Math.min(index % PAGE_SIZE, 12) * 20}ms`,
-                } as CSSProperties
-              }
-            >
-              <TableCell>
-                <Medal placement={standing.rank} />
+          {shown.map((standing) => (
+            <TableRow key={standing.player.steamid64}>
+              <TableCell className="text-center tabular-nums">
+                {standing.rank == null ? (
+                  "—"
+                ) : (
+                  <Medal placement={standing.rank} />
+                )}
               </TableCell>
-              <TableCell>
-                <span className="flex items-center gap-2">
-                  <Link
-                    href={`/players/${standing.player.steamid64}`}
-                    className="hover:text-accent flex items-center gap-3 font-semibold transition-colors duration-(--duration-fast)"
-                  >
-                    <Avatar
-                      name={standing.player.name}
-                      src={standing.player.avatar_url ?? undefined}
-                      size="md"
-                    />
-                    {standing.player.name}
-                  </Link>
-                  <Flag code={standing.player.country_code} />
-                </span>
+              <TableCell phoneFill>
+                <Link
+                  href={`/players/${standing.player.steamid64}`}
+                  className="hover:text-accent flex min-w-0 items-center gap-2 font-semibold transition-colors duration-(--duration-fast)"
+                >
+                  <Avatar
+                    name={standing.player.name}
+                    src={standing.player.avatar_url ?? undefined}
+                    size="sm"
+                    className="max-xs:hidden"
+                  />
+                  {standing.player.country_code && (
+                    <Flag code={standing.player.country_code} />
+                  )}
+                  <span className="truncate">{standing.player.name}</span>
+                </Link>
               </TableCell>
-              {byPoints ? (
-                <>
-                  {pointsCell(standing)}
-                  {completedCell(standing)}
-                </>
-              ) : (
-                <>
-                  {completedCell(standing)}
-                  {pointsCell(standing)}
-                </>
-              )}
-              {!legacy && (
-                <TableCell numeric className={second}>
-                  {numbers.format(standing.world_records ?? 0)}
-                </TableCell>
-              )}
+              <MetricCell selected={sort.column === "points"}>
+                {numbers.format(standing.points)}
+              </MetricCell>
+              <MetricCell selected={sort.column === "finished"}>
+                {numbers.format(standing.completed)}
+              </MetricCell>
+              <MetricCell selected={sort.column === "completion"}>
+                {outOf > 0 ? percent.format(standing.completed / outOf) : "—"}
+              </MetricCell>
+              <RecordCell value={mainRecords ? standing.world_records : null} />
+              <RecordCell
+                value={bonusRecords ? standing.world_records : null}
+              />
             </TableRow>
           ))}
         </TableBody>
       </Table>
-      <ListFooter
-        summary={
-          complete
-            ? `All ${numbers.format(ended ? standings.length : first.total)} players`
-            : `Top ${numbers.format(standings.length)} of ${numbers.format(first.total)} players`
-        }
-        onShowMore={complete ? undefined : () => void showMore()}
-        loading={loading}
-        failed={failed}
-      />
-    </div>
+      <div
+        className="border-border border-t px-4 py-3"
+        onClickCapture={onPagerClick}
+        onSubmitCapture={onPagerSubmit}
+      >
+        {pageCount > 1 ? (
+          <Pager
+            page={page}
+            pageCount={pageCount}
+            total={total}
+            noun="players"
+            href={pageHref}
+          />
+        ) : (
+          <span className="text-text-subtle text-sm tabular-nums">
+            {numbers.format(total)} {total === 1 ? "player" : "players"}
+          </span>
+        )}
+      </div>
+    </>
+  );
+}
+
+const columnWidths: Record<SortColumn, string> = {
+  rank: "md:w-14",
+  player: "w-full md:w-auto",
+  points: "md:w-18",
+  finished: "md:w-32",
+  completion: "md:w-25",
+  records: "md:w-32",
+  "bonus-records": "md:w-33",
+};
+
+function SortHeader({
+  column,
+  sort,
+  params,
+  enabled = true,
+  children,
+}: {
+  column: SortColumn;
+  sort: BoardSort;
+  params: BoardParams;
+  enabled?: boolean;
+  children: ReactNode;
+}) {
+  const active = enabled && sort.column === column;
+  const ascending = sort.direction === "asc";
+  const direction = active
+    ? ascending
+      ? "desc"
+      : "asc"
+    : initialDirection(column);
+  const Arrow = active ? (ascending ? ArrowUp : ArrowDown) : ArrowDownUp;
+  const isPlayer = column === "player";
+  return (
+    <TableHeaderCell
+      centered={!isPlayer}
+      phoneFill={isPlayer}
+      className={classNames("md:tracking-wide", columnWidths[column])}
+      aria-sort={active ? (ascending ? "ascending" : "descending") : undefined}
+    >
+      {enabled ? (
+        <Link
+          href={leaderboardHref(params, { column, direction })}
+          scroll={false}
+          className={classNames(
+            "group hover:text-text focus-visible:outline-accent relative inline-flex h-9 items-center rounded-sm focus-visible:outline",
+            active && "text-text font-semibold",
+          )}
+        >
+          <span className="relative inline-flex items-center">
+            {children}
+            <Arrow
+              aria-hidden
+              className={classNames(
+                "absolute left-full ml-0.5 size-3",
+                !active &&
+                  "opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100",
+              )}
+            />
+          </span>
+        </Link>
+      ) : (
+        children
+      )}
+    </TableHeaderCell>
+  );
+}
+
+function MetricCell({
+  selected,
+  children,
+}: {
+  selected: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <TableCell
+      className={classNames(
+        "text-center tabular-nums",
+        selected ? "font-bold" : "text-text-muted",
+      )}
+    >
+      {children}
+    </TableCell>
+  );
+}
+
+function RecordCell({ value }: { value?: number | null }) {
+  return (
+    <TableCell
+      className={classNames(
+        "text-center tabular-nums",
+        value && value > 0 ? "text-gold font-medium" : "text-text-subtle",
+      )}
+    >
+      {value == null ? "—" : numbers.format(value)}
+    </TableCell>
   );
 }
