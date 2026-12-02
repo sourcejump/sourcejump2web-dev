@@ -139,6 +139,11 @@ export function MapCard({
                   >
                     {formatTime(entry.time)}
                   </RunLink>
+                  {entry.time > fastest && (
+                    <span className="text-danger text-xs">
+                      ({formatGap(entry.time - fastest)})
+                    </span>
+                  )}
                   <ReplayLink runId={entry.run_id} />
                 </span>
                 {entry.run_id === record?.run_id ? (
@@ -149,11 +154,7 @@ export function MapCard({
                   >
                     WR
                   </Badge>
-                ) : (
-                  <span className="text-danger text-right text-xs whitespace-nowrap tabular-nums">
-                    {formatGap(entry.time - fastest)}
-                  </span>
-                )}
+                ) : null}
               </span>
             </li>
           ))}

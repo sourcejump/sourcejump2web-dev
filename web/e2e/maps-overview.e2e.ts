@@ -340,3 +340,22 @@ test("searching a WR holder shows their maps", async ({ page, request }) => {
     ),
   ).toEqual(filtered.maps.map((map) => map.name));
 });
+
+test("the compact tier dropdown highlights and names its selection", async ({
+  page,
+}) => {
+  await page.goto("/maps");
+  const trigger = page.getByRole("button", { name: /^Filter by tier:/ });
+  await expect(trigger).toHaveText("All tiers");
+  await trigger.click();
+  const menu = page.getByRole("menu");
+  const reset = menu.getByRole("menuitemradio", { name: /^All tiers/ });
+  await expect(reset).toHaveAttribute("aria-checked", "true");
+  const tier = menu.getByRole("menuitemradio", { name: /^Tier 1\s+\d/ });
+  await tier.click();
+  await expect(trigger).toHaveText("Tier 1");
+  await trigger.click();
+  await expect(tier).toHaveAttribute("aria-checked", "true");
+  await reset.click();
+  await expect(trigger).toHaveText("All tiers");
+});

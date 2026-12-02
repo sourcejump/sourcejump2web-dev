@@ -24,6 +24,7 @@ export function Menu({
   align = "start",
   triggerClassName,
   sheet = false,
+  compact = false,
   children,
 }: {
   trigger: ReactNode;
@@ -37,6 +38,7 @@ export function Menu({
    * so the header (and the button that closes it) stays bright; a tap on the dim closes the menu.
    */
   sheet?: boolean;
+  compact?: boolean;
   children: ReactNode;
 }) {
   const id = useId();
@@ -156,11 +158,12 @@ export function Menu({
             menu.current?.hidePopover();
         }}
         // A long list (the Maps page's sorts) scrolls inside the menu rather than running off a short screen.
-        className={
+        className={classNames(
           sheet
             ? "bg-bg/60 text-text motion-fade fixed inset-x-0 top-16 bottom-0 m-0 h-auto max-h-none w-full max-w-none overflow-y-auto overscroll-contain"
-            : "border-border-strong bg-surface-overlay text-text shadow-popover motion-pop m-0 mt-1 max-h-[min(28rem,70vh)] min-w-44 overflow-y-auto overscroll-contain rounded-md border p-1 text-sm"
-        }
+            : "border-border-strong bg-surface-overlay text-text shadow-popover motion-pop m-0 mt-1 max-h-[min(28rem,70vh)] overflow-y-auto overscroll-contain rounded-md border p-1 text-sm",
+          !sheet && (compact ? "min-w-max" : "min-w-44"),
+        )}
       >
         {sheet ? (
           <div

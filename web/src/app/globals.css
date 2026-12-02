@@ -27,6 +27,10 @@
     cursor: pointer;
   }
 
+  input[type="search"]::-webkit-search-cancel-button {
+    cursor: pointer;
+  }
+
   /* One background across the viewport, including the rail and bottom status bar. */
   body {
     background: var(--color-gutter);
