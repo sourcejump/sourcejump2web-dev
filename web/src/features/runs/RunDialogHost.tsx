@@ -5,7 +5,7 @@
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { api, type Schemas } from "@/api/client";
-import { ArrowRight, Play } from "lucide-react";
+import { ArrowRight, Map as MapIcon, Play } from "lucide-react";
 import { LegacyRunDetailList } from "@/features/legacy/LegacyRunDetailList";
 import { REPLAY_ANCHOR } from "@/features/replays/anchor";
 import { Button, ButtonLink } from "@/ui/Button";
@@ -88,34 +88,39 @@ export function RunDialogHost() {
       onClose={closeRun}
       title={run ? `${run.run.player.name} on ${run.run.map}` : "Run"}
       footer={
-        legacy ? (
-          // Grayed out rather than gone, so the dialog reads the same as a 2.0 run's.
-          <Tooltip content="Pre-2.0 runs have no run page.">
-            <span tabIndex={0}>
-              <Button size="sm" variant="ghost" disabled>
-                Run page
-                <ArrowRight aria-hidden />
-              </Button>
-            </span>
-          </Tooltip>
-        ) : (
-          <>
-            {run && !run.legacy && run.run.replay && (
-              <ButtonLink
-                href={`/runs/${id}#${REPLAY_ANCHOR}`}
-                size="sm"
-                variant="secondary"
-              >
-                <Play aria-hidden />
-                Watch replay
-              </ButtonLink>
-            )}
+        <>
+          {run && (
+            <ButtonLink href={mapHref(run)} size="sm" variant="ghost">
+              <MapIcon aria-hidden />
+              View map
+            </ButtonLink>
+          )}
+          {run && !run.legacy && run.run.replay && (
+            <ButtonLink
+              href={`/runs/${id}#${REPLAY_ANCHOR}`}
+              size="sm"
+              variant="secondary"
+            >
+              <Play aria-hidden />
+              Watch replay
+            </ButtonLink>
+          )}
+          {legacy ? (
+            <Tooltip content="Pre-2.0 runs have no run page.">
+              <span tabIndex={0}>
+                <Button size="sm" variant="ghost" disabled>
+                  Run page
+                  <ArrowRight aria-hidden />
+                </Button>
+              </span>
+            </Tooltip>
+          ) : (
             <ButtonLink href={`/runs/${id}`} size="sm" variant="ghost">
               Run page
               <ArrowRight aria-hidden />
             </ButtonLink>
-          </>
-        )
+          )}
+        </>
       }
     >
       {!shown ? null : run ? (
@@ -135,4 +140,14 @@ export function RunDialogHost() {
       )}
     </Dialog>
   );
+}
+
+function mapHref(run: Run) {
+  const path = `/maps/${encodeURIComponent(run.run.map)}`;
+  if (run.legacy) return `${path}?view=legacy`;
+  const query = new URLSearchParams({
+    style: run.run.style,
+    track: String(run.run.track),
+  });
+  return `${path}?${query}`;
 }
