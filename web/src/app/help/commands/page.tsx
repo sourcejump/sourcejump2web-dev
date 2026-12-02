@@ -16,7 +16,7 @@ export default function CommandsPage() {
   return (
     <PageView>
       <div className="flex max-w-3xl flex-col gap-3">
-        <h1 className="text-3xl font-bold">Commands</h1>
+        <h1 className="sr-only">Commands</h1>
         <p className="text-text-muted">
           Every command in SourceJump&apos;s server release (0.3.22):
           shavit&apos;s timer and the SourceJump plugin. A server can turn some

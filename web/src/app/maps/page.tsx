@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 export default function MapsPage({ searchParams }: PageProps<"/maps">) {
   return (
     <Page className="gap-4">
-      <h1 className="font-display text-3xl font-bold tracking-tight">Maps</h1>
+      <h1 className="sr-only">Maps</h1>
       {searchParams.then((params) => (
         <MapList params={firstValues(params)} />
       ))}

@@ -133,7 +133,7 @@ export default function StyleGuidePage() {
   return (
     <Page className="gap-14">
       <header className="flex flex-col gap-2">
-        <h1 className="text-3xl font-bold">Style guide</h1>
+        <h1 className="sr-only">Style guide</h1>
         <p className="text-text-muted">
           Every design token and primitive in <code>src/ui/</code>. Pages are
           built only from these. Development builds only.

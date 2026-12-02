@@ -243,11 +243,6 @@ export async function MapList({ params }: { params: MapListParams }) {
         aria-label="Filters"
         className="flex flex-wrap items-center gap-2"
       >
-        <MapSearch
-          q={typed}
-          keep={searchKeeps}
-          className="w-full sm:min-w-48 sm:flex-1"
-        />
         {list && (
           <TierFilter
             byTier={list.stats.by_tier}
@@ -256,6 +251,11 @@ export async function MapList({ params }: { params: MapListParams }) {
             tierHref={(choice) => href({ tier: choice, page: 1 })}
           />
         )}
+        <MapSearch
+          q={typed}
+          keep={searchKeeps}
+          className="w-full sm:min-w-48 sm:flex-1"
+        />
         <div className="contents">
           {!unplayed && (
             <>
@@ -396,7 +396,11 @@ export async function MapList({ params }: { params: MapListParams }) {
                       : `/maps/${map.name}`
                   }
                   tierCount={list.tier_count}
-                  signedIn={Boolean(me)}
+                  signInHref={
+                    me
+                      ? undefined
+                      : `/v1/auth/steam?return_to=${encodeURIComponent(href({ page }))}`
+                  }
                 />
               </li>
             ))}

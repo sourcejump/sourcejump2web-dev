@@ -48,7 +48,7 @@ export function MapHighlights({
           <summary className="hover:bg-surface-raised flex cursor-pointer list-none items-center gap-2 rounded-lg px-3 py-2.5 text-sm [&::-webkit-details-marker]:hidden">
             <Icon aria-hidden className="text-accent size-4 shrink-0" />
             <span className="shrink-0 font-semibold">{title}</span>
-            <span className="text-text-muted ml-auto truncate text-xs">
+            <span className="border-border text-text-muted min-w-0 flex-1 truncate border-l pl-2 text-xs">
               {maps[0]?.name ?? "No maps"}
             </span>
             <ChevronDown

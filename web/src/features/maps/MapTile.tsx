@@ -1,45 +1,66 @@
 // Map photography, identity and run results are separate regions with independent link targets.
-import { ArrowUpRight, Flag, Trophy, Users } from "lucide-react";
+import { Flag, Play, Trophy, Users } from "lucide-react";
 import type { Schemas } from "@/api/client";
+import { REPLAY_ANCHOR } from "@/features/replays/anchor";
 import { formatTime } from "@/features/runs/time";
 import { Link } from "@/ui/Link";
 import { TierBadge } from "@/ui/TierBadge";
 import { MapImage } from "./MapImage";
 
+function RunActions({ run }: { run: Schemas["PlacedTime"] }) {
+  const href = `/runs/${run.run_id}`;
+  const time = formatTime(run.time);
+  return (
+    <div className="flex shrink-0 items-center gap-1">
+      <Link
+        href={href}
+        aria-label={`Run details: ${run.player.name}, ${time}`}
+        className="hover:text-accent py-1 font-mono font-medium tabular-nums hover:underline"
+      >
+        {time}
+      </Link>
+      <Link
+        href={`${href}#${REPLAY_ANCHOR}`}
+        aria-label={`Watch replay: ${run.player.name}, ${time}`}
+        title="Watch replay"
+        className="text-text-muted hover:text-accent hover:bg-surface-raised inline-flex size-6 items-center justify-center rounded"
+      >
+        <Play aria-hidden className="size-3" fill="currentColor" />
+      </Link>
+    </div>
+  );
+}
+
 export function MapTile({
   map,
   href,
   tierCount,
-  signedIn,
+  signInHref,
 }: {
   map: Schemas["MapSummary"];
   href: string;
   tierCount: number | null | undefined;
-  signedIn: boolean;
+  signInHref?: string;
 }) {
   const top = (map.top ?? []).slice(0, 3);
   const mine = map.viewer_time;
   return (
-    <article className="border-border bg-surface hover:border-border-strong flex h-full min-w-0 flex-col overflow-hidden rounded-xl border transition-colors">
+    <article className="group/card border-border bg-surface flex h-full min-w-0 flex-col overflow-hidden rounded-xl border transition duration-300 focus-within:border-sky-200/70 hover:border-sky-200/70 hover:shadow-md hover:shadow-sky-200/10">
       <Link href={href} className="group block" aria-label={`Open ${map.name}`}>
-        <MapImage
-          image={map.image}
-          size="card"
-          className="block rounded-none border-0"
-        />
-        <div className="px-4 pt-3.5 pb-3">
-          <div className="flex items-center gap-2">
-            <h2
-              className="font-display group-hover:text-accent min-w-0 flex-1 truncate text-lg font-bold tracking-tight"
-              title={map.name}
-            >
-              {map.name}
-            </h2>
-            <ArrowUpRight
-              aria-hidden
-              className="text-text-subtle group-hover:text-accent size-4 shrink-0"
-            />
-          </div>
+        <div className="overflow-hidden">
+          <MapImage
+            image={map.image}
+            size="card"
+            className="block rounded-none border-0 transition-transform duration-500 ease-out motion-safe:group-hover/card:scale-103 motion-safe:group-focus-visible:scale-103"
+          />
+        </div>
+        <div className="px-4 pt-3 pb-3">
+          <h2
+            className="font-display group-hover:text-accent truncate text-lg font-bold tracking-tight"
+            title={map.name}
+          >
+            {map.name}
+          </h2>
           <div className="text-text-muted mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
             {map.tier != null && tierCount != null && (
               <TierBadge tier={map.tier} tierCount={tierCount} />
@@ -58,63 +79,69 @@ export function MapTile({
         </div>
       </Link>
       <div className="border-border mx-4 flex-1 border-t py-2">
-        <div className="text-text-subtle mb-1 flex items-center justify-between text-xs font-medium">
+        <div className="text-text-muted mb-1 flex items-center justify-between pr-7 text-xs font-medium">
           <span>Fastest runs</span>
           <span>Time</span>
         </div>
         <ol aria-label="Fastest runs">
           {top.map((entry) => (
-            <li key={entry.run_id}>
-              <Link
-                href={`/runs/${entry.run_id}`}
-                className="hover:bg-surface-raised -mx-1.5 flex min-h-7 items-center gap-2 rounded px-1.5 text-sm"
+            <li
+              key={entry.run_id}
+              className="flex min-h-7 items-center gap-2 text-sm"
+            >
+              <span
+                aria-label={`Rank ${entry.place}`}
+                className="text-text-muted w-4 shrink-0 text-center text-xs tabular-nums"
               >
-                <span
-                  className="text-text-muted w-4 shrink-0 text-center text-xs tabular-nums"
-                  aria-label={`Rank ${entry.place}`}
-                >
-                  {entry.place === 1 ? (
-                    <Trophy
-                      aria-hidden
-                      className="text-gold mx-auto size-3.5"
-                    />
-                  ) : (
-                    entry.place
-                  )}
-                </span>
-                <span className="min-w-0 flex-1 truncate">
-                  {entry.player.steamid64 === mine?.player.steamid64
-                    ? "You"
-                    : entry.player.name}
-                </span>
-                <span className="font-mono font-medium tabular-nums">
-                  {formatTime(entry.time)}
-                </span>
+                {entry.place === 1 ? (
+                  <Trophy aria-hidden className="text-gold mx-auto size-3.5" />
+                ) : (
+                  entry.place
+                )}
+              </span>
+              <Link
+                href={`/players/${entry.player.steamid64}`}
+                className="hover:text-accent min-w-0 flex-1 truncate py-1 hover:underline"
+              >
+                {entry.player.steamid64 === mine?.player.steamid64
+                  ? "You"
+                  : entry.player.name}
               </Link>
+              <RunActions run={entry} />
             </li>
           ))}
         </ol>
-        {top.length === 0 && (
+        {!top.length && (
           <p className="text-text-muted py-2 text-sm">
             No times in this style yet.
           </p>
         )}
       </div>
-      {signedIn && (
-        <div className="border-border text-text-muted flex items-center justify-between gap-2 border-t px-4 py-2 text-xs">
-          <span>Your best</span>
-          {mine ? (
-            <Link
-              className="text-accent font-mono"
-              href={`/runs/${mine.run_id}`}
-            >
-              #{mine.place} · {formatTime(mine.time)}
-            </Link>
-          ) : (
-            <span>Not finished</span>
-          )}
-        </div>
-      )}
+      <div className="border-border bg-surface-raised/40 text-text-muted flex min-h-10 items-center gap-2 border-t px-4 text-xs">
+        <span className="text-text font-medium">Your PB</span>
+        {mine ? (
+          <>
+            <span>#{mine.place}</span>
+            <div className="ml-auto">
+              <RunActions run={mine} />
+            </div>
+          </>
+        ) : (
+          <>
+            <span>—</span>
+            {signInHref ? (
+              <a
+                className="border-border hover:border-border-strong hover:text-text ml-auto rounded-md border px-2 py-1 font-medium"
+                href={signInHref}
+              >
+                Sign in
+              </a>
+            ) : (
+              <span className="ml-auto">Not finished</span>
+            )}
+          </>
+        )}
+      </div>
     </article>
   );
 }

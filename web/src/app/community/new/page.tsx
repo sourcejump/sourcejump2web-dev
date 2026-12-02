@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 export default function NewPostPage() {
   return (
     <Page className="gap-6" width="narrow">
-      <h1 className="text-3xl font-bold">New post</h1>
+      <h1 className="sr-only">New post</h1>
       <WritePost />
     </Page>
   );

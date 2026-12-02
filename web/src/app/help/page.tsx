@@ -13,7 +13,7 @@ export default function HelpPage() {
   return (
     // A reading width: the help layout around it is as wide as the Commands page's tables need.
     <PageView className="max-w-3xl">
-      <h1 className="text-3xl font-bold">Getting started</h1>
+      <h1 className="sr-only">Getting started</h1>
       <p>
         A guide for new players: what bunnyhopping is, what SourceJump is, and
         how to start bhopping.
