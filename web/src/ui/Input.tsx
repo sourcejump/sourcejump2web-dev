@@ -14,7 +14,6 @@ export function Input({
   /** `sm` matches the height of a ChoiceMenu, for a field in a row of them. */
   size?: "sm" | "md";
 } & Omit<ComponentProps<"input">, "size">) {
-  const search = type === "search";
   return (
     <span
       className={classNames(
