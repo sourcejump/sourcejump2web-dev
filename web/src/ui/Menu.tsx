@@ -72,7 +72,7 @@ export function Menu({
         aria-haspopup="menu"
         aria-label={label}
         style={anchorStyle(id)}
-        className={triggerClassName}
+        className={classNames(triggerClassName, "hover:bg-text/1")}
       >
         {trigger}
       </button>
@@ -110,7 +110,7 @@ export function Menu({
 }
 
 const itemClasses =
-  "my-0.5 flex h-9 w-full items-center gap-2 rounded-sm px-3 text-left outline-none hover:bg-text/4 focus-visible:bg-text/4 aria-checked:bg-text/8 aria-checked:font-semibold aria-checked:hover:bg-text/8 aria-checked:focus-visible:bg-text/8 [&_svg]:size-4 [&_svg]:text-text-muted";
+  "my-0.5 flex h-9 w-full items-center gap-2 rounded-sm px-3 text-left outline-none hover:bg-text/2 focus-visible:bg-text/2 aria-checked:bg-text/8 aria-checked:font-semibold aria-checked:hover:bg-text/8 aria-checked:focus-visible:bg-text/8 [&_svg]:size-4 [&_svg]:text-text-muted";
 
 export function MenuItem({ className, ...props }: ComponentProps<"button">) {
   return (
