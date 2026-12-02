@@ -72,7 +72,10 @@ export function Menu({
         aria-haspopup="menu"
         aria-label={label}
         style={anchorStyle(id)}
-        className={classNames(triggerClassName, "hover:bg-text/1")}
+        className={classNames(
+          triggerClassName,
+          "hover:border-border-strong hover:bg-surface-raised",
+        )}
       >
         {trigger}
       </button>
