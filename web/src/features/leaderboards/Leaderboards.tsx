@@ -1,17 +1,87 @@
-// The default leaderboard shows one sortable list, led by points, with completion and record columns beside it.
+// One points leaderboard with sortable headers for the selected style, track and era.
+import { Empty } from "@/features/home/HomePanel";
 import { currentStyles } from "@/features/ruleset/styles";
-import { type BoardParams, BoardChoices, boardFrom } from "./BoardChoices";
-import { LeaderboardList } from "./LeaderboardList";
+import {
+  BoardChoices,
+  boardApiQuery,
+  boardFrom,
+  boardParams,
+  sortForBoard,
+} from "./BoardChoices";
+import {
+  DEFAULT_SORT,
+  leaderboardHref,
+  type BoardParams,
+  type BoardSort,
+  standingsChunk,
+} from "./boardRoute";
+import { PointsNote } from "./PointsNote";
+import { loadStandings } from "./standingsData";
+import { StandingsTable } from "./StandingsTable";
 
-export async function Leaderboards({ params }: { params: BoardParams }) {
+export async function Leaderboards({
+  sort: requestedSort,
+  params,
+  page,
+}: {
+  sort: BoardSort;
+  params: BoardParams;
+  page: number;
+}) {
+  const chunk = standingsChunk(page);
   const styles = await currentStyles();
   const board = boardFrom(params, styles);
+  const boardSort = sortForBoard(board, requestedSort);
+  const apiQuery = boardApiQuery(board);
+  const filters = boardParams(board, styles);
+  const list = await loadStandings(apiQuery, boardSort, chunk).catch(
+    () => undefined,
+  );
+
+  const sort =
+    list && !list.ranked && boardSort.column === "rank"
+      ? DEFAULT_SORT
+      : boardSort;
 
   return (
-    <div className="flex flex-col gap-4">
+    <>
       <h1 className="sr-only">Leaderboards</h1>
-      <BoardChoices board={board} styles={styles} path="/leaderboards/points" />
-      <LeaderboardList ranking="points" params={params} />
-    </div>
+      <section
+        aria-label="Standings"
+        className="border-border bg-surface min-w-0 overflow-hidden rounded-xl border"
+      >
+        <div className="border-border border-b p-3">
+          <BoardChoices board={board} styles={styles} sort={sort} />
+        </div>
+        {!list ? (
+          <Empty>
+            This leaderboard couldn&apos;t be loaded. Try again in a moment.
+          </Empty>
+        ) : !list.standings.length ? (
+          <Empty>
+            {chunk > 0
+              ? "There's no page this far."
+              : !board.legacy && !list.points.tiers
+                ? "Points start once maps have tiers."
+                : "Nobody has points here yet."}
+          </Empty>
+        ) : (
+          <StandingsTable
+            key={`${leaderboardHref(filters, sort)}:${chunk}`}
+            sort={sort}
+            params={filters}
+            apiQuery={list.apiPaging ? apiQuery : undefined}
+            hasPointsRank={list.ranked}
+            first={list.standings}
+            firstChunk={chunk}
+            total={list.total}
+            outOf={list.out_of}
+            legacy={list.view === "legacy"}
+            bonuses={list.track === "bonuses"}
+          />
+        )}
+        {list && <PointsNote formula={list.points} legacy={board.legacy} />}
+      </section>
+    </>
   );
 }
