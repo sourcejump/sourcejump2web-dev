@@ -249,7 +249,7 @@ export function ReplayControls({
           <Button
             variant="ghost"
             size="sm"
-            className="hover:bg-text/2"
+            className="hover:bg-text/1"
             popoverTarget={settingsId}
             aria-label="Settings"
             aria-expanded={settingsOpen}
@@ -286,7 +286,7 @@ export function ReplayControls({
         aria-label="Replay settings"
         style={anchoredStyle(settingsId, "top span-left")}
         onToggle={(event) => setSettingsOpen(event.newState === "open")}
-        className="border-border-strong bg-surface-overlay text-text shadow-popover m-0 mb-2 max-h-96 w-72 overflow-y-auto rounded-md border p-3 text-sm"
+        className="border-border bg-bg text-text shadow-popover m-0 mb-2 max-h-96 w-72 overflow-y-auto rounded-md border p-3 text-sm"
       >
         <div className="flex flex-col gap-4">
           <section className="flex flex-col gap-1.5">

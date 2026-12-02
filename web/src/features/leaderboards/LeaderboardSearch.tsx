@@ -28,10 +28,10 @@ export function LeaderboardSearchBox() {
       type="search"
       value={query}
       onChange={(event) => setQuery(event.target.value)}
-      placeholder="Search players on this page"
+      placeholder="Search players"
       aria-label="Search players on this page"
       size="sm"
-      className="w-full sm:w-40 xl:w-48"
+      className="w-full sm:w-56 md:w-64"
     />
   );
 }

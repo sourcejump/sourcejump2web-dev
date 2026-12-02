@@ -54,9 +54,11 @@ export async function Leaderboards({
         aria-label="Standings"
         className="border-border bg-surface min-w-0 overflow-hidden rounded-xl border"
       >
-        <div className="border-border flex flex-col gap-2 border-b p-3 sm:flex-row sm:items-center">
+        <div className="border-border flex flex-col gap-2 border-b p-3 sm:flex-row sm:items-center sm:justify-between">
           <LeaderboardSearchBox />
-          <BoardChoices board={board} styles={styles} sort={sort} />
+          <div className="sm:ml-auto">
+            <BoardChoices board={board} styles={styles} sort={sort} />
+          </div>
         </div>
         {!list ? (
           <Empty>
