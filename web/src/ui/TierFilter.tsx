@@ -33,7 +33,7 @@ export function TierFilter({
     <Menu
       compact
       label={`Filter by tier: ${label}`}
-      triggerClassName="border-border bg-bg hover:bg-text/4 flex h-9 items-center gap-2 rounded-md border px-3 text-sm whitespace-nowrap transition-colors duration-(--duration-fast)"
+      triggerClassName="border-border bg-bg hover:bg-text/2 flex h-9 items-center gap-2 rounded-md border px-3 text-sm whitespace-nowrap transition-colors duration-(--duration-fast)"
       trigger={
         <>
           {selected == null ? (
