@@ -11,7 +11,7 @@ export function Select({ className, ...props }: ComponentProps<"select">) {
         className={classNames(
           "border-border bg-bg text-text h-10 w-full appearance-none rounded-md border pr-9 pl-3 text-sm",
           "transition-colors duration-(--duration-fast)",
-          "hover:border-border-strong focus:border-accent focus:outline-none",
+          "hover:border-border-strong focus:border-border-strong focus:outline-none",
         )}
         {...props}
       />
