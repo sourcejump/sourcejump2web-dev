@@ -42,8 +42,7 @@ One visual language that every page is built from, so pages can't drift apart. S
 | `DividedList`, `DividedSection` | Rows with lines between them, and a part set off by a line above, inside a `Card` or `Dialog`. The lines run to the surface's edges |
 | `StepChart` | A value that changes in steps over time (WR history). Hover snaps a crosshair to the nearest point; points take focus and open their link |
 | `LineChart` | One count over time from zero (players online). Hover, tap or arrow keys pick a point; the parent shows its values. An optional second line (`y2`, gold) shows a part of the first on the same scale (world records among runs). Never two scales on one chart |
-| `TierSpread` | How many maps hold each tier: a donut in tier colors beside each tier's count and share; each slice and row links to that tier's maps, the others dim, and "All" closes the list (Maps page) |
-| `Donut` | Ring of linked slices, the chosen one thick and the rest dimmed, a figure inside (`TierSpread`, profile styles) |
+| `Donut` | Ring of linked slices, the chosen one thick and the rest dimmed, a figure inside (profile styles) |
 | `Tooltip` | Hint on hover and focus; the child must be focusable |
 | `Menu`, `MenuItem`, `MenuLink`, `MenuSeparator` | Menu button (account, mobile sections) |
 | `Dialog` | Controlled modal (`open`, `onClose`). A field marked `data-autofocus` takes focus on each opening. Closes itself, without calling `onClose`, when its page is hidden for Back |
