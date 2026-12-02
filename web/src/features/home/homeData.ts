@@ -23,7 +23,7 @@ export const latestRecords = cache(
  * A map's tier, which a bonus record shows since its own track usually has none. The map's detail doesn't
  * carry it, but the map list does, so this searches by name and takes the exact match.
  */
-export const mainTrackTier = cache(async (map: string) => {
+const mainTrackTier = cache(async (map: string) => {
   const list = (
     await api
       .GET("/v1/maps", { params: { query: { q: map, limit: 10 } } })

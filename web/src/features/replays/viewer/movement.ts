@@ -42,7 +42,7 @@ export interface TeleportThresholds {
   neighbourhood: number;
 }
 
-export const DEFAULT_TELEPORT_THRESHOLDS: TeleportThresholds = {
+const DEFAULT_TELEPORT_THRESHOLDS: TeleportThresholds = {
   minDistance: 64,
   spikeRatio: 4,
   hardDistance: 2048,
