@@ -238,7 +238,10 @@ function WorldRecordCard({ record }: { record: Schemas["WorldRecord"] }) {
         <Label>World record</Label>
       </div>
       <p className="mt-1 text-3xl font-bold tabular-nums">
-        <RunLink runId={record.run_id} className="hover:text-accent">
+        <RunLink
+          runId={record.run_id}
+          className="font-bold tabular-nums transition-opacity hover:opacity-80"
+        >
           {formatTime(record.time)}
         </RunLink>
       </p>

@@ -56,7 +56,7 @@ export function PointsDetails({ formula }: { formula: RecordPointsFormula }) {
 
   return (
     <>
-      <div className="border-border grid gap-6 border-t pt-5 @3xl:grid-cols-2">
+      <div className="border-border grid gap-4 border-t pt-5 @3xl:grid-cols-2 @3xl:items-stretch">
         <Part
           title="What each tier is worth"
           intro="Points for finishing, and for the world record (finishing included) on a map that 10 or 100 players have finished."
@@ -198,9 +198,13 @@ function Part({
   children: ReactNode;
 }) {
   return (
-    <section className="flex min-w-0 flex-col gap-3">
+    <section className="border-border bg-bg flex min-w-0 flex-col gap-3 rounded-lg border p-4">
       <h3 className="text-sm font-bold">{title}</h3>
-      {intro && <p className="text-text-muted text-sm">{intro}</p>}
+      {intro && (
+        <p className="text-text-muted text-sm leading-relaxed @3xl:min-h-28">
+          {intro}
+        </p>
+      )}
       {children}
     </section>
   );
