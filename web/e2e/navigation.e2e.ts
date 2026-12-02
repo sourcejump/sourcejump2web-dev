@@ -72,10 +72,7 @@ test("map tier choices stay named and selected after filtering", async ({
   const menu = page.getByRole("menu");
   const allTiers = menu.getByRole("menuitemradio", { name: /^All tiers/ });
   await expect(allTiers).toHaveAttribute("aria-checked", "true");
-  await expect(allTiers).toHaveCSS(
-    "background-color",
-    "rgba(61, 139, 255, 0.12)",
-  );
+  await expect(allTiers).toHaveClass(/aria-checked:bg-text\/8/);
   await menu.getByRole("menuitemradio", { name: /^Tier 1\s+\d/ }).click();
   await expect(page).toHaveURL(/tier=1/);
   const tierOne = page.getByRole("button", { name: "Filter by tier: Tier 1" });

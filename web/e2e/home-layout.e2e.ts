@@ -8,8 +8,10 @@ test("server cards share map hover and end level with the compact desktop video"
   const cards = stack.getByRole("listitem");
   await expect(cards).toHaveCount(3);
 
+  const mapLink = page.getByRole("link").filter({ hasText: /^bhop_/ });
   const card = cards
     .filter({ has: page.getByRole("button", { name: /see who's playing/i }) })
+    .filter({ has: mapLink })
     .first();
   const background = card.locator('a[aria-hidden="true"][href^="/maps/"]');
   const map = card
