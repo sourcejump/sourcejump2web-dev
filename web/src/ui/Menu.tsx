@@ -110,7 +110,7 @@ export function Menu({
 }
 
 const itemClasses =
-  "flex h-9 w-full items-center gap-2 rounded-sm px-3 text-left outline-none hover:bg-surface-raised focus-visible:bg-surface-raised [&_svg]:size-4 [&_svg]:text-text-muted";
+  "flex h-9 w-full items-center gap-2 rounded-sm px-3 text-left outline-none hover:bg-text/4 focus-visible:bg-text/4 [&_svg]:size-4 [&_svg]:text-text-muted";
 
 export function MenuItem({ className, ...props }: ComponentProps<"button">) {
   return (
