@@ -32,7 +32,7 @@ export function AccountMenu({ me }: { me: Schemas["Me"] }) {
         label={`Account: ${me.name}`}
         align="end"
         trigger={<Avatar name={me.name} src={me.avatar_url ?? undefined} />}
-        triggerClassName="flex size-10 items-center justify-center rounded-full transition-colors"
+        triggerClassName="flex size-10 items-center justify-center rounded-full"
       >
         <div className="text-text-muted px-3 py-2 text-xs">
           Signed in as <span className="text-text">{me.name}</span>

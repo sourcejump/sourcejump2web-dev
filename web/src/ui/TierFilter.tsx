@@ -1,5 +1,5 @@
 // Maps tier choices and their counts share a compact menu with a visible selected row.
-import { Check, ChevronDown, Layers3, RotateCcw } from "lucide-react";
+import { ChevronDown, Layers3 } from "lucide-react";
 import { Menu, MenuLink, MenuSeparator } from "@/ui/Menu";
 import { TierBadge } from "@/ui/TierBadge";
 import { classNames } from "@/ui/classNames";
@@ -33,15 +33,21 @@ export function TierFilter({
     <Menu
       compact
       label={`Filter by tier: ${label}`}
-      triggerClassName="border-border bg-bg flex h-9 items-center gap-2 rounded-md border px-3 text-sm whitespace-nowrap transition-colors duration-(--duration-fast)"
+      triggerClassName="border-border flex h-9 items-center gap-2 rounded-md border px-3 text-sm whitespace-nowrap"
       trigger={
         <>
           {selected == null ? (
-            <Layers3 aria-hidden className="text-text-muted size-3.5" />
+            <>
+              <Layers3 aria-hidden className="text-text-muted size-3.5" />
+              {label}
+            </>
           ) : (
-            <TierBadge tier={selected} tierCount={byTier.length} />
+            <TierBadge
+              tier={selected}
+              tierCount={byTier.length}
+              format="long"
+            />
           )}
-          {label}
           <ChevronDown aria-hidden className="text-text-muted size-4" />
         </>
       }
@@ -59,21 +65,22 @@ export function TierFilter({
               className={classNames(
                 "gap-2 px-2 whitespace-nowrap",
                 checked
-                  ? "bg-text/8 hover:bg-text/8 focus-visible:bg-text/8 font-semibold"
-                  : "hover:bg-text/2 focus-visible:bg-text/2",
+                  ? "bg-text/8 hover:bg-text/8 focus-visible:bg-text/8 aria-checked:!bg-text/8 aria-checked:hover:!bg-text/8 aria-checked:focus-visible:!bg-text/8 font-semibold"
+                  : "hover:bg-surface-overlay hover:text-text focus-visible:bg-surface-overlay focus-visible:text-text",
               )}
             >
-              <span className="grid min-w-7 shrink-0 place-items-center">
-                {tier != null ? (
-                  <TierBadge tier={tier} tierCount={byTier.length} />
-                ) : checked ? (
-                  <Check aria-hidden className="text-accent!" />
-                ) : selected != null ? (
-                  <RotateCcw aria-hidden className="text-accent!" />
-                ) : null}
+              <span className="flex w-14 shrink-0 justify-center">
+                {tier == null ? (
+                  label
+                ) : (
+                  <TierBadge
+                    tier={tier}
+                    tierCount={byTier.length}
+                    format="long"
+                  />
+                )}
               </span>
-              {label}
-              <span className="text-text-muted ml-auto pl-1 text-xs font-normal tabular-nums">
+              <span className="text-text-muted ml-auto w-12 shrink-0 text-center text-xs font-normal tabular-nums">
                 {number.format(count)} {count === 1 ? "map" : "maps"}
               </span>
             </MenuLink>
