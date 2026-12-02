@@ -15,7 +15,7 @@ function RunActions({ run }: { run: Schemas["PlacedTime"] }) {
       <Link
         href={href}
         aria-label={`Run details: ${run.player.name}, ${time}`}
-        className="hover:text-accent py-1 font-mono font-medium tabular-nums hover:underline"
+        className={`py-1 font-mono font-medium tabular-nums hover:underline ${run.place === 1 ? "text-gold" : "hover:text-accent"}`}
       >
         {time}
       </Link>

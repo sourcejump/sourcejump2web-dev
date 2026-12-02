@@ -7,7 +7,6 @@ import { api, type Schemas } from "@/api/client";
 import { signedInPlayer } from "@/features/auth/signedInPlayer";
 import { currentStyles } from "@/features/ruleset/styles";
 import { STEAMID } from "@/features/players/steamId";
-import { formatSince } from "@/features/runs/time";
 import { BulkUpload } from "@/features/staff/maps/BulkUpload";
 import { UnplayedMaps } from "@/features/staff/maps/UnplayedMaps";
 import { Avatar } from "@/ui/Avatar";
@@ -21,7 +20,6 @@ import { Pager } from "@/ui/Pager";
 import { Segment } from "@/ui/Segment";
 import { TierFilter } from "@/ui/TierFilter";
 import { managesMaps } from "./MapHeader";
-import { MapHighlights } from "./MapHighlights";
 import { MapSearch } from "./MapSearch";
 import { MapTile } from "./MapTile";
 import { MAP_NAME } from "./mapName";
@@ -210,9 +208,6 @@ export async function MapList({ params }: { params: MapListParams }) {
           yes: number.format(list.completed),
           no: number.format(list.stats.maps - list.completed),
         };
-  // The overview is for browsing: a search, a later page or a completion filter is already after something.
-  const showHighlights =
-    list && !unplayed && page === 1 && !q && completion === "all";
   const pageCount = list ? Math.ceil(list.total / PAGE_SIZE) : 0;
 
   return (
@@ -222,32 +217,35 @@ export async function MapList({ params }: { params: MapListParams }) {
 
       <section
         aria-label="Map browsing controls"
-        className="flex min-w-0 flex-wrap items-center gap-2"
+        className="border-border grid min-w-0 grid-cols-2 items-center gap-2 border-b pb-3 sm:flex sm:flex-wrap"
       >
-        {showHighlights && (
-          <MapHighlights
-            newest={list.stats.newest.map((map) => ({
-              name: map.name,
-              tier: map.tier,
-              detail: formatSince(map.listed_at),
-            }))}
-            played={list.stats.played_this_week.map((map) => ({
-              name: map.name,
-              tier: map.tier,
-              detail: `${number.format(map.players)} ${map.players === 1 ? "player" : "players"}`,
-            }))}
-            newestHref={href({ sort: "newest", page: 1 })}
-            playedHref={href({ sort: "recent", page: 1 })}
-            tierCount={list.tier_count}
-            selected={tier}
-          />
-        )}
+        <div className="col-span-full flex items-center gap-2 pb-1 sm:mr-auto sm:pr-2 sm:pb-0">
+          <h2 className="text-text text-xl font-semibold tracking-tight">
+            Map library
+          </h2>
+          {list && (
+            <span
+              aria-label={`${list.total} matching maps`}
+              className="bg-surface-overlay text-text-muted rounded-full px-2 py-0.5 text-xs font-medium tabular-nums"
+            >
+              {number.format(list.total)}
+            </span>
+          )}
+        </div>
 
         <MapSearch
           q={typed}
           keep={searchKeeps}
           className="w-full sm:w-40 xl:w-48"
         />
+        {list && (
+          <TierFilter
+            byTier={list.stats.by_tier}
+            total={list.stats.maps}
+            selected={tier}
+            tierHref={(choice) => href({ tier: choice, page: 1 })}
+          />
+        )}
         <div className="contents">
           {!unplayed && (
             <>
@@ -298,40 +296,7 @@ export async function MapList({ params }: { params: MapListParams }) {
             </>
           )}
         </div>
-        {list && (
-          <TierFilter
-            byTier={list.stats.by_tier}
-            total={list.stats.maps}
-            selected={tier}
-            tierHref={(choice) => href({ tier: choice, page: 1 })}
-          />
-        )}
       </section>
-
-      {list && !unplayed && list.maps.length > 0 && (
-        <div className="text-text-muted -mb-2 flex items-baseline justify-between gap-3 px-1 text-sm">
-          <p>
-            <span className="text-text font-semibold tabular-nums">
-              {number.format(list.total)}
-            </span>{" "}
-            {list.total === 1 ? "map" : "maps"}
-            {tier != null && ` in tier ${tier}`}
-            {q && (
-              <>
-                {" "}
-                matching <span className="text-text font-semibold">{q}</span>
-              </>
-            )}
-            {" · "}
-            {sorts.find((s) => s.key === sort)?.label}
-          </p>
-          {pageCount > 1 && (
-            <p className="shrink-0 tabular-nums">
-              Page {page} of {pageCount}
-            </p>
-          )}
-        </div>
-      )}
 
       {/* With no results, the empty card below offers this instead. */}
       {offerSetUp && list && list.maps.length > 0 && (
