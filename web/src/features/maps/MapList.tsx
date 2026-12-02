@@ -226,7 +226,7 @@ export async function MapList({ params }: { params: MapListParams }) {
           {list && (
             <span
               aria-label={`${list.total} matching maps`}
-              className="bg-surface-overlay text-text-muted rounded-full px-2 py-0.5 text-xs font-medium tabular-nums"
+              className="bg-surface-overlay text-text-muted inline-flex h-5 min-w-7 translate-y-px items-center justify-center rounded-full px-2 text-xs leading-none font-medium tabular-nums"
             >
               {number.format(list.total)}
             </span>

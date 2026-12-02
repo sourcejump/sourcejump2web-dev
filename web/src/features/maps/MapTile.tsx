@@ -2,20 +2,36 @@
 import { Flag, Play, Trophy, Users } from "lucide-react";
 import type { Schemas } from "@/api/client";
 import { REPLAY_ANCHOR } from "@/features/replays/anchor";
-import { formatTime } from "@/features/runs/time";
+import { formatGap, formatTime } from "@/features/runs/time";
 import { Link } from "@/ui/Link";
 import { TierBadge } from "@/ui/TierBadge";
 import { MapImage } from "./MapImage";
 
-function RunActions({ run }: { run: Schemas["PlacedTime"] }) {
+function RunActions({
+  run,
+  record,
+}: {
+  run: Schemas["PlacedTime"];
+  record?: number;
+}) {
+  const gap = record != null ? run.time - record : undefined;
   const href = `/runs/${run.run_id}`;
   const time = formatTime(run.time);
   return (
     <div className="flex shrink-0 items-center gap-1">
+      {gap != null && gap > 0 && (
+        <span
+          title="Gap to world record"
+          className="text-danger mr-0.5 font-mono text-xs tabular-nums"
+        >
+          <span className="sr-only">Gap to world record: </span>
+          {formatGap(gap)}
+        </span>
+      )}
       <Link
         href={href}
         aria-label={`Run details: ${run.player.name}, ${time}`}
-        className={`py-1 font-mono font-medium tabular-nums hover:underline ${run.place === 1 ? "text-gold" : "hover:text-accent"}`}
+        className={`hover:bg-surface-overlay rounded px-1 py-1 font-mono font-medium tabular-nums transition-colors ${run.place === 1 ? "text-gold" : "text-text"}`}
       >
         {time}
       </Link>
@@ -43,6 +59,7 @@ export function MapTile({
   signInHref?: string;
 }) {
   const top = (map.top ?? []).slice(0, 3);
+  const record = top.find((entry) => entry.place === 1)?.time;
   const mine = map.viewer_time;
   return (
     <article className="group/card border-border bg-surface flex h-full min-w-0 flex-col overflow-hidden rounded-xl border transition duration-300 focus-within:border-sky-200/70 hover:border-sky-200/70 hover:shadow-md hover:shadow-sky-200/10">
@@ -101,13 +118,13 @@ export function MapTile({
               </span>
               <Link
                 href={`/players/${entry.player.steamid64}`}
-                className="hover:text-accent min-w-0 flex-1 truncate py-1 hover:underline"
+                className="hover:bg-surface-overlay mr-auto min-w-0 truncate rounded px-1 py-1 transition-colors"
               >
                 {entry.player.steamid64 === mine?.player.steamid64
                   ? "You"
                   : entry.player.name}
               </Link>
-              <RunActions run={entry} />
+              <RunActions run={entry} record={record} />
             </li>
           ))}
         </ol>
@@ -123,7 +140,7 @@ export function MapTile({
           <>
             <span>#{mine.place}</span>
             <div className="ml-auto">
-              <RunActions run={mine} />
+              <RunActions run={mine} record={record} />
             </div>
           </>
         ) : (

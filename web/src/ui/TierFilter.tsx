@@ -1,6 +1,6 @@
 import { Check, ChevronDown, Layers3, RotateCcw } from "lucide-react";
 import { Menu, MenuLink, MenuSeparator } from "@/ui/Menu";
-import { TierBadge } from "@/ui/TierBadge";
+import { TierBadge, tierColor } from "@/ui/TierBadge";
 
 export function TierFilter({
   byTier,
@@ -25,8 +25,12 @@ export function TierFilter({
       triggerClassName="border-border bg-surface hover:bg-surface-raised flex h-9 items-center justify-between gap-2 rounded-md border px-3 text-sm whitespace-nowrap"
       trigger={
         <>
-          <Layers3 aria-hidden className="text-text-muted size-3.5" />
-          {selected == null ? "All tiers" : `Tier ${selected}`}
+          {selected == null ? (
+            <Layers3 aria-hidden className="text-text-muted size-3.5" />
+          ) : (
+            <TierBadge tier={selected} tierCount={byTier.length} />
+          )}
+          {selected == null ? "All tiers" : "Tier"}
           <ChevronDown aria-hidden className="text-text-muted size-4" />
         </>
       }
@@ -53,11 +57,18 @@ export function TierFilter({
             href={tierHref(tier)}
             scroll={false}
             role="menuitemradio"
+            style={
+              selected === tier
+                ? {
+                    backgroundColor: `color-mix(in oklch, ${tierColor(tier, byTier.length)} 15%, transparent)`,
+                    boxShadow: `inset 2px 0 ${tierColor(tier, byTier.length)}`,
+                  }
+                : undefined
+            }
             aria-checked={selected === tier}
             aria-label={`Tier ${tier}, ${count} maps`}
           >
             <TierBadge tier={tier} tierCount={byTier.length} />
-            {selected === tier && <Check aria-hidden />}
             <span className="text-text-muted ml-auto text-xs tabular-nums">
               {count} {count === 1 ? "map" : "maps"}
             </span>
