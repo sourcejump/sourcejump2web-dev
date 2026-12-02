@@ -1,5 +1,5 @@
 // A ring split into slices, each a link to what it counts: the chosen slice grows and the others dim. The Maps
-// page's tiers (TierSpread) and a profile's personal bests by style draw with it, so both move alike.
+// profile's personal bests by style draw with it, so both move alike.
 import type { CSSProperties, MouseEvent } from "react";
 import { classNames } from "./classNames";
 import { Link } from "./Link";
