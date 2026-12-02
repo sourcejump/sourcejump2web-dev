@@ -1,7 +1,7 @@
 // Maps tier choices and their counts share a compact menu with a visible selected row.
-import { Check, ChevronDown, Layers3 } from "lucide-react";
+import { Check, ChevronDown, Layers3, RotateCcw } from "lucide-react";
 import { Menu, MenuLink, MenuSeparator } from "@/ui/Menu";
-import { tierColor } from "@/ui/TierBadge";
+import { TierBadge } from "@/ui/TierBadge";
 import { classNames } from "@/ui/classNames";
 
 const number = new Intl.NumberFormat("en");
@@ -39,11 +39,7 @@ export function TierFilter({
           {selected == null ? (
             <Layers3 aria-hidden className="text-text-muted size-3.5" />
           ) : (
-            <span
-              aria-hidden
-              className="size-2 rounded-full"
-              style={{ backgroundColor: tierColor(selected, byTier.length) }}
-            />
+            <TierBadge tier={selected} tierCount={byTier.length} />
           )}
           {label}
           <ChevronDown aria-hidden className="text-text-muted size-4" />
@@ -62,19 +58,18 @@ export function TierFilter({
               aria-checked={checked}
               className={classNames(
                 "gap-2 px-2 whitespace-nowrap",
-                checked &&
-                  "bg-accent-soft hover:bg-accent-soft focus-visible:bg-accent-soft focus-visible:inset-ring-text-subtle font-semibold focus-visible:inset-ring",
+                checked
+                  ? "bg-text/8 hover:bg-text/8 focus-visible:bg-text/8 font-semibold"
+                  : "hover:bg-text/5 focus-visible:bg-text/5",
               )}
             >
               <span className="grid size-4 shrink-0 place-items-center">
-                {checked ? (
-                  <Check aria-hidden className="text-accent!" />
-                ) : tier != null ? (
-                  <span
-                    aria-hidden
-                    className="size-2 rounded-full"
-                    style={{ backgroundColor: tierColor(tier, byTier.length) }}
-                  />
+                {tier != null ? (
+                  <TierBadge tier={tier} tierCount={byTier.length} />
+                ) : checked ? (
+                  <Check aria-hidden className="text-text-muted!" />
+                ) : selected != null ? (
+                  <RotateCcw aria-hidden className="text-text-muted!" />
                 ) : null}
               </span>
               {label}
