@@ -24,9 +24,11 @@ export function tierColor(tier: number, tierCount: number): string {
 export function TierBadge({
   tier,
   tierCount,
+  format = "short",
 }: {
   tier: number;
   tierCount: number;
+  format?: "short" | "long";
 }) {
   const color = tierColor(tier, tierCount);
   const style = {
@@ -39,7 +41,7 @@ export function TierBadge({
       title={`Tier ${tier} of ${tierCount}`}
       className="inline-flex h-5 min-w-7 shrink-0 items-center justify-center rounded-md px-1.5 text-xs font-bold text-(color:--tier) tabular-nums"
     >
-      T{tier}
+      {format === "long" ? `Tier ${tier}` : `T${tier}`}
     </span>
   );
 }

@@ -15,6 +15,7 @@
   /* Near-black neutrals with no hue, so the blue accent is the only color in the chrome. */
   --color-bg: #09090b;
   --color-surface: #0f1012;
+  --color-surface-hover: #121314;
   --color-surface-raised: #16171a;
   --color-surface-overlay: #1c1d21;
   --color-border: #1f2024;
