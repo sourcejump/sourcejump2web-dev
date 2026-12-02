@@ -48,7 +48,7 @@ export function ChoiceMenu({
       }
       // On a phone each menu takes a full row, label on the left and value on the right, so menus of different
       // widths line up as one column instead of wrapping unevenly.
-      triggerClassName="border-border bg-surface hover:bg-surface-raised flex h-9 w-full items-center gap-2 rounded-md border px-3 text-sm whitespace-nowrap transition-colors duration-(--duration-fast) sm:inline-flex sm:w-auto"
+      triggerClassName="border-border bg-surface hover:bg-text/4 flex h-9 w-full items-center gap-2 rounded-md border px-3 text-sm whitespace-nowrap transition-colors duration-(--duration-fast) sm:inline-flex sm:w-auto"
     >
       {options.map((option) => {
         const className = classNames(
