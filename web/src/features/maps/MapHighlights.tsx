@@ -24,7 +24,7 @@ export function MapHighlights({
   selected: number | undefined;
 }) {
   return (
-    <div className="grid items-start gap-2 md:grid-cols-2">
+    <div className="contents">
       {[
         {
           title: "Newest maps",
@@ -43,12 +43,12 @@ export function MapHighlights({
       ].map(({ title, icon: Icon, maps, href, more }) => (
         <details
           key={title}
-          className="group border-border bg-surface rounded-lg border"
+          className="group border-border bg-surface relative max-w-full min-w-0 rounded-md border"
         >
-          <summary className="hover:bg-surface-raised flex cursor-pointer list-none items-center gap-2 rounded-lg px-3 py-2.5 text-sm [&::-webkit-details-marker]:hidden">
+          <summary className="hover:bg-surface-raised flex h-9 cursor-pointer list-none items-center gap-1.5 rounded-md px-2 text-sm [&::-webkit-details-marker]:hidden">
             <Icon aria-hidden className="text-accent size-4 shrink-0" />
             <span className="shrink-0 font-semibold">{title}</span>
-            <span className="border-border text-text-muted min-w-0 flex-1 truncate border-l pl-2 text-xs">
+            <span className="border-border text-text-muted max-w-28 min-w-0 truncate border-l pl-2 text-xs">
               {maps[0]?.name ?? "No maps"}
             </span>
             <ChevronDown
@@ -56,7 +56,7 @@ export function MapHighlights({
               className="text-text-muted size-3.5 shrink-0 group-open:rotate-180"
             />
           </summary>
-          <div className="border-border border-t px-3 pt-1 pb-2">
+          <div className="border-border bg-surface absolute top-full left-0 z-20 mt-1 w-64 rounded-md border px-3 pt-1 pb-2 shadow-lg">
             <ol>
               {maps.slice(0, 5).map((map, i) => (
                 <li key={map.name}>

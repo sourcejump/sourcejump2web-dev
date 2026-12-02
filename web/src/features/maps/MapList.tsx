@@ -220,41 +220,33 @@ export async function MapList({ params }: { params: MapListParams }) {
       {/* Staff only, out of the way of the menus everyone uses. */}
       {staff && <div className="flex justify-end">{staffTabs}</div>}
 
-      {showHighlights && (
-        <MapHighlights
-          newest={list.stats.newest.map((map) => ({
-            name: map.name,
-            tier: map.tier,
-            detail: formatSince(map.listed_at),
-          }))}
-          played={list.stats.played_this_week.map((map) => ({
-            name: map.name,
-            tier: map.tier,
-            detail: `${number.format(map.players)} ${map.players === 1 ? "player" : "players"}`,
-          }))}
-          newestHref={href({ sort: "newest", page: 1 })}
-          playedHref={href({ sort: "recent", page: 1 })}
-          tierCount={list.tier_count}
-          selected={tier}
-        />
-      )}
-
       <section
-        aria-label="Filters"
-        className="flex flex-wrap items-center gap-2"
+        aria-label="Map browsing controls"
+        className="flex min-w-0 flex-wrap items-center gap-2"
       >
-        {list && (
-          <TierFilter
-            byTier={list.stats.by_tier}
-            total={list.stats.maps}
+        {showHighlights && (
+          <MapHighlights
+            newest={list.stats.newest.map((map) => ({
+              name: map.name,
+              tier: map.tier,
+              detail: formatSince(map.listed_at),
+            }))}
+            played={list.stats.played_this_week.map((map) => ({
+              name: map.name,
+              tier: map.tier,
+              detail: `${number.format(map.players)} ${map.players === 1 ? "player" : "players"}`,
+            }))}
+            newestHref={href({ sort: "newest", page: 1 })}
+            playedHref={href({ sort: "recent", page: 1 })}
+            tierCount={list.tier_count}
             selected={tier}
-            tierHref={(choice) => href({ tier: choice, page: 1 })}
           />
         )}
+
         <MapSearch
           q={typed}
           keep={searchKeeps}
-          className="w-full sm:min-w-48 sm:flex-1"
+          className="w-full sm:w-40 xl:w-48"
         />
         <div className="contents">
           {!unplayed && (
@@ -306,6 +298,14 @@ export async function MapList({ params }: { params: MapListParams }) {
             </>
           )}
         </div>
+        {list && (
+          <TierFilter
+            byTier={list.stats.by_tier}
+            total={list.stats.maps}
+            selected={tier}
+            tierHref={(choice) => href({ tier: choice, page: 1 })}
+          />
+        )}
       </section>
 
       {list && !unplayed && list.maps.length > 0 && (
