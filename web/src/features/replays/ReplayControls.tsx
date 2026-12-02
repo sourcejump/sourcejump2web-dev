@@ -249,6 +249,7 @@ export function ReplayControls({
           <Button
             variant="ghost"
             size="sm"
+            className="hover:bg-text/4"
             popoverTarget={settingsId}
             aria-label="Settings"
             aria-expanded={settingsOpen}

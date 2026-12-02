@@ -4,6 +4,7 @@ import type { Schemas } from "@/api/client";
 import { REPLAY_ANCHOR } from "@/features/replays/anchor";
 import { formatGap, formatTime } from "@/features/runs/time";
 import { Link } from "@/ui/Link";
+import { RunLink } from "@/features/runs/RunLink";
 import { TierBadge } from "@/ui/TierBadge";
 import { MapImage } from "./MapImage";
 
@@ -20,13 +21,10 @@ function RunActions({
   const delta = gap != null && gap > 0 ? formatGap(gap) : undefined;
   return (
     <div className="flex shrink-0 items-center gap-1">
-      <Link
-        href={href}
+      <RunLink
         aria-label={`Run details: ${run.player.name}, ${time}`}
-        aria-description={
-          delta ? `${delta} behind the world record` : undefined
-        }
-        className="group/time flex items-baseline gap-1 font-mono whitespace-nowrap tabular-nums"
+        runId={run.run_id}
+        className="group/time flex items-baseline gap-1 font-sans whitespace-nowrap tabular-nums"
       >
         <span
           className={`py-1 font-medium decoration-current underline-offset-2 group-hover/time:underline ${run.place === 1 ? "text-gold" : "text-text"}`}
@@ -42,7 +40,7 @@ function RunActions({
             ({delta})
           </span>
         )}
-      </Link>
+      </RunLink>
       <Link
         href={`${href}#${REPLAY_ANCHOR}`}
         aria-label={`Watch replay: ${run.player.name}, ${time}`}
