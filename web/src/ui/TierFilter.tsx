@@ -64,7 +64,7 @@ export function TierFilter({
                 "gap-2 px-2 whitespace-nowrap",
                 checked
                   ? "bg-accent-soft hover:bg-accent-soft focus-visible:bg-accent-soft focus-visible:inset-ring-text-subtle font-semibold focus-visible:inset-ring"
-                  : "hover:bg-text/6 focus-visible:bg-text/6",
+                  : "hover:bg-text/4 focus-visible:bg-text/4",
               )}
             >
               <span className="grid size-4 shrink-0 place-items-center">

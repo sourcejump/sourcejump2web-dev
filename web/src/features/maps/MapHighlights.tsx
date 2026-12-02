@@ -62,7 +62,7 @@ export function MapHighlights({
                 <li key={map.name}>
                   <Link
                     href={`/maps/${map.name}`}
-                    className="hover:bg-text/6 hover:text-accent flex items-center gap-2 rounded-sm px-1 py-1.5 text-sm"
+                    className="hover:bg-text/4 hover:text-accent flex items-center gap-2 rounded-sm px-1 py-1.5 text-sm"
                   >
                     <span className="text-text-subtle w-3 text-xs">
                       {i + 1}
