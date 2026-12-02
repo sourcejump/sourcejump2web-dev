@@ -7,7 +7,6 @@ import { monthRunTotals, onlineSummary } from "@/features/home/homeData";
 import { classNames } from "@/ui/classNames";
 import { Link } from "@/ui/Link";
 import { communityLinks } from "./community";
-import { OnlineSquare } from "./OnlineSquare";
 
 const number = new Intl.NumberFormat("en");
 
@@ -67,11 +66,13 @@ async function Figures() {
             href="/servers"
             className="hover:text-text transition-colors duration-(--duration-fast) lg:flex lg:items-center lg:gap-2"
           >
-            <span className="hidden lg:flex">
-              <OnlineSquare players={online.players} />
-            </span>
             <span>
-              <span className="text-text max-lg:text-sm max-lg:font-semibold">
+              <span
+                className={classNames(
+                  "tabular-nums max-lg:text-sm max-lg:font-semibold",
+                  online.players > 0 ? "text-success" : "text-danger",
+                )}
+              >
                 {number.format(online.players)}
               </span>{" "}
               <span className="text-2xs mt-0.5 block lg:hidden">Playing</span>

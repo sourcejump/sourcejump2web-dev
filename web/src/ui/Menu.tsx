@@ -22,6 +22,7 @@ export function Menu({
   align = "start",
   triggerClassName,
   matchTriggerWidth = false,
+  compact = false,
   children,
 }: {
   trigger: ReactNode;
@@ -31,6 +32,8 @@ export function Menu({
   triggerClassName?: string;
   /** On a phone, opens at least as wide as the trigger, for a trigger that spans the screen (ChoiceMenu). */
   matchTriggerWidth?: boolean;
+  /** Fit short option lists to their contents. */
+  compact?: boolean;
   children: ReactNode;
 }) {
   const id = useId();
@@ -95,7 +98,8 @@ export function Menu({
         }}
         // A long list (the Maps page's sorts) scrolls inside the menu rather than running off a short screen.
         className={classNames(
-          "border-border-strong bg-surface-overlay text-text shadow-popover motion-pop m-0 mt-2 max-h-[min(28rem,70vh)] min-w-48 overflow-y-auto overscroll-contain rounded-md border p-1 text-sm",
+          "border-border-strong bg-surface-overlay text-text shadow-popover motion-pop m-0 mt-2 max-h-[min(28rem,70vh)] overflow-y-auto overscroll-contain rounded-md border p-1 text-sm",
+          compact ? "min-w-max" : "min-w-48",
           matchTriggerWidth && "max-sm:min-w-[anchor-size(width)]",
         )}
       >

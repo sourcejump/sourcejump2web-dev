@@ -47,7 +47,7 @@ One visual language that every page is built from, so pages can't drift apart. S
 | `Tooltip` | Hint on hover and focus; the child must be focusable |
 | `Menu`, `MenuItem`, `MenuLink`, `MenuSeparator` | Menu button (account, mobile sections) |
 | `Dialog` | Controlled modal (`open`, `onClose`). A field marked `data-autofocus` takes focus on each opening. Closes itself, without calling `onClose`, when its page is hidden for Back |
-| `Input`, `Textarea`, `CountUp` | Text field with optional icon; multi-line field; animated number |
+| `Input`, `Textarea`, `CountUp` | Text or search field; multi-line field; animated number |
 | `Prose` | Long-form HTML (a post's body) in the site's type. Only for HTML the API made safe |
 
 The run dialog opens in place: `RunLink` adds `?run=<id>` to the address with `history.pushState`, and `RunDialogHost` (in the root layout) opens at once and loads the run inside. Back or Escape closes it, and the address can be shared. A run link's `href` is `/runs/{id}`, the run's own page, for new tabs. A map page's style and track work the same way, with `replaceState`.
@@ -79,7 +79,7 @@ Pages swap in place with no full page load. The old page fades out quickly and t
 Links never prefetch, whether in view or hovered (lead's choice, 2026-10-19). A page loads only once it's opened, and the fade covers the wait. `e2e/navigation.e2e.ts` checks that following a link doesn't reload the page.
 
 ## Layout shell (`web/src/features/site/`)
-Desktop uses a collapsible rail. Use `/` to focus search. Typing shows live results with blue player names first and lavender map names second. Arrow keys select a result and Escape closes the dropdown. Mobile uses a sticky header. The status bar shows live counts, the ruleset and community links.
+Desktop uses a collapsible rail. Use `/` to focus search. Focus brightens the border and turns the icon blue. Live results put blue player names before lavender map names. Arrow keys select and Escape closes the dropdown. Mobile uses a sticky header. The status bar shows live counts, the ruleset and community links.
 
 ## Screenshot tests
 `npm run test:ui` (part of `just check`) screenshots `/dev/ui` wide, on a phone, with the menu open and with the dialog open, and fails on any pixel change. After an intended visual change:

@@ -17,23 +17,31 @@ function RunActions({
   const gap = record != null ? run.time - record : undefined;
   const href = `/runs/${run.run_id}`;
   const time = formatTime(run.time);
+  const delta = gap != null && gap > 0 ? formatGap(gap) : undefined;
   return (
     <div className="flex shrink-0 items-center gap-1">
-      {gap != null && gap > 0 && (
-        <span
-          title="Gap to world record"
-          className="text-danger mr-0.5 font-mono text-xs tabular-nums"
-        >
-          <span className="sr-only">Gap to world record: </span>
-          {formatGap(gap)}
-        </span>
-      )}
       <Link
         href={href}
         aria-label={`Run details: ${run.player.name}, ${time}`}
-        className={`hover:bg-surface-overlay rounded px-1 py-1 font-mono font-medium tabular-nums transition-colors ${run.place === 1 ? "text-gold" : "text-text"}`}
+        aria-description={
+          delta ? `${delta} behind the world record` : undefined
+        }
+        className="group/time flex items-baseline gap-1 font-mono whitespace-nowrap tabular-nums"
       >
-        {time}
+        <span
+          className={`py-1 font-medium underline-offset-2 group-hover/time:underline ${run.place === 1 ? "text-gold" : "text-text"}`}
+        >
+          {time}
+        </span>
+        {delta && (
+          <span
+            aria-hidden
+            title="Gap to world record"
+            className="text-danger text-xs"
+          >
+            ({delta})
+          </span>
+        )}
       </Link>
       <Link
         href={`${href}#${REPLAY_ANCHOR}`}
@@ -118,7 +126,7 @@ export function MapTile({
               </span>
               <Link
                 href={`/players/${entry.player.steamid64}`}
-                className="hover:bg-surface-overlay mr-auto min-w-0 truncate rounded px-1 py-1 transition-colors"
+                className="hover:text-accent mr-auto min-w-0 truncate py-1 underline-offset-2 transition-colors hover:underline"
               >
                 {entry.player.steamid64 === mine?.player.steamid64
                   ? "You"

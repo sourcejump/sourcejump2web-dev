@@ -48,7 +48,7 @@ export async function PlayerSearch({
             type="search"
             name="q"
             defaultValue={search}
-            placeholder="Name, SteamID…"
+            placeholder="Player name"
             aria-label="Search players"
             className="flex-1"
           />

@@ -30,7 +30,10 @@ test("rail search stays aligned and opens only for a query", async ({
     .locator("svg");
   await expect(input).toBeVisible();
   expect((await icon.boundingBox())!.x).toBe((await homeIcon.boundingBox())!.x);
-  await input.click();
+  await input.focus();
+  await expect(icon).toHaveCSS("color", "rgb(61, 139, 255)");
+  await expect(input).toHaveCSS("border-top-color", "rgb(46, 48, 54)");
+  await expect(input).toHaveCSS("outline-style", "none");
   const list = rail.getByRole("listbox");
   await expect(input).toHaveAttribute("aria-expanded", "false");
   await expect(list).toBeHidden();
@@ -89,7 +92,10 @@ test("typing shows blue players before lavender maps and clearing closes the lis
   await expect(list.getByRole("group")).toHaveText([/Maps.*bhop_catalyst/]);
   await input.fill("zzzzz");
   await expect(list).toContainText("No players or maps match");
-  await rail.getByRole("button", { name: "Clear the search" }).click();
+  const clear = rail.getByRole("button", { name: "Clear the search" });
+  await expect(clear).toHaveCSS("cursor", "pointer");
+  await clear.click();
+  await expect(input).toHaveValue("");
   await expect(list).toBeHidden();
 });
 
@@ -155,4 +161,26 @@ test("a pending query clears old matches without a placeholder or reopening afte
   } finally {
     release();
   }
+});
+
+test("player search uses the same focus styling and can be cleared", async ({
+  page,
+}) => {
+  await page.goto("/players");
+  const input = page.getByRole("searchbox", {
+    name: "Search players",
+    exact: true,
+  });
+  await expect(input).toHaveAttribute("placeholder", "Player name");
+  await input.focus();
+  await expect(input.locator("..").locator("svg")).toHaveCSS(
+    "color",
+    "rgb(61, 139, 255)",
+  );
+  await expect(input).toHaveCSS("border-top-color", "rgb(46, 48, 54)");
+  await expect(input).toHaveCSS("outline-style", "none");
+  await input.fill("Catalyst");
+  const box = (await input.boundingBox())!;
+  await page.mouse.click(box.x + box.width - 20, box.y + box.height / 2);
+  await expect(input).toHaveValue("");
 });

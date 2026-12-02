@@ -74,7 +74,7 @@ export function MapSearch({
           clearTimeout(timer.current);
           timer.current = setTimeout(() => search(text), PAUSE_MS);
         }}
-        placeholder="Map or SteamID"
+        placeholder="Search maps"
         aria-label="Search maps, or enter a SteamID"
         size="sm"
       />
