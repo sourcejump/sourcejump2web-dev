@@ -98,7 +98,7 @@ export function Menu({
         }}
         // A long list (the Maps page's sorts) scrolls inside the menu rather than running off a short screen.
         className={classNames(
-          "border-border-strong bg-surface-overlay text-text shadow-popover motion-pop m-0 mt-2 max-h-[min(28rem,70vh)] overflow-y-auto overscroll-contain rounded-md border p-1 text-sm",
+          "border-border bg-bg text-text shadow-popover motion-pop m-0 mt-2 max-h-[min(28rem,70vh)] overflow-y-auto overscroll-contain rounded-md border p-1 text-sm",
           compact ? "min-w-max" : "min-w-48",
           matchTriggerWidth && "max-sm:min-w-[anchor-size(width)]",
         )}
@@ -110,7 +110,7 @@ export function Menu({
 }
 
 const itemClasses =
-  "flex h-9 w-full items-center gap-2 rounded-sm px-3 text-left outline-none hover:bg-text/2 focus-visible:bg-text/2 [&_svg]:size-4 [&_svg]:text-text-muted";
+  "flex h-9 w-full items-center gap-2 rounded-sm px-3 text-left outline-none hover:bg-text/1 focus-visible:bg-text/1 [&_svg]:size-4 [&_svg]:text-text-muted";
 
 export function MenuItem({ className, ...props }: ComponentProps<"button">) {
   return (
