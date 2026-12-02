@@ -9,7 +9,7 @@ export function Select({ className, ...props }: ComponentProps<"select">) {
     <span className={classNames("relative flex items-center", className)}>
       <select
         className={classNames(
-          "border-border bg-bg text-text h-10 w-full appearance-none rounded-md border pr-9 pl-3 text-sm",
+          "border-border bg-surface text-text h-10 w-full appearance-none rounded-md border pr-9 pl-3 text-sm",
           "transition-colors duration-(--duration-fast)",
           "hover:border-border-strong focus:border-border-strong focus:outline-none",
         )}

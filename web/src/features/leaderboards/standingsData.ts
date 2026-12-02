@@ -85,22 +85,25 @@ export async function loadStandings(
   query: StandingsQuery,
   sort: BoardSort,
   chunk: number,
+  search?: string,
 ) {
   const offset = chunk * STANDINGS_CHUNK;
   const inApiOrder = apiOrdered(sort);
+  const searching = Boolean(search);
   const [points, completedTotal] = await Promise.all([
-    inApiOrder
+    inApiOrder && !searching
       ? loadPage(query, "points", STANDINGS_CHUNK, offset)
       : completeBoard(query, "points"),
     completionCount(query).catch(() => undefined),
   ]);
   const hasUnranked =
     completedTotal !== undefined && completedTotal > points.total;
-  if (inApiOrder && !hasUnranked) {
+  if (inApiOrder && !hasUnranked && !searching) {
     return { ...points, apiPaging: true, ranked: points.total > 0 };
   }
 
-  let ranked = inApiOrder ? await completeBoard(query, "points") : points;
+  let ranked =
+    inApiOrder && !searching ? await completeBoard(query, "points") : points;
   let rows: Standing[] = ranked.standings;
   let outOf = ranked.out_of;
   if (hasUnranked) {
@@ -118,14 +121,20 @@ export async function loadStandings(
     rows = combined;
     outOf = completed.out_of;
   }
+  const ordered = inApiOrder ? rows : orderStandings(rows, sort);
+  const normalizedSearch = search?.trim().toLocaleLowerCase();
+  const filtered = normalizedSearch
+    ? ordered.filter((row) =>
+        `${row.player.name} ${row.player.steamid64}`
+          .toLocaleLowerCase()
+          .includes(normalizedSearch),
+      )
+    : ordered;
   return {
     ...ranked,
     out_of: outOf,
-    total: rows.length,
-    standings: (inApiOrder ? rows : orderStandings(rows, sort)).slice(
-      offset,
-      offset + STANDINGS_CHUNK,
-    ),
+    total: filtered.length,
+    standings: filtered.slice(offset, offset + STANDINGS_CHUNK),
     apiPaging: false,
     ranked: ranked.total > 0,
   };

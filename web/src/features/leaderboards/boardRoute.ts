@@ -24,6 +24,7 @@ export interface BoardParams {
   style?: string;
   track?: string;
   view?: string;
+  q?: string;
 }
 
 export function initialDirection(column: SortColumn): SortDirection {
@@ -51,7 +52,7 @@ export function standingsChunk(page: number): number {
 }
 
 export function leaderboardHref(
-  { style, track, view }: BoardParams,
+  { style, track, view, q }: BoardParams,
   sort: BoardSort,
   page = 1,
 ): string {
@@ -68,6 +69,7 @@ export function leaderboardHref(
   if (style) query.set("style", style);
   if (track) query.set("track", track);
   if (view) query.set("view", view);
+  if (q) query.set("q", q);
   if (page > 1) query.set("page", String(page));
   return query.size ? `/leaderboards?${query}` : "/leaderboards";
 }
@@ -83,6 +85,7 @@ export function leaderboardRequest(
     style: single("style"),
     track: single("track"),
     view: single("view"),
+    q: single("q")?.trim().slice(0, 80) || undefined,
   };
   const oldPoints = single("points_page");
   const oldCompleted = single("completed_page");

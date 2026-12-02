@@ -14,7 +14,6 @@ export function Input({
   /** `sm` matches the height of a ChoiceMenu, for a field in a row of them. */
   size?: "sm" | "md";
 } & Omit<ComponentProps<"input">, "size">) {
-  const search = type === "search";
   return (
     <span
       className={classNames(
@@ -25,21 +24,16 @@ export function Input({
       {Icon && (
         <Icon
           aria-hidden
-          className={classNames(
-            "text-text-subtle pointer-events-none absolute left-3 size-4",
-            search &&
-              "group-focus-within/input:text-accent transition-colors duration-(--duration-fast)",
-          )}
+          className="text-text-subtle pointer-events-none absolute left-3 size-4"
         />
       )}
       <input
         type={type}
         className={classNames(
-          "border-border bg-bg text-text w-full rounded-md border px-3 text-sm",
+          "border-border bg-surface text-text w-full rounded-md border px-3 text-sm",
           size === "sm" ? "h-9" : "h-10",
           "placeholder:text-text-subtle transition-colors duration-(--duration-fast)",
-          "hover:border-border-strong focus:outline-hidden",
-          search ? "focus:border-border-strong" : "focus:border-accent",
+          "hover:border-border-strong focus:border-border-strong focus:outline-hidden",
           Icon && "pl-9",
         )}
         {...props}

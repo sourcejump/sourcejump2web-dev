@@ -62,8 +62,9 @@ export function TierFilter({
               aria-checked={checked}
               className={classNames(
                 "gap-2 px-2 whitespace-nowrap",
-                checked &&
-                  "bg-accent-soft hover:bg-accent-soft focus-visible:bg-accent-soft focus-visible:inset-ring-text-subtle font-semibold focus-visible:inset-ring",
+                checked
+                  ? "bg-accent-soft hover:bg-accent-soft focus-visible:bg-accent-soft focus-visible:inset-ring-text-subtle font-semibold focus-visible:inset-ring"
+                  : "hover:bg-text/6 focus-visible:bg-text/6",
               )}
             >
               <span className="grid size-4 shrink-0 place-items-center">
