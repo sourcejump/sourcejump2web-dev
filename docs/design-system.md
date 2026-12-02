@@ -65,7 +65,6 @@ Named utilities, so pages never write their own transitions:
 - `motion-draw`: an SVG line drawing itself in (a run's route); the shape needs `pathLength="1"`.
 - `motion-reveal`: a section rising in as it scrolls into view (scroll-driven; browsers without it show it at once).
 - `motion-settle`: a large picture easing out of a slight zoom as the page opens (the home header).
-- `HeaderDepth` (`features/home/`): the home header's picture leans with the mouse, by its depth map (`scripts/header-depth.py`; rerun when the picture changes). Dust drifts in the light shaft; a click sends cyan traces over the surfaces (`headerTraces.ts`). WebGL, only while on screen; off on touch screens and with reduced motion.
 - `motion-ripple`: a ring spreading and fading from where something landed; re-key it to replay.
 - `motion-pop`: a popover menu fading in with a slight drop and grow, and fading out as it closes (`Menu`).
 - `CountUp`: counts up when scrolled into view, and from the old value when it changes. A number already in view when the page loads stays as it is.

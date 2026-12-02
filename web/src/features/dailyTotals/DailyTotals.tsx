@@ -11,7 +11,7 @@ import {
 const ranges = ["month", "year", "all"] as const satisfies TotalsRange[];
 
 export async function DailyTotals({ kind }: { kind: DailyTotalsData["kind"] }) {
-  // At request time, as `LiveNow`: the API isn't reachable while the site is built.
+  // At request time: the API isn't reachable while the site is built.
   await connection();
   // Both endpoints take the same range and return their own totals type, so one fetch serves either kind.
   const data: DailyTotalsData = {
