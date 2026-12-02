@@ -32,10 +32,10 @@ export function Input({
       <input
         type={type}
         className={classNames(
-          "border-border bg-bg text-text w-full rounded-md border px-3 text-sm",
+          "border-border bg-surface text-text w-full rounded-md border px-3 text-sm",
           size === "sm" ? "h-9" : "h-10",
           "placeholder:text-text-subtle transition-colors duration-(--duration-fast)",
-          "hover:border-border-strong focus:outline-hidden",
+          "hover:border-border-strong focus:border-border-strong focus:outline-hidden",
           "focus:border-border-strong",
           Icon && "pl-9",
         )}

@@ -18,10 +18,7 @@ import {
 import { PointsNote } from "./PointsNote";
 import { loadStandings } from "./standingsData";
 import { StandingsTable } from "./StandingsTable";
-import {
-  LeaderboardSearchBox,
-  LeaderboardSearchProvider,
-} from "./LeaderboardSearch";
+import { LeaderboardSearchBox } from "./LeaderboardSearch";
 
 export async function Leaderboards({
   sort: requestedSort,
@@ -37,8 +34,8 @@ export async function Leaderboards({
   const board = boardFrom(params, styles);
   const boardSort = sortForBoard(board, requestedSort);
   const apiQuery = boardApiQuery(board);
-  const filters = boardParams(board, styles);
-  const list = await loadStandings(apiQuery, boardSort, chunk).catch(
+  const filters = { ...boardParams(board, styles), q: params.q };
+  const list = await loadStandings(apiQuery, boardSort, chunk, filters.q).catch(
     () => undefined,
   );
 
@@ -46,18 +43,28 @@ export async function Leaderboards({
     list && !list.ranked && boardSort.column === "rank"
       ? DEFAULT_SORT
       : boardSort;
+  const searchKeep = new URLSearchParams(leaderboardHref(filters, sort));
+  searchKeep.delete("q");
 
   return (
-    <LeaderboardSearchProvider>
+    <>
       <h1 className="sr-only">Leaderboards</h1>
       <section
         aria-label="Standings"
         className="border-border bg-surface min-w-0 overflow-hidden rounded-xl border"
       >
         <div className="border-border flex flex-col gap-2 border-b p-3 sm:flex-row sm:items-center sm:justify-between">
-          <LeaderboardSearchBox />
+          <LeaderboardSearchBox
+            q={filters.q ?? ""}
+            keep={Object.fromEntries(searchKeep.entries())}
+          />
           <div className="sm:ml-auto">
-            <BoardChoices board={board} styles={styles} sort={sort} />
+            <BoardChoices
+              board={board}
+              styles={styles}
+              sort={sort}
+              q={filters.q}
+            />
           </div>
         </div>
         {!list ? (
@@ -66,11 +73,13 @@ export async function Leaderboards({
           </Empty>
         ) : !list.standings.length ? (
           <Empty>
-            {chunk > 0
-              ? "There's no page this far."
-              : !board.legacy && !list.points.tiers
-                ? "Points start once maps have tiers."
-                : "Nobody has points here yet."}
+            {filters.q
+              ? `No players match “${filters.q}” on this leaderboard.`
+              : chunk > 0
+                ? "There's no page this far."
+                : !board.legacy && !list.points.tiers
+                  ? "Points start once maps have tiers."
+                  : "Nobody has points here yet."}
           </Empty>
         ) : (
           <StandingsTable
@@ -89,6 +98,6 @@ export async function Leaderboards({
         )}
         {list && <PointsNote formula={list.points} legacy={board.legacy} />}
       </section>
-    </LeaderboardSearchProvider>
+    </>
   );
 }

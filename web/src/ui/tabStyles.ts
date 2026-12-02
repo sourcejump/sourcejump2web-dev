@@ -15,7 +15,7 @@ export const tabStyles: Record<
   segmented: {
     list: "inline-flex gap-1 rounded-md border border-border bg-surface p-1",
     tab: "h-7 rounded-sm px-3 text-sm",
-    idle: "text-text-muted hover:bg-text/2 hover:text-text",
+    idle: "text-text-muted hover:bg-text/6 hover:text-text",
     // Accent, like the underline variant: the chosen option has to be obvious at a glance (lead, 2026-10-20).
     active: "bg-accent-soft text-accent",
   },
