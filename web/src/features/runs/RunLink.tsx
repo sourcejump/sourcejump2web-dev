@@ -8,12 +8,14 @@ export function RunLink({
   runId,
   legacy = false,
   className,
+  "aria-label": ariaLabel,
   children,
 }: {
   runId: number;
   /** A pre-2.0 run, whose ID is the old site's. */
   legacy?: boolean;
   className?: string;
+  "aria-label"?: string;
   children: ReactNode;
 }) {
   if (legacy) {
@@ -21,6 +23,7 @@ export function RunLink({
       <button
         type="button"
         onClick={() => openRun(runId, { legacy: true })}
+        aria-label={ariaLabel}
         className={className}
       >
         {children}
@@ -42,7 +45,12 @@ export function RunLink({
     openRun(runId);
   }
   return (
-    <a href={`/runs/${runId}`} onClick={onClick} className={className}>
+    <a
+      href={`/runs/${runId}`}
+      onClick={onClick}
+      aria-label={ariaLabel}
+      className={className}
+    >
       {children}
     </a>
   );

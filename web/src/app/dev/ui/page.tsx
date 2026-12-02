@@ -412,7 +412,7 @@ export default function StyleGuidePage() {
           </Tooltip>
           <Menu
             trigger="Account"
-            triggerClassName="h-10 rounded-md border border-border bg-surface px-4 text-sm font-bold hover:bg-surface-raised"
+            triggerClassName="h-10 rounded-md border border-border bg-bg px-4 text-sm font-bold transition-colors hover:bg-text/4"
           >
             <MenuItem>Profile</MenuItem>
             <MenuItem>Settings</MenuItem>

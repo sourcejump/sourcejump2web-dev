@@ -1,12 +1,13 @@
 "use client";
 // Standings with fixed column positions and globally sortable headers.
-import { ArrowDown, ArrowDownUp, ArrowUp } from "lucide-react";
-import type { ReactNode } from "react";
+import { ArrowDown, ArrowDownUp, ArrowUp, Search } from "lucide-react";
+import { useState, type ReactNode } from "react";
 import { Avatar } from "@/ui/Avatar";
 import { classNames } from "@/ui/classNames";
 import { Flag } from "@/ui/Flag";
 import { Link } from "@/ui/Link";
 import { Medal } from "@/ui/Medal";
+import { Input } from "@/ui/Input";
 import { Pager } from "@/ui/Pager";
 import {
   Table,
@@ -75,6 +76,7 @@ export function StandingsTable({
   const sortHeaders = { sort, params };
   const mainRecords = !legacy && !bonuses;
   const bonusRecords = !legacy && bonuses;
+  const [query, setQuery] = useState("");
 
   if (!shown) {
     return (
@@ -86,8 +88,28 @@ export function StandingsTable({
     );
   }
 
+  const matching = query.trim()
+    ? shown.filter((standing) =>
+        `${standing.player.name} ${standing.player.steamid64}`
+          .toLocaleLowerCase()
+          .includes(query.trim().toLocaleLowerCase()),
+      )
+    : shown;
+
   return (
     <>
+      <div className="border-border flex justify-end border-b p-3">
+        <Input
+          icon={Search}
+          type="search"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder="Search players on this page"
+          aria-label="Search players on this page"
+          size="sm"
+          className="w-full sm:max-w-64"
+        />
+      </div>
       <Table
         flush
         aria-label="Leaderboard standings"
@@ -128,7 +150,7 @@ export function StandingsTable({
           </tr>
         </TableHead>
         <TableBody>
-          {shown.map((standing) => (
+          {matching.map((standing) => (
             <TableRow key={standing.player.steamid64}>
               <TableCell className="text-center tabular-nums">
                 {standing.rank == null ? (
@@ -169,6 +191,16 @@ export function StandingsTable({
               />
             </TableRow>
           ))}
+          {matching.length === 0 && (
+            <TableRow>
+              <TableCell
+                colSpan={7}
+                className="text-text-muted py-6 text-center"
+              >
+                No players on this page match “{query.trim()}”.
+              </TableCell>
+            </TableRow>
+          )}
         </TableBody>
       </Table>
       <div
