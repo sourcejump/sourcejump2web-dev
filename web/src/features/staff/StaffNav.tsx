@@ -53,7 +53,7 @@ export function StaffNav({
               <ChevronDown aria-hidden className="size-4" />
             </>
           }
-          triggerClassName="border-border-strong bg-bg text-text flex items-center gap-2 rounded-md border px-3 py-2 text-sm transition-colors duration-(--duration-fast) hover:bg-text/4"
+          triggerClassName="border-border-strong bg-bg text-text flex items-center gap-2 rounded-md border px-3 py-2 text-sm transition-colors duration-(--duration-fast) hover:bg-text/2"
         >
           {sections.map(({ href, label, icon: Icon }) => (
             <MenuLink

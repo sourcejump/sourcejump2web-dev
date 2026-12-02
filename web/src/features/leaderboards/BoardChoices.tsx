@@ -146,7 +146,7 @@ function Segment({
             "flex flex-1 items-center justify-center gap-1.5 rounded-sm px-3 text-sm whitespace-nowrap transition-colors duration-(--duration-fast)",
             option.current
               ? "bg-surface-raised text-text ring-border-strong font-semibold ring-1 ring-inset"
-              : "text-text-muted hover:bg-text/4 hover:text-text",
+              : "text-text-muted hover:bg-text/2 hover:text-text",
           )}
         >
           {option.current && (

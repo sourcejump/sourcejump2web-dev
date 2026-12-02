@@ -414,7 +414,7 @@ export function ZoneEditor({
                   <Menu
                     label={`Add a zone to ${trackName(track).toLowerCase()}`}
                     align="end"
-                    triggerClassName="border-border-strong bg-bg text-text flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-sm transition-colors duration-(--duration-fast) hover:bg-text/4"
+                    triggerClassName="border-border-strong bg-bg text-text flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-sm transition-colors duration-(--duration-fast) hover:bg-text/2"
                     trigger={
                       <>
                         <Plus aria-hidden className="size-4" />
@@ -677,7 +677,7 @@ function ZoneList({
                   "flex items-center gap-2 rounded-sm px-2 py-1 text-left",
                   isSelected
                     ? "bg-accent-soft outline-accent outline"
-                    : "hover:bg-text/5",
+                    : "hover:bg-text/2",
                 )}
               >
                 <span

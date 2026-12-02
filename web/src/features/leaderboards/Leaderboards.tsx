@@ -18,6 +18,10 @@ import {
 import { PointsNote } from "./PointsNote";
 import { loadStandings } from "./standingsData";
 import { StandingsTable } from "./StandingsTable";
+import {
+  LeaderboardSearchBox,
+  LeaderboardSearchProvider,
+} from "./LeaderboardSearch";
 
 export async function Leaderboards({
   sort: requestedSort,
@@ -44,13 +48,14 @@ export async function Leaderboards({
       : boardSort;
 
   return (
-    <>
+    <LeaderboardSearchProvider>
       <h1 className="sr-only">Leaderboards</h1>
       <section
         aria-label="Standings"
         className="border-border bg-surface min-w-0 overflow-hidden rounded-xl border"
       >
-        <div className="border-border border-b p-3">
+        <div className="border-border flex flex-col gap-2 border-b p-3 sm:flex-row sm:items-center">
+          <LeaderboardSearchBox />
           <BoardChoices board={board} styles={styles} sort={sort} />
         </div>
         {!list ? (
@@ -82,6 +87,6 @@ export async function Leaderboards({
         )}
         {list && <PointsNote formula={list.points} legacy={board.legacy} />}
       </section>
-    </>
+    </LeaderboardSearchProvider>
   );
 }
