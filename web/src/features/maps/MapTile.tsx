@@ -1,6 +1,7 @@
-// One map in the Maps page's grid: its picture, tier, name and player count, then the main track's top three
-// times and the signed-in player's own, each linking to its run. The picture and name open the map in the
-// style those times are in.
+// One map in the Maps page's grid: its picture with the tier and name laid over it, the player and bonus counts in the
+// corner, then the main track's top three times and the signed-in player's own, each linking to its run. The picture
+// opens the map in the style those times are in.
+import { Flag as FlagIcon, Users } from "lucide-react";
 import type { Schemas } from "@/api/client";
 import { formatTime } from "@/features/runs/time";
 import { classNames } from "@/ui/classNames";
@@ -9,8 +10,9 @@ import { Medal } from "@/ui/Medal";
 import { TierBadge } from "@/ui/TierBadge";
 import { MapImage } from "./MapImage";
 
-/** Every row is the same height, so tiles line up whether a map has one time or four. */
-const ROW = "flex h-7 items-center gap-2 rounded-md px-1.5";
+/** Every row is the same height, so tiles line up whether a map has one time or three. */
+const ROW = "flex h-8 items-center gap-2.5 rounded-md px-2";
+const TOP = 3;
 
 export function MapTile({
   map,
@@ -25,92 +27,111 @@ export function MapTile({
   /** Set when nobody is signed in: the "Your time" row offers sign-in instead. */
   signInHref?: string;
 }) {
-  const top = map.top ?? [];
+  const top = (map.top ?? []).slice(0, TOP);
   const mine = map.viewer_time;
-  const detail = [
-    map.players === 1 ? "1 player" : `${map.players} players`,
-    map.bonuses > 0 &&
-      (map.bonuses === 1 ? "1 bonus" : `${map.bonuses} bonuses`),
-  ]
-    .filter(Boolean)
-    .join(" · ");
-  // The tile isn't one link: its time rows link to runs, and a link can't hold other links. The picture and the
-  // name lead to the map.
+  // The tile isn't one link: its time rows link to runs, and a link can't hold other links.
   return (
-    // On hover the border brightens and the picture eases in a little: enough to show the tile is alive without
-    // a lift, which would say the whole tile is one link.
-    <article className="group border-border bg-surface hover:border-border-strong flex flex-col overflow-hidden rounded-lg border transition-colors duration-(--duration-base)">
+    <article className="group border-border bg-surface hover:border-border-strong flex h-full flex-col overflow-hidden rounded-xl border transition-colors duration-(--duration-base)">
       <Link
         href={href}
-        tabIndex={-1}
-        aria-hidden
         className="relative block overflow-hidden"
+        aria-label={
+          map.tier != null ? `${map.name}, tier ${map.tier}` : map.name
+        }
       >
         <MapImage
           image={map.image}
           size="card"
-          className="rounded-none border-0 transition-transform duration-(--duration-slow) ease-out motion-safe:group-hover:scale-103"
+          className="rounded-none border-0 transition-transform duration-(--duration-slow) ease-out motion-safe:group-hover:scale-105"
         />
-        {map.tier != null && tierCount != null && (
-          // A solid backing, shaped to the badge (flex, so no line height pads it): the badge's faint tint
-          // alone is lost against a busy picture.
-          <span className="bg-surface absolute bottom-2 left-2 flex rounded-sm">
-            <TierBadge tier={map.tier} tierCount={tierCount} />
+        {/* Fades the picture into the tile, so the name reads on any picture. */}
+        <span
+          aria-hidden
+          className="from-surface via-surface/40 absolute inset-0 bg-linear-to-t to-transparent"
+        />
+        <span className="absolute top-2 right-2 flex gap-1">
+          {map.bonuses > 0 && (
+            <span className="bg-bg/75 text-text-muted flex h-5 items-center gap-1 rounded-md px-1.5 text-xs font-semibold backdrop-blur-sm">
+              <FlagIcon aria-hidden className="size-3" />
+              <span className="tabular-nums">{map.bonuses}</span>
+              <span className="sr-only">
+                {map.bonuses === 1 ? "bonus" : "bonuses"}
+              </span>
+            </span>
+          )}
+          <span className="bg-bg/75 text-text-muted flex h-5 items-center gap-1 rounded-md px-1.5 text-xs font-semibold backdrop-blur-sm">
+            <Users aria-hidden className="size-3" />
+            <span className="tabular-nums">{map.players}</span>
+            <span className="sr-only">
+              {map.players === 1 ? "player" : "players"}
+            </span>
           </span>
-        )}
-      </Link>
-      <div className="flex flex-col gap-2 p-2 pt-2.5">
-        <div className="flex items-baseline gap-2 px-1.5">
-          <Link
-            href={href}
-            className="hover:text-accent min-w-0 truncate font-bold"
-          >
+        </span>
+        <span className="absolute inset-x-0 bottom-0 flex items-center gap-2 px-3 pb-2">
+          {map.tier != null && tierCount != null && (
+            <span className="bg-surface flex rounded-md">
+              <TierBadge tier={map.tier} tierCount={tierCount} />
+            </span>
+          )}
+          <span className="font-display group-hover:text-accent min-w-0 truncate text-base font-bold transition-colors duration-(--duration-fast)">
             {map.name}
-          </Link>
-          <span className="text-text-subtle ml-auto shrink-0 text-xs">
-            {detail}
           </span>
-        </div>
+        </span>
+      </Link>
+
+      <div className="flex flex-1 flex-col gap-1 px-1.5 pt-1 pb-1.5">
         <ol className="flex flex-col text-sm" aria-label="Fastest times">
-          {top.map((entry, index) => (
-            <li key={entry.run_id}>
-              <Link
-                href={`/runs/${entry.run_id}`}
-                className={classNames(
-                  ROW,
-                  "text-text-muted hover:bg-surface-raised hover:text-text transition-colors duration-(--duration-fast)",
-                )}
-              >
-                <Medal placement={entry.place} />
-                <span
+          {top.map((entry, index) => {
+            const isMe = entry.player.steamid64 === mine?.player.steamid64;
+            return (
+              <li key={entry.run_id}>
+                <Link
+                  href={`/runs/${entry.run_id}`}
                   className={classNames(
-                    "min-w-0 flex-1 truncate",
-                    entry.player.steamid64 === mine?.player.steamid64 &&
-                      "text-accent",
+                    ROW,
+                    "hover:bg-surface-raised transition-colors duration-(--duration-fast)",
                   )}
                 >
-                  {entry.player.steamid64 === mine?.player.steamid64
-                    ? "You"
-                    : entry.player.name}
-                </span>
-                <span
-                  className={classNames(
-                    "font-bold tabular-nums",
-                    index === 0 ? "text-accent" : "text-text",
-                  )}
-                >
-                  {formatTime(entry.time)}
-                </span>
-              </Link>
+                  <Medal placement={entry.place} />
+                  <span
+                    className={classNames(
+                      "min-w-0 flex-1 truncate",
+                      isMe ? "text-accent font-semibold" : "text-text-muted",
+                    )}
+                  >
+                    {isMe ? "You" : entry.player.name}
+                  </span>
+                  <span
+                    className={classNames(
+                      "font-bold tabular-nums",
+                      index === 0 ? "text-gold" : "text-text",
+                    )}
+                  >
+                    {formatTime(entry.time)}
+                  </span>
+                </Link>
+              </li>
+            );
+          })}
+          {/* Empty places keep every tile the same height. */}
+          {Array.from({ length: TOP - top.length }, (_, index) => (
+            <li
+              key={`empty-${index}`}
+              aria-hidden={top.length > 0 || index > 0}
+              className={classNames(ROW, "text-text-subtle")}
+            >
+              <span className="border-border inline-flex size-6 shrink-0 items-center justify-center rounded-full border border-dashed text-xs">
+                {top.length + index + 1}
+              </span>
+              <span className="flex-1">
+                {top.length === 0 && index === 0
+                  ? "No times in this style yet"
+                  : "Open"}
+              </span>
             </li>
           ))}
-          {top.length === 0 && (
-            <li className={classNames(ROW, "text-text-subtle")}>
-              No times in this style yet.
-            </li>
-          )}
         </ol>
-        <div className="border-border mx-1.5 border-t" />
+        <div className="border-border mx-2 mt-auto border-t" />
         <YourTime mine={mine} signInHref={signInHref} />
       </div>
     </article>
@@ -131,14 +152,16 @@ function YourTime({
         href={`/runs/${mine.run_id}`}
         className={classNames(
           ROW,
-          "hover:bg-surface-raised text-sm transition-colors duration-(--duration-fast)",
+          "bg-accent-soft hover:bg-accent-soft/80 text-sm transition-colors duration-(--duration-fast)",
         )}
       >
-        <span className="text-text-subtle w-6 shrink-0 text-center text-xs font-bold tabular-nums">
+        <span className="text-accent w-6 shrink-0 text-center text-xs font-bold tabular-nums">
           #{mine.place}
         </span>
-        <span className="flex-1">Your time</span>
-        <span className="font-bold tabular-nums">{formatTime(mine.time)}</span>
+        <span className="text-text flex-1 font-semibold">Your time</span>
+        <span className="text-accent font-bold tabular-nums">
+          {formatTime(mine.time)}
+        </span>
       </Link>
     );
   }
@@ -148,7 +171,10 @@ function YourTime({
       <span className="flex-1">Your time</span>
       {signInHref ? (
         // A full page load: the API sends the player on to Steam.
-        <a href={signInHref} className="text-text-muted hover:text-accent">
+        <a
+          href={signInHref}
+          className="text-text-muted hover:text-accent font-semibold"
+        >
           Sign in
         </a>
       ) : (
