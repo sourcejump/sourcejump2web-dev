@@ -118,7 +118,7 @@ export function Pager({
           <input key={name} type="hidden" name={name} value={value} />
         ))}
         <label htmlFor={box} className="text-text-subtle text-sm">
-          Go to
+          Go to page
         </label>
         <input
           id={box}
@@ -126,9 +126,10 @@ export function Pager({
           name={param}
           min={1}
           max={more ? undefined : pageCount}
-          placeholder="Page"
+          placeholder="e.g. 1"
+          aria-label="Page number"
           required
-          className="peer border-border-strong bg-surface-raised text-text placeholder:text-text-muted hover:border-text-subtle focus:border-border-strong h-8 w-16 cursor-text [appearance:textfield] rounded-md border px-2 text-center text-sm tabular-nums transition-colors duration-(--duration-fast) outline-none [&::-webkit-inner-spin-button]:appearance-none"
+          className="peer border-border-strong bg-surface-overlay text-text placeholder:text-text-muted hover:border-text-subtle focus:border-border-strong h-8 w-20 cursor-text [appearance:textfield] rounded-md border px-2 text-center text-sm tabular-nums transition-colors duration-(--duration-fast) outline-none [&::-webkit-inner-spin-button]:appearance-none"
         />
         {/* Lights up and takes clicks once the box holds a page it can go to; empty or out of range, it stays dim. */}
         <button
