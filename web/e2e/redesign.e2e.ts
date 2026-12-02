@@ -28,12 +28,15 @@ test("keeps mobile navigation and Help reachable above the status bar", async ({
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/leaderboards");
   await expect(page.locator("#side-rail")).toBeHidden();
-  await expect(page.getByRole("link", { name: "Ruleset" })).toBeVisible();
   await page.getByRole("button", { name: "Sections" }).click();
+  const sections = page.getByRole("menu");
   await expect(
-    page.getByRole("menuitem", { name: "Leaderboards" }),
+    sections.getByRole("menuitem", { name: "Ruleset" }),
+  ).toBeVisible();
+  await expect(
+    sections.getByRole("menuitem", { name: "Leaderboards" }),
   ).toHaveAttribute("aria-current", "page");
-  await page.getByRole("menuitem", { name: "Help" }).click();
+  await sections.getByRole("menuitem", { name: "Help" }).click();
   await expect(page).toHaveURL(/\/help$/);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
@@ -42,14 +45,12 @@ test("keeps mobile navigation and Help reachable above the status bar", async ({
 
   await page.setViewportSize({ width: 320, height: 720 });
   const footer = page.getByRole("contentinfo");
-  const online = await footer
-    .getByRole("link", { name: /online$/ })
-    .boundingBox();
-  const ruleset = await footer
-    .getByRole("link", { name: "Ruleset" })
-    .boundingBox();
-  expect(online).not.toBeNull();
-  expect(ruleset).not.toBeNull();
-  if (online && ruleset)
-    expect(online.x + online.width).toBeLessThanOrEqual(ruleset.x);
+  await expect(footer).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    320,
+  );
+  await page.getByRole("button", { name: "Sections" }).click();
+  await expect(
+    page.getByRole("menu").getByRole("menuitem", { name: "Ruleset" }),
+  ).toBeVisible();
 });
