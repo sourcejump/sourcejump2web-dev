@@ -37,7 +37,7 @@ export function StatusBar() {
             rel="noreferrer"
             aria-label={label}
             title={label}
-            className="hover:bg-surface-raised hover:text-text max-xs:size-7 grid size-8 place-items-center rounded-md transition-colors duration-(--duration-fast)"
+            className="hover:bg-surface-raised hover:text-text max-compact:size-7 grid size-8 place-items-center rounded-md transition-colors duration-(--duration-fast)"
           >
             <Icon className={size} />
           </a>
@@ -64,12 +64,12 @@ async function Figures() {
         <li className="lg:pr-4">
           <Link
             href="/servers"
-            className="hover:text-text transition-colors duration-(--duration-fast)"
+            className="hover:text-text transition-colors duration-(--duration-fast) lg:flex lg:items-center lg:gap-2"
           >
             <span>
               <span
                 className={classNames(
-                  "max-lg:text-sm max-lg:font-semibold",
+                  "tabular-nums max-lg:text-sm max-lg:font-semibold",
                   online.players > 0 ? "text-success" : "text-danger",
                 )}
               >

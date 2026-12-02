@@ -13,11 +13,9 @@ import {
 } from "react";
 import { api, type Schemas } from "@/api/client";
 import { formatSince } from "@/features/runs/time";
-import { Avatar } from "@/ui/Avatar";
 import { classNames } from "@/ui/classNames";
 import { Flag } from "@/ui/Flag";
 import { Link } from "@/ui/Link";
-import { avatarSrc } from "@/features/players/avatarSrc";
 
 const PAUSE_MS = 55;
 const SHOWN = 5;
@@ -38,7 +36,7 @@ type State =
   | { status: "found"; found: Found }
   | { status: "failed" };
 
-export function HeaderSearch({ rail = false }: { rail?: boolean }) {
+export function HeaderSearch() {
   const router = useRouter();
   const pathname = usePathname();
   const listId = useId();
@@ -237,7 +235,7 @@ export function HeaderSearch({ rail = false }: { rail?: boolean }) {
         }}
         className={classNames(
           "text-text-muted hover:text-text hover:bg-surface-raised items-center justify-center rounded-md transition-colors duration-(--duration-fast)",
-          rail ? "rail-collapsed:flex hidden h-10 w-full" : "flex size-9",
+          "rail-collapsed:flex hidden h-10 w-full",
         )}
       >
         <Search aria-hidden className="size-4.5" />
@@ -246,24 +244,14 @@ export function HeaderSearch({ rail = false }: { rail?: boolean }) {
         role="search"
         className={classNames(
           "bg-gutter z-20 items-center",
-          rail
-            ? classNames(
-                "rail-collapsed:absolute rail-collapsed:top-0 rail-collapsed:left-full rail-collapsed:ml-3 rail-collapsed:w-54 relative flex w-full",
-                !expanded && "rail-collapsed:hidden",
-              )
-            : classNames(
-                "fixed inset-x-0 top-0 h-16 px-4",
-                expanded ? "flex" : "hidden",
-              ),
+          "rail-collapsed:absolute rail-collapsed:top-0 rail-collapsed:left-full rail-collapsed:ml-3 rail-collapsed:w-54 relative flex w-full",
+          !expanded && "rail-collapsed:hidden",
         )}
       >
         <div className="group/field relative flex w-full items-center">
           <Search
             aria-hidden
-            className={classNames(
-              "text-text-subtle group-focus-within/field:text-accent pointer-events-none absolute left-3 transition-colors duration-(--duration-fast)",
-              rail ? "size-4.5" : "size-4",
-            )}
+            className="text-text-subtle group-focus-within/field:text-accent pointer-events-none absolute left-3 size-4.5 transition-colors duration-(--duration-fast)"
           />
           <input
             ref={input}
@@ -289,7 +277,7 @@ export function HeaderSearch({ rail = false }: { rail?: boolean }) {
             onFocus={reopen}
             onClick={reopen}
             onKeyDown={onKeyDown}
-            className="border-border bg-surface text-text placeholder:text-text-subtle focus:border-border-strong h-9 w-full rounded-md border pr-8 pl-10 text-sm outline-hidden transition-colors duration-(--duration-fast)"
+            className="border-border bg-surface text-text placeholder:text-text-subtle hover:border-border-strong focus:border-border-strong h-9 w-full rounded-md border pr-8 pl-10 text-sm outline-hidden transition-colors duration-(--duration-fast)"
           />
           {text ? (
             <button
@@ -307,20 +295,6 @@ export function HeaderSearch({ rail = false }: { rail?: boolean }) {
             </button>
           ) : null}
         </div>
-        {!rail && (
-          <button
-            type="button"
-            aria-label="Close the search"
-            onClick={() => {
-              leave();
-              trigger.current?.focus();
-            }}
-            className="text-text-muted hover:text-text ml-2 flex size-9 shrink-0 items-center justify-center rounded-md"
-          >
-            <X aria-hidden className="size-4.5" />
-          </button>
-        )}
-
         {showList && (
           <div
             id={listId}
@@ -333,7 +307,7 @@ export function HeaderSearch({ rail = false }: { rail?: boolean }) {
             onMouseDown={(event) => event.preventDefault()}
             className={classNames(
               "border-border-strong bg-surface-raised shadow-popover absolute top-full mt-2 overflow-y-auto overscroll-contain rounded-md border p-1.5 text-sm",
-              rail ? "inset-x-0" : "inset-x-4",
+              "inset-x-0",
             )}
           >
             {state.status === "failed" && (
@@ -358,16 +332,6 @@ export function HeaderSearch({ rail = false }: { rail?: boolean }) {
                           href={targets[index]!}
                           active={active === index}
                           onPick={leave}
-                          compact={rail}
-                          picture={
-                            !rail && (
-                              <Avatar
-                                name={player.name}
-                                src={avatarSrc(player)}
-                              />
-                            )
-                          }
-                          kind="Player"
                           name={
                             <>
                               <span className="truncate">{player.name}</span>
@@ -377,8 +341,11 @@ export function HeaderSearch({ rail = false }: { rail?: boolean }) {
                             </>
                           }
                           figure={
-                            player.last_run_at
-                              ? formatSince(player.last_run_at, found.at)
+                            player.latest_run?.finished_at
+                              ? formatSince(
+                                  player.latest_run?.finished_at,
+                                  found.at,
+                                )
                               : "No 2.0 runs"
                           }
                         />
@@ -397,22 +364,6 @@ export function HeaderSearch({ rail = false }: { rail?: boolean }) {
                             href={targets[index]!}
                             active={active === index}
                             onPick={leave}
-                            compact={rail}
-                            picture={
-                              !rail &&
-                              (map.image ? (
-                                // eslint-disable-next-line @next/next/no-img-element -- the API serves the thumbnail at its size
-                                <img
-                                  src={map.image.thumbnail_url}
-                                  alt=""
-                                  className="border-border size-8 rounded-sm border object-cover"
-                                />
-                              ) : (
-                                <span className="border-border bg-surface text-text-subtle flex size-8 items-center justify-center rounded-sm border text-xs">
-                                  #
-                                </span>
-                              ))
-                            }
                             kind={
                               map.tier != null
                                 ? `Map · Tier ${map.tier}`
@@ -432,9 +383,7 @@ export function HeaderSearch({ rail = false }: { rail?: boolean }) {
                       onClick={close}
                       className="text-accent hover:text-accent-hover truncate"
                     >
-                      {rail
-                        ? "All players"
-                        : `All players matching “${found.query}”`}
+                      All players
                     </Link>
                     <Link
                       href={`/maps?q=${encodeURIComponent(found.query)}`}
@@ -491,20 +440,16 @@ function Option({
   href,
   active,
   onPick,
-  picture,
   kind,
   name,
   figure,
-  compact,
 }: {
   category: SearchCategory;
   id: string;
   href: string;
   active: boolean;
   onPick: () => void;
-  picture?: ReactNode;
   kind?: string;
-  compact?: boolean;
   name: ReactNode;
   figure: string;
 }) {
@@ -517,14 +462,12 @@ function Option({
       tabIndex={-1}
       onClick={onPick}
       className={classNames(
-        "flex rounded-sm px-2.5 py-1.5 transition-colors duration-(--duration-fast)",
-        compact ? "flex-col" : "min-h-12 items-center gap-3",
+        "flex flex-col rounded-sm px-2.5 py-1.5 transition-colors duration-(--duration-fast)",
         active ? "bg-text/8" : "hover:bg-text/6",
       )}
     >
-      {picture && <span className="shrink-0">{picture}</span>}
       <span className="flex min-w-0 flex-1 flex-col">
-        {kind && (!compact || kind !== "Player") && (
+        {kind && (
           <span className="text-text-subtle text-xs leading-4">{kind}</span>
         )}
         <span

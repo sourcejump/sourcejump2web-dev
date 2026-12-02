@@ -1,14 +1,13 @@
 "use client";
-// The top of the Servers board from sm up, as its own card on a phone: players online across listed servers
-// over the last day, week, month or year. Hovering, tapping or arrow keys read a point: players and servers
-// at that time. Every range arrives with the page, so switching is instant.
-import { useSearchParams } from "next/navigation";
+// Players online across listed servers over the last day, week, month or year. Hovering, tapping or arrow
+// keys read a point: players and servers at that time. Every range arrives with the page, so switching is
+// instant.
 import { type ReactNode, useState } from "react";
 import type { Schemas } from "@/api/client";
+import { Card } from "@/ui/Card";
 import { classNames } from "@/ui/classNames";
 import { LineChart } from "@/ui/LineChart";
 import { Segmented } from "@/ui/Segmented";
-import { Dot } from "@/ui/Dot";
 
 type Range = Schemas["ActivityRange"];
 
@@ -37,87 +36,62 @@ const date = new Intl.DateTimeFormat("en", {
 });
 
 export function ServerActivity({
-  heading,
-  servers,
   activity,
 }: {
-  /** Page heading for screen readers. */
-  heading: string;
-  /**
-   * The listed servers, so the headline can count online servers and players from what this viewer actually
-   * sees below, on whichever of Public or Whitelist is open. Stands in for the chart's own "now" point, which
-   * comes from the last finished bucket and so can lag behind it by up to the bucket length.
-   */
-  servers?: Schemas["ListedServer"][];
   activity: Partial<Record<Range, Schemas["ServerActivity"]>>;
 }) {
   const [range, setRange] = useState<Range>("day");
   const [active, setActive] = useState<number | null>(null);
-  const whitelist = useSearchParams().get("view") === "whitelist";
-  const shown = servers?.filter((s) => s.online && s.whitelist === whitelist);
-  const live = shown && {
-    servers: shown.length,
-    players: shown.reduce((sum, s) => sum + s.players, 0),
-  };
   const current = activity[range];
   const points = current?.points ?? [];
   // The longer ranges' buckets are averages, so "now" always comes from the day's.
-  const now = live ?? activity.day?.points.at(-1) ?? points.at(-1);
+  const now = activity.day?.points.at(-1) ?? points.at(-1);
   const hovered = active === null ? undefined : points[active];
-  const title = <h1 className="sr-only">{heading}</h1>;
-  if (!current || !now || points.length < 2)
-    return <div className="px-4 py-4">{title}</div>;
-  // The most players online at once over the whole range, from the API (which counts the bucket still in
-  // progress, so a shorter range never reads higher). An API without it yet falls back to the points.
-  const peak =
-    current.peak_players ??
-    Math.max(...points.map((point) => point.peak_players ?? point.players));
+  if (!current || !now || points.length < 2) return null;
+  const peak = Math.max(...points.map((point) => point.players));
 
   return (
-    <div className="border-border bg-surface flex flex-col gap-3 rounded-md border p-5 sm:rounded-none sm:border-0 sm:bg-transparent sm:p-0 sm:pt-4">
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 sm:gap-y-3 sm:px-4">
-        <div className="flex min-w-0 flex-col gap-1 max-sm:contents">
-          {title}
-          <p
-            aria-live="polite"
-            className="text-text-muted flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm tabular-nums max-sm:order-3 max-sm:w-full sm:gap-x-2"
-          >
-            {hovered ? (
-              <>
-                <Stat value={hovered.players}>
-                  {hovered.players === 1 ? "player" : "players"}
-                  {range !== "day" && " on average"}
-                </Stat>
-                <Dot />
-                <Stat value={hovered.servers}>
-                  {hovered.servers === 1 ? "server" : "servers"}
-                </Stat>
-                <Dot />
-                <span className="text-text-subtle">
-                  {when(hovered.at, current.bucket_minutes)}
-                </span>
-              </>
-            ) : (
-              <>
-                <Stat
-                  value={now.players}
-                  tone={now.players > 0 ? "text-success" : "text-danger"}
-                >
-                  online now
-                </Stat>
-                <Dot />
-                <Stat value={now.servers}>
-                  {now.servers === 1 ? "server" : "servers"}
-                </Stat>
-                <Dot />
-                <Stat value={peak}>peak in {rangeLabel(range)}</Stat>
-              </>
-            )}
-          </p>
-        </div>
+    <Card className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 max-sm:justify-center">
+        <p
+          aria-live="polite"
+          className="text-text-muted flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm tabular-nums max-sm:justify-center"
+        >
+          {hovered ? (
+            <>
+              <Stat value={hovered.players}>
+                {hovered.players === 1 ? "player" : "players"}
+                {range !== "day" && " on average"}
+              </Stat>
+              <Dot />
+              <Stat value={hovered.servers}>
+                {hovered.servers === 1 ? "server" : "servers"}
+              </Stat>
+              <Dot />
+              <span className="text-text-subtle">
+                {when(hovered.at, current.bucket_minutes)}
+              </span>
+            </>
+          ) : (
+            <>
+              <Stat
+                value={now.players}
+                tone={now.players > 0 ? "text-success" : "text-danger"}
+              >
+                online now
+              </Stat>
+              <Dot />
+              <Stat value={now.servers}>
+                {now.servers === 1 ? "server" : "servers"}
+              </Stat>
+              <Dot />
+              <Stat value={peak}>peak in {rangeLabel(range)}</Stat>
+            </>
+          )}
+        </p>
         <Segmented
           label="Range"
-          className="max-sm:order-2"
+          fillOnPhones
           options={ranges}
           value={range}
           onChange={(value) => {
@@ -127,8 +101,7 @@ export function ServerActivity({
         />
       </div>
 
-      {/* Darker than the board, so the trace reads as a screen rather than more flat fill. */}
-      <div className="sm:bg-bg flex flex-col gap-1 sm:px-4 sm:pt-2 sm:pb-3">
+      <div className="flex flex-col gap-1">
         <LineChart
           size="sm"
           label={`Players online over the last ${rangeLabel(range)}. Use the arrow keys to read each point.`}
@@ -143,7 +116,7 @@ export function ServerActivity({
           <span>{edge(points.at(-1)?.at, range)}</span>
         </div>
       </div>
-    </div>
+    </Card>
   );
 }
 
@@ -159,6 +132,14 @@ function Stat({
   return (
     <span>
       <span className={classNames("font-bold", tone)}>{value}</span> {children}
+    </span>
+  );
+}
+
+function Dot() {
+  return (
+    <span aria-hidden className="text-text-subtle">
+      ·
     </span>
   );
 }

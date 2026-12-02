@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 export default function RulesetPage() {
   return (
     <Page width="narrow" className="gap-6">
-      <h1 className="text-3xl font-bold">Ruleset</h1>
+      <h1 className="sr-only">Ruleset</h1>
       <p>
         The rules every connected server applies. Each run records the ruleset
         version it was played under.

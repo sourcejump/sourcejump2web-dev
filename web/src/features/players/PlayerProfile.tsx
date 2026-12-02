@@ -1,27 +1,18 @@
-// A player's profile, under their header: their details, then per style their stats and personal bests.
+// A player's profile, under their header: their details, then their personal bests by style and tier, their
+// year of runs, and per style their personal bests.
 import { notFound, redirect } from "next/navigation";
-import { api } from "@/api/client";
 import { signedInPlayer } from "@/features/auth/signedInPlayer";
 import { currentStyles } from "@/features/ruleset/styles";
 import { Card } from "@/ui/Card";
 import { getPlayer } from "./playerDetail";
 import { PlayerDetails } from "./PlayerDetails";
 import { PlayerStyles } from "./PlayerStyles";
-import { sampleHistory } from "./sampleHistory";
 
 export async function PlayerProfile({ steamid }: { steamid: string }) {
-  const [result, styles, me, bonusBoard] = await Promise.all([
+  const [result, styles, me] = await Promise.all([
     getPlayer(steamid),
     currentStyles(),
     signedInPlayer(),
-    api
-      .GET("/v1/leaderboards/{ranking}", {
-        params: {
-          path: { ranking: "completed" },
-          query: { track: "bonuses", limit: 1 },
-        },
-      })
-      .catch(() => undefined),
   ]);
 
   if (!result) {
@@ -41,20 +32,17 @@ export async function PlayerProfile({ steamid }: { steamid: string }) {
 
   return (
     <>
+      <PlayerDetails player={player} me={me} />
       {player.styles.length === 0 && player.legacy_maps === 0 ? (
-        <>
-          <PlayerDetails player={player} me={me} />
-          <Card className="text-text-muted">
-            No personal bests yet. They show here once a run is finished on a
-            SourceJump server.
-          </Card>
-        </>
+        <Card className="text-text-muted">
+          No personal bests yet. They show here once a run is finished on a
+          SourceJump server.
+        </Card>
       ) : (
         <PlayerStyles
           player={player}
-          details={<PlayerDetails player={player} me={me} />}
-          history={sampleHistory(player)}
-          bonusTotal={bonusBoard?.data?.out_of}
+          // The API counts activity by UTC day; the calendar dates its squares from the same day.
+          today={new Date().toISOString().slice(0, 10)}
           styleOrder={styles.keys}
           styleNames={Object.fromEntries(
             styles.keys.map((k) => [k, styles.name(k)]),

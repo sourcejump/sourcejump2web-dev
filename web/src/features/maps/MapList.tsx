@@ -1,5 +1,5 @@
 // The Maps page's totals (maps, tiered maps, maps per tier), its search, sort, style and completion choices,
-// and one card per map with its picture, tier and top three. Staff who manage maps also get a "No runs yet" tab
+// and a tile per map with its picture, tier, top three times and the signed-in player's own. Staff who manage maps also get a "No runs yet" tab
 // and a "Map files" tab for uploading viewer files in bulk, and can set up a map by name before its first run.
 import { X } from "lucide-react";
 import type { CSSProperties } from "react";
@@ -7,32 +7,26 @@ import { api, type Schemas } from "@/api/client";
 import { signedInPlayer } from "@/features/auth/signedInPlayer";
 import { currentStyles } from "@/features/ruleset/styles";
 import { STEAMID } from "@/features/players/steamId";
-import { formatSince } from "@/features/runs/time";
 import { BulkUpload } from "@/features/staff/maps/BulkUpload";
 import { UnplayedMaps } from "@/features/staff/maps/UnplayedMaps";
 import { Avatar } from "@/ui/Avatar";
 import { ButtonLink } from "@/ui/Button";
 import { Card } from "@/ui/Card";
-import { classNames } from "@/ui/classNames";
-import { SearchField } from "@/ui/SearchField";
 import { Link } from "@/ui/Link";
 import { ChoiceBar } from "@/ui/ChoiceBar";
 import { ChoiceMenu } from "@/ui/ChoiceMenu";
 import { LinkTabs } from "@/ui/LinkTabs";
 import { Pager } from "@/ui/Pager";
-import { TierBadge } from "@/ui/TierBadge";
+import { Segment } from "@/ui/Segment";
 import { TierFilter } from "@/ui/TierFilter";
-import { TierSpread } from "@/ui/TierSpread";
 import { managesMaps } from "./MapHeader";
-import { MapCard } from "./MapCard";
-import { mapPodiums } from "./mapPodiums";
-import cardStyles from "./MapCard.module.css";
-import overviewStyles from "./MapOverview.module.css";
+import { MapSearch } from "./MapSearch";
+import { MapTile } from "./MapTile";
 import { MAP_NAME } from "./mapName";
 import { tierParam } from "./tierParam";
-import { avatarSrc } from "@/features/players/avatarSrc";
 
-const PAGE_SIZE = 50;
+/** Divides into the grid's 2, 3 and 4 columns, so no row is left part-filled. */
+const PAGE_SIZE = 48;
 /** In groups (players, name, tier, record), each starting below a line in the menu. */
 const sorts = [
   { key: "popular", label: "Most players" },
@@ -120,7 +114,6 @@ export async function MapList({ params }: { params: MapListParams }) {
   if (files) {
     return (
       <div className="flex flex-col gap-6">
-        <h1 className="text-3xl font-bold">Maps</h1>
         <ChoiceBar>
           <div className="ml-auto">{staffTabs}</div>
         </ChoiceBar>
@@ -147,6 +140,9 @@ export async function MapList({ params }: { params: MapListParams }) {
               completed:
                 completion === "all" ? undefined : completion === "yes",
               tier,
+              // Each tile shows the top three and the signed-in player's own time.
+              times: true,
+              viewer: me?.steamid64,
               limit: PAGE_SIZE,
               offset: (page - 1) * PAGE_SIZE,
             },
@@ -155,7 +151,6 @@ export async function MapList({ params }: { params: MapListParams }) {
         .catch(() => undefined);
   const list = result?.data;
   const style = list?.style ?? requestedStyle;
-  const podiums = await mapPodiums(list?.maps ?? [], style, me?.steamid64);
   const typedName = q.toLowerCase();
   const offerSetUp =
     staff &&
@@ -195,44 +190,63 @@ export async function MapList({ params }: { params: MapListParams }) {
     return text ? `/maps?${text}` : "/maps";
   };
 
-  const completedShare = (count: number) =>
-    list?.stats.maps
-      ? `${share.format(count / list.stats.maps)} · ${number.format(count)}`
-      : undefined;
+  const searchKeeps: Record<string, string> = {};
+  if (unplayed) searchKeeps.view = "unplayed";
+  if (completion !== "all" && filterPlayer) {
+    searchKeeps.player = filterPlayer;
+    searchKeeps.completed = completion;
+  }
+  if (sort !== DEFAULT_SORT) searchKeeps.sort = sort;
+  if (requestedStyle) searchKeeps.style = requestedStyle;
+  if (tier != null) searchKeeps.tier = String(tier);
+
   const completionDetail: Record<Completion, string | undefined> =
     list?.completed == null
       ? { all: undefined, yes: undefined, no: undefined }
       : {
           all: number.format(list.stats.maps),
-          yes: completedShare(list.completed),
-          no: completedShare(list.stats.maps - list.completed),
+          yes: number.format(list.completed),
+          no: number.format(list.stats.maps - list.completed),
         };
+  const pageCount = list ? Math.ceil(list.total / PAGE_SIZE) : 0;
 
   return (
-    <div className="flex flex-col gap-5">
-      <h1 className="sr-only">Maps</h1>
-      {list && (
-        <Card className="w-full min-w-0">
-          <MapStats
-            stats={list.stats}
-            tierCount={list.tier_count}
-            selected={tier}
-            tierHref={(choice) => href({ tier: choice })}
-            newestHref={href({ sort: "newest", page: 1 })}
-          />
-        </Card>
-      )}
+    <div className="flex flex-col gap-4">
+      {/* Staff only, out of the way of the menus everyone uses. */}
+      {staff && <div className="flex justify-end">{staffTabs}</div>}
 
-      <div className={overviewStyles.toolbar}>
-        <ChoiceBar>
-          {!unplayed && list && (
-            <TierFilter
-              byTier={list.stats.by_tier}
-              total={list.stats.maps}
-              selected={tier}
-              tierHref={(choice) => href({ tier: choice })}
-            />
+      <section
+        aria-label="Map browsing controls"
+        className="border-border grid min-w-0 grid-cols-2 items-center gap-2 border-b pb-3 sm:flex sm:flex-wrap"
+      >
+        <div className="col-span-full flex items-center gap-2 pb-1 sm:mr-auto sm:pr-2 sm:pb-0">
+          <h2 className="text-text text-xl font-semibold tracking-tight">
+            Map library
+          </h2>
+          {list && (
+            <span
+              aria-label={`${list.total} matching maps`}
+              className="bg-surface-overlay text-text-muted inline-flex h-5 min-w-7 translate-y-px items-center justify-center rounded-full px-2 text-xs leading-none font-medium tabular-nums"
+            >
+              {number.format(list.total)}
+            </span>
           )}
+        </div>
+
+        <MapSearch
+          q={typed}
+          keep={searchKeeps}
+          className="w-full sm:w-40 xl:w-48"
+        />
+        {list && (
+          <TierFilter
+            byTier={list.stats.by_tier}
+            total={list.stats.maps}
+            selected={tier}
+            tierHref={(choice) => href({ tier: choice, page: 1 })}
+          />
+        )}
+        <div className="contents">
           {!unplayed && (
             <>
               <ChoiceMenu
@@ -247,7 +261,7 @@ export async function MapList({ params }: { params: MapListParams }) {
               />
               {styles.keys.length > 1 && (
                 <ChoiceMenu
-                  label="Records in"
+                  label="Style"
                   options={styles.keys.map((key) => ({
                     value: key,
                     label: styles.name(key),
@@ -256,17 +270,22 @@ export async function MapList({ params }: { params: MapListParams }) {
                   value={style ?? styles.keys[0] ?? ""}
                 />
               )}
-              <ChoiceMenu
-                label="Completion"
-                options={completions.map((c) => ({
-                  value: c.key,
-                  label: c.label,
-                  detail: completionDetail[c.key],
-                  href: href({ completion: c.key }),
-                  disabled: c.key !== "all" && !filterPlayer,
-                }))}
-                value={completion}
-              />
+              {filterPlayer && (
+                <Segment
+                  label="Completion"
+                  options={completions.map((c) => ({
+                    label: c.label,
+                    detail: completionDetail[c.key],
+                    href: href({ completion: c.key }),
+                    current: completion === c.key,
+                    disabled: c.key !== "all" && !filterPlayer,
+                    title:
+                      c.key !== "all" && !filterPlayer
+                        ? "Sign in to filter by the maps you've completed"
+                        : undefined,
+                  }))}
+                />
+              )}
               {completion !== "all" && player && (
                 <FilterPlayer
                   player={list?.player}
@@ -276,19 +295,8 @@ export async function MapList({ params }: { params: MapListParams }) {
               )}
             </>
           )}
-          {/* Staff only, out of the way of the menus everyone uses. */}
-          {staff && <div className="ml-auto">{staffTabs}</div>}
-        </ChoiceBar>
-        <SearchField
-          key={q}
-          live
-          name="q"
-          defaultValue={q}
-          placeholder="Map or WR holder"
-          label="Search maps, WR holders, or enter a SteamID"
-          className={overviewStyles.search}
-        />
-      </div>
+        </div>
+      </section>
 
       {/* With no results, the empty card below offers this instead. */}
       {offerSetUp && list && list.maps.length > 0 && (
@@ -315,7 +323,7 @@ export async function MapList({ params }: { params: MapListParams }) {
               : completion === "no"
                 ? "This player has completed every map here."
                 : q
-                  ? "No maps match that name or WR holder."
+                  ? "No map with a run has that name."
                   : tier != null
                     ? `No map with a run has tier ${tier}.`
                     : "No map has a finished run yet."}
@@ -327,212 +335,53 @@ export async function MapList({ params }: { params: MapListParams }) {
           )}
         </Card>
       ) : (
-        <section className="@container">
-          <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 pb-3">
-            <h2 className="text-xl font-bold">
-              {q
-                ? `Maps matching “${q}”`
-                : tier != null
-                  ? `Tier ${tier} maps`
-                  : "All maps"}
-            </h2>
-            <p className="text-text-subtle text-sm">
-              {number.format(list.total)} maps in this view
-            </p>
-          </div>
+        <>
+          {/* Keyed by what's shown, so a new sort or style remounts every tile and they all enter together;
+              keyed by map alone, tiles that stay on the page would swap in place without moving. */}
           <ul
             key={href({ page })}
-            className={classNames("grid gap-4", cardStyles.cards)}
+            className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
           >
             {list.maps.map((map, index) => (
               <li
                 key={map.name}
-                className="motion-enter min-w-0"
+                className="motion-enter"
                 style={
                   {
                     "--motion-delay": `${Math.min(index, 12) * 25}ms`,
                   } as CSSProperties
                 }
               >
-                <MapCard
+                <MapTile
                   map={map}
+                  // The map opens on the style whose records the list shows.
+                  href={
+                    style && style !== styles.keys[0]
+                      ? `/maps/${map.name}?style=${encodeURIComponent(style)}`
+                      : `/maps/${map.name}`
+                  }
                   tierCount={list.tier_count}
-                  leaders={podiums.get(map.name)?.entries ?? null}
-                  showPersonalBest={me != null}
-                  personalBest={podiums.get(map.name)?.personalBest}
-                  styleName={style ? styles.name(style) : "this style"}
-                  styleKey={
-                    style && style !== styles.keys[0] ? style : undefined
+                  signInHref={
+                    me
+                      ? undefined
+                      : `/v1/auth/steam?return_to=${encodeURIComponent(href({ page }))}`
                   }
                 />
               </li>
             ))}
           </ul>
-          {list.total > PAGE_SIZE && (
-            <div className="border-border mt-4 border-t pt-2">
-              <Pager
-                page={page}
-                pageCount={Math.ceil(list.total / PAGE_SIZE)}
-                total={list.total}
-                noun={list.total === 1 ? "map" : "maps"}
-                href={(p) => href({ page: p })}
-              />
-            </div>
-          )}
-        </section>
+          <Pager
+            page={page}
+            pageCount={pageCount}
+            href={(p) => href({ page: p })}
+          />
+        </>
       )}
     </div>
   );
 }
 
 const number = new Intl.NumberFormat("en");
-const share = new Intl.NumberFormat("en", {
-  style: "percent",
-  maximumFractionDigits: 1,
-});
-
-/** The whole list at a glance: how the tiers spread, each tier a filter, the maps that joined last and the week's most played. */
-function MapStats({
-  stats,
-  tierCount,
-  selected,
-  tierHref,
-  newestHref,
-}: {
-  stats: Schemas["MapStats"];
-  tierCount: number | null | undefined;
-  selected: number | undefined;
-  tierHref: (tier: number | null) => string;
-  newestHref: string;
-}) {
-  const tiered = stats.by_tier.reduce((sum, count) => sum + count, 0);
-  const hasTiers = stats.by_tier.length > 0 && stats.maps > 0;
-  const newest = stats.newest.filter(
-    (map) => selected == null || map.tier === selected,
-  );
-  const playedThisWeek = stats.played_this_week.filter(
-    (map) => selected == null || map.tier === selected,
-  );
-  if (!hasTiers && newest.length === 0 && playedThisWeek.length === 0)
-    return null;
-  const weeklyScoped =
-    selected == null ||
-    stats.tier === selected ||
-    stats.played_this_week.length < 5 ||
-    playedThisWeek.length === 5;
-  const hasWeekly = stats.maps > 0;
-  return (
-    <div
-      role="region"
-      aria-label="Map overview"
-      className={overviewStyles.overview}
-    >
-      {hasTiers && (
-        <div className="flex min-w-0 items-center justify-center">
-          <TierSpread
-            byTier={stats.by_tier}
-            untiered={stats.maps - tiered}
-            selected={selected}
-            tierHref={tierHref}
-          />
-        </div>
-      )}
-      <div className={overviewStyles.summaries}>
-        <MapStatsList
-          title="New"
-          empty="No maps to show"
-          href={newestHref}
-          maps={newest.map((map) => ({
-            name: map.name,
-            tier: map.tier,
-            detail: formatSince(map.listed_at),
-          }))}
-          tierCount={tierCount}
-        />
-        {hasWeekly && (
-          <MapStatsList
-            title="Played this week"
-            empty={
-              weeklyScoped
-                ? "No maps played in the last seven days."
-                : "Weekly activity for this tier could not be loaded."
-            }
-            maps={(weeklyScoped ? playedThisWeek : []).map((map) => ({
-              name: map.name,
-              tier: map.tier,
-              detail: `${number.format(map.players)} ${map.players === 1 ? "player" : "players"}`,
-            }))}
-            tierCount={tierCount}
-          />
-        )}
-      </div>
-    </div>
-  );
-}
-
-/** One of the map stats' lists: a heading, linked to the matching sort if there is one, then a few maps with a detail each. */
-function MapStatsList({
-  title,
-  empty,
-  href,
-  maps,
-  tierCount,
-}: {
-  title: string;
-  empty?: string;
-  href?: string;
-  maps: { name: string; tier?: number | null; detail: string }[];
-  tierCount: number | null | undefined;
-}) {
-  return (
-    <section aria-label={title} className={overviewStyles.summary}>
-      <h2 className="text-sm font-bold">
-        {href ? (
-          <Link href={href} className="hover:text-accent">
-            {title}
-          </Link>
-        ) : (
-          title
-        )}
-      </h2>
-      {maps.length === 0 ? (
-        <p className="text-text-muted text-sm">{empty}</p>
-      ) : (
-        <ul className={overviewStyles.list}>
-          {maps.map((map) => (
-            <li key={map.name} className="min-w-0">
-              <Link
-                href={`/maps/${map.name}`}
-                className={classNames(
-                  "group rounded-sm text-sm",
-                  overviewStyles.link,
-                )}
-              >
-                {map.tier != null && tierCount != null ? (
-                  <TierBadge tier={map.tier} tierCount={tierCount} />
-                ) : (
-                  <span />
-                )}
-                <span className="group-hover:text-accent max-xs:text-xs min-w-0 wrap-anywhere underline-offset-4 group-hover:underline">
-                  {map.name}
-                </span>
-                <span
-                  className={classNames(
-                    "text-text-muted text-xs tabular-nums",
-                    overviewStyles.detail,
-                  )}
-                >
-                  {map.detail}
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
-  );
-}
-
 /** Who the list is filtered by, with a way to stop. Shows the SteamID for an account that has never played. */
 function FilterPlayer({
   player,
@@ -551,7 +400,11 @@ function FilterPlayer({
           href={`/players/${player.steamid64}`}
           className="hover:text-accent flex items-center gap-2"
         >
-          <Avatar name={player.name} src={avatarSrc(player)} size="sm" />
+          <Avatar
+            name={player.name}
+            src={player.avatar_url ?? undefined}
+            size="sm"
+          />
           {player.name}
         </Link>
       ) : (

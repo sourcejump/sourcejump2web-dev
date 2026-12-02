@@ -96,5 +96,9 @@ export async function onlineSummary() {
   return {
     servers: online.length,
     players: online.reduce((total, server) => total + server.players, 0),
+    load: online.map((server) => ({
+      players: server.players,
+      slots: server.max_slots,
+    })),
   };
 }

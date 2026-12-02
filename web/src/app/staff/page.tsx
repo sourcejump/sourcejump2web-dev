@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Logs" };
 export default function StaffPage({ searchParams }: PageProps<"/staff">) {
   return (
     <Page width="fill" className="gap-6">
-      <h1 className="text-3xl font-bold">Logs</h1>
+      <h1 className="sr-only">Logs</h1>
       {searchParams.then(({ before, after, kind, about }) => (
         <StaffLogList
           page={{

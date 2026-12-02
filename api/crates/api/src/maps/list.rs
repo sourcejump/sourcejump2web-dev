@@ -24,9 +24,9 @@ const MAX_LIMIT: i64 = 100;
 
 #[derive(Debug, Deserialize, IntoParams)]
 pub struct MapsQuery {
-    /// Part of a map name or a main-track world record holder's name in the chosen style. Case doesn't
-    /// matter; spaces in map names stand for underscores. Exact map names come first, then word starts,
-    /// other map matches and record holders, each in the chosen sort; near misses come last.
+    /// Part of a map name. Case doesn't matter, and spaces stand for underscores. The map of exactly that
+    /// name comes first, then maps with a word starting with it, then other matches, each in the chosen
+    /// sort; near misses for a typo come last, closest first.
     q: Option<String>,
     /// Default `name`.
     #[param(inline)]
@@ -41,6 +41,12 @@ pub struct MapsQuery {
     completed: Option<bool>,
     /// Only maps whose main track has this tier.
     tier: Option<i16>,
+    /// True adds each map's `top` three times in the list's style, and its `viewer_time` with `viewer`. Off by
+    /// default, so clients that show only the record don't pay for the lookups; the website's map tiles ask.
+    times: Option<bool>,
+    /// With `times`: a player, by any form of `SteamID`, whose own time and placement each map carries. The
+    /// website sends the signed-in player.
+    viewer: Option<String>,
     /// 1 to 100. Default 50.
     limit: Option<i64>,
     /// Maps to skip, for paging. Default 0.
@@ -114,7 +120,8 @@ pub struct MapList {
     pub stats: MapStats,
 }
 
-/// Global totals and tier-scoped newest and weekly lists.
+/// The whole list at a glance, whatever the search or filter, except that `newest` and `played_this_week` keep
+/// to the `tier` filter: someone looking at one tier wants that tier's new and busy maps.
 #[derive(Debug, Serialize, Deserialize, ToSchema)]
 pub struct MapStats {
     /// Maps with at least one run.
@@ -122,8 +129,6 @@ pub struct MapStats {
     /// Of those, the maps whose main track has each tier, tier 1 first. Empty until a tier count is
     /// published.
     pub by_tier: Vec<i64>,
-    /// The tier the newest and weekly lists describe; None describes all tiers. Totals remain global.
-    pub tier: Option<i16>,
     /// The maps that joined the list last, newest first.
     pub newest: Vec<NewestMap>,
     /// The maps the most players finished a run on in the last 7 days, most first.
@@ -170,6 +175,23 @@ pub struct MapSummary {
     pub last_run_at: DateTime<Utc>,
     /// The main track's record in the list's style. None if nobody has finished it in that style.
     pub world_record: Option<WorldRecord>,
+    /// With `times`: the main track's three fastest times in the list's style, fastest first. Equal times
+    /// share a place.
+    pub top: Option<Vec<PlacedTime>>,
+    /// With `times` and `viewer`: the viewer's own best on the main track in the list's style. None if they
+    /// haven't finished it.
+    pub viewer_time: Option<PlacedTime>,
+}
+
+/// A personal best on a map's main track and where it places: one more than the number of faster times, as on
+/// the map's board.
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+pub struct PlacedTime {
+    pub place: i64,
+    pub player: PlayerRef,
+    /// Seconds.
+    pub time: f64,
+    pub run_id: i64,
 }
 
 /// Maps with at least one run, matching a search, sorted and paged.
@@ -191,27 +213,28 @@ pub async fn list_maps(
     let offset = query.offset.unwrap_or(0);
     check_page(limit, offset, MAX_LIMIT).map_err(ApiError::Invalid)?;
     let sort = query.sort.unwrap_or(MapSort::Name).key();
-    let search = query.q.as_deref().and_then(search_name);
+    let search = query.q.as_deref().and_then(name_search::as_map_name);
     let pattern = search.as_deref().map(name_search::contains_pattern);
-    let holder_pattern = query
-        .q
-        .as_deref()
-        .map(str::trim)
-        .filter(|q| !q.is_empty())
-        .map(name_search::contains_pattern);
     // Most map names start with "bhop_", which would make every map a near miss of every search.
     let near = search
         .as_deref()
         .map(|s| s.strip_prefix("bhop_").unwrap_or(s))
         .and_then(name_search::near_miss_term);
     let player = filter_player(&query)?;
+    let viewer = query
+        .viewer
+        .as_deref()
+        .map(|text| {
+            SteamId64::parse_any(text)
+                .ok_or_else(|| ApiError::Invalid(format!("viewer {text:?} is not a SteamID")))
+        })
+        .transpose()?;
     let style = match query.style {
         Some(style) => Some(style),
         None => default_style(&state.db).await?,
     };
     let filter = Filter {
         pattern: pattern.as_deref(),
-        holder_pattern: holder_pattern.as_deref(),
         near,
         style: style.as_deref(),
         completed_by: query.completed.and(player).map(SteamId64::get),
@@ -235,10 +258,15 @@ pub async fn list_maps(
         ),
         None => (None, None),
     };
-    let maps = rows
+    let mut maps: Vec<MapSummary> = rows
         .into_iter()
         .map(|row| row.into_summary(storage, tier_count))
         .collect();
+    if query.times == Some(true)
+        && let Some(style) = style.as_deref()
+    {
+        add_board_times(&state.db, &mut maps, style, viewer).await?;
+    }
 
     Ok(Json(MapList {
         maps,
@@ -252,36 +280,21 @@ pub async fn list_maps(
 }
 
 /// Maps with a run, how many hold each main-track tier once tiers are in force, the newest of them and the
-/// week's most played.
+/// week's most played. The two short lists keep to `tier` when given; the counts never do, so the tier chart
+/// still shows every tier to switch to.
 async fn map_stats(
     db: &sqlx::PgPool,
     tier_count: Option<i16>,
     tier: Option<i16>,
 ) -> Result<MapStats, sqlx::Error> {
-    let rows = sqlx::query!(
-        r#"SELECT tier.tier AS "tier?", count(*) AS "maps!" FROM maps m
-           LEFT JOIN current_map_tiers tier ON tier.map_id = m.id AND tier.track = 0
-           WHERE m.last_run_at IS NOT NULL
-           GROUP BY tier.tier"#
-    )
-    .fetch_all(db)
-    .await?;
-    let mut by_tier = vec![0; usize::try_from(tier_count.unwrap_or(0)).unwrap_or(0)];
-    for row in &rows {
-        let slot = row
-            .tier
-            .and_then(|tier| usize::try_from(tier - 1).ok())
-            .and_then(|index| by_tier.get_mut(index));
-        if let Some(slot) = slot {
-            *slot += row.maps;
-        }
-    }
+    let counts = tiers::listed_maps_per_tier(db).await?;
+    let by_tier = tiers::by_tier(&counts, tier_count);
     let newest = sqlx::query!(
-        r#"SELECT m.name, m.listed_at AS "listed_at!",
-                  (SELECT tier FROM current_map_tiers WHERE map_id = m.id AND track = 0) AS tier
-           FROM maps m WHERE m.last_run_at IS NOT NULL AND m.listed_at IS NOT NULL
-             AND ($2::smallint IS NULL OR $2 =
-                 (SELECT tier FROM current_map_tiers WHERE map_id = m.id AND track = 0))
+        r#"SELECT m.name, m.listed_at AS "listed_at!", tier.tier AS "tier?"
+           FROM maps m
+           LEFT JOIN current_map_tiers tier ON tier.map_id = m.id AND tier.track = 0
+           WHERE m.last_run_at IS NOT NULL AND m.listed_at IS NOT NULL
+             AND ($2::smallint IS NULL OR tier.tier = $2)
            ORDER BY m.listed_at DESC, m.name LIMIT $1"#,
         NEWEST,
         tier
@@ -298,14 +311,13 @@ async fn map_stats(
     // Players rather than runs, so one player grinding a map doesn't top the list. Counted by the game
     // server's finish time, which the `runs_recent` index covers.
     let played_this_week = sqlx::query!(
-        r#"SELECT m.name, week.players AS "players!",
-                  (SELECT tier FROM current_map_tiers WHERE map_id = m.id AND track = 0) AS tier
+        r#"SELECT m.name, week.players AS "players!", tier.tier AS "tier?"
            FROM (SELECT map_id, count(DISTINCT player_steamid64) AS players FROM runs
                  WHERE invalidated_at IS NULL AND finished_at > now() - interval '7 days'
                  GROUP BY map_id) week
            JOIN maps m ON m.id = week.map_id
-           WHERE $2::smallint IS NULL OR $2 =
-                 (SELECT tier FROM current_map_tiers WHERE map_id = m.id AND track = 0)
+           LEFT JOIN current_map_tiers tier ON tier.map_id = m.id AND tier.track = 0
+           WHERE $2::smallint IS NULL OR tier.tier = $2
            ORDER BY week.players DESC, m.name LIMIT $1"#,
         PLAYED_THIS_WEEK,
         tier
@@ -320,9 +332,8 @@ async fn map_stats(
     })
     .collect();
     Ok(MapStats {
-        maps: rows.iter().map(|row| row.maps).sum(),
+        maps: counts.iter().map(|(_, maps)| maps).sum(),
         by_tier,
-        tier,
         newest,
         played_this_week,
     })
@@ -392,21 +403,14 @@ async fn listed_page(
     sqlx::query_as!(
         ListedMap,
         r#"
-        WITH holder_maps AS (
-            SELECT h.map_id FROM world_record_holders h
-            JOIN players p ON p.steamid64 = h.player_steamid64
-            WHERE $11::text IS NOT NULL AND h.style = $5 AND h.track = 0
-              AND p.name ILIKE $11 ESCAPE '\'
-        ), listed AS (
+        WITH listed AS (
             SELECT m.id, m.name, m.last_run_at, m.players, tier.tier,
                    row_number() OVER (ORDER BY
                        -- How well the name matches: exactly, by a word's start ("candy" in bhop_candy), or within.
                        CASE WHEN $6::text IS NULL OR m.name = $6 THEN 0
                             WHEN starts_with(m.name, $6) OR strpos(m.name, '_' || $6) > 0 THEN 1
-                            WHEN m.name ILIKE $1 ESCAPE '\' THEN 2
-                            WHEN m.id IN (SELECT map_id FROM holder_maps) THEN 3 ELSE 4 END,
-                       CASE WHEN m.name NOT ILIKE $1 ESCAPE '\' AND $7 <% m.name
-                            THEN word_similarity($7, m.name) END DESC NULLS LAST,
+                            WHEN m.name ILIKE $1 ESCAPE '\' THEN 2 ELSE 3 END,
+                       CASE WHEN m.name NOT ILIKE $1 ESCAPE '\' THEN word_similarity($7, m.name) END DESC NULLS LAST,
                        CASE WHEN $2 = 'recent' THEN m.last_run_at END DESC,
                        CASE WHEN $2 = 'newest' THEN m.listed_at END DESC NULLS LAST,
                        CASE $2 WHEN 'popular' THEN -m.players WHEN 'least_popular' THEN m.players END,
@@ -428,8 +432,7 @@ async fn listed_page(
                 ORDER BY pb.time, r.finished_at
                 LIMIT 1
             ) record ON true
-            WHERE m.last_run_at IS NOT NULL AND ($1::text IS NULL OR m.name ILIKE $1 ESCAPE '\'
-                OR $7 <% m.name OR m.id IN (SELECT map_id FROM holder_maps))
+            WHERE m.last_run_at IS NOT NULL AND ($1::text IS NULL OR m.name ILIKE $1 ESCAPE '\' OR $7 <% m.name)
               AND ($8::bigint IS NULL OR $9 = EXISTS (
                   SELECT 1 FROM personal_bests WHERE player_steamid64 = $8 AND map_id = m.id AND style = $5 AND track = 0))
               AND ($10::smallint IS NULL OR tier.tier = $10)
@@ -466,8 +469,7 @@ async fn listed_page(
         filter.near,
         filter.completed_by,
         filter.completed,
-        filter.tier,
-        filter.holder_pattern
+        filter.tier
     )
     .fetch_all(tx)
     .await
@@ -516,16 +518,85 @@ impl ListedMap {
             players: self.players,
             last_run_at: self.last_run_at,
             world_record,
+            top: None,
+            viewer_time: None,
         }
     }
+}
+
+/// Fills in each map's top three and the viewer's own time, for the page's maps only. A query of its own rather
+/// than part of the page's, so a list asked without `times` skips it. Every lookup reads the board index
+/// (`personal_bests_board`); the viewer's placement counts the faster times on that board. On a load-test database
+/// (2.75M personal bests, 2026-11-09), a page of the 50 busiest maps took about 20ms, and about 100ms for a viewer
+/// last on all 50 boards. Cache placements if that worst case turns up in practice.
+async fn add_board_times(
+    db: &sqlx::PgPool,
+    maps: &mut [MapSummary],
+    style: &str,
+    viewer: Option<SteamId64>,
+) -> Result<(), sqlx::Error> {
+    let names: Vec<String> = maps.iter().map(|map| map.name.clone()).collect();
+    let rows = sqlx::query!(
+        r#"SELECT m.name AS "map!", t.viewer AS "viewer!", t.place AS "place!", t.time AS "time!",
+                  t.run_id AS "run_id!", t.player_steamid64::text AS "steamid64!", p.name AS "name?",
+                  p.avatar_url, p.country_code
+           FROM maps m
+           CROSS JOIN LATERAL (
+               (SELECT false AS viewer, rank() OVER (ORDER BY pb.time) AS place, pb.time, pb.run_id,
+                       pb.player_steamid64, pb.finished_at
+                FROM personal_bests pb
+                WHERE pb.map_id = m.id AND pb.style = $2 AND pb.track = 0
+                ORDER BY pb.time, pb.finished_at, pb.run_id
+                LIMIT 3)
+               UNION ALL
+               SELECT true, 1 + (SELECT count(*) FROM personal_bests faster
+                                 WHERE faster.map_id = m.id AND faster.style = $2 AND faster.track = 0
+                                   AND faster.time < own.time),
+                      own.time, own.run_id, own.player_steamid64, own.finished_at
+               FROM personal_bests own
+               WHERE own.player_steamid64 = $3 AND own.map_id = m.id AND own.style = $2 AND own.track = 0
+           ) t
+           LEFT JOIN players p ON p.steamid64 = t.player_steamid64
+           WHERE m.name = ANY($1)
+           -- Equal times in a board's order: whoever set theirs first, then by run.
+           ORDER BY m.name, t.viewer, t.place, t.time, t.finished_at, t.run_id"#,
+        &names,
+        style,
+        viewer.map(SteamId64::get)
+    )
+    .fetch_all(db)
+    .await?;
+    for map in maps.iter_mut() {
+        map.top = Some(Vec::new());
+    }
+    for row in rows {
+        let Some(map) = maps.iter_mut().find(|map| map.name == row.map) else {
+            continue;
+        };
+        let placed = PlacedTime {
+            place: row.place,
+            player: PlayerRef {
+                steamid64: row.steamid64,
+                name: row.name.unwrap_or_default(),
+                avatar_url: row.avatar_url,
+                country_code: row.country_code,
+            },
+            time: row.time,
+            run_id: row.run_id,
+        };
+        if row.viewer {
+            map.viewer_time = Some(placed);
+        } else if let Some(top) = map.top.as_mut() {
+            top.push(placed);
+        }
+    }
+    Ok(())
 }
 
 /// Which maps the list holds, shared by the page and the count.
 struct Filter<'a> {
     /// The search as an `ILIKE` pattern.
     pattern: Option<&'a str>,
-    /// The original search, preserving spaces in player names.
-    holder_pattern: Option<&'a str>,
     /// The search's term for near misses.
     near: Option<&'a str>,
     style: Option<&'a str>,
@@ -540,9 +611,7 @@ struct Filter<'a> {
 async fn count_maps(tx: &mut sqlx::PgConnection, filter: &Filter<'_>) -> Result<i64, sqlx::Error> {
     sqlx::query_scalar!(
         r#"SELECT count(*) AS "count!" FROM maps m
-           WHERE last_run_at IS NOT NULL AND ($1::text IS NULL OR name ILIKE $1 ESCAPE '\' OR $2 <% name
-             OR EXISTS (SELECT 1 FROM world_record_holders h JOIN players p ON p.steamid64 = h.player_steamid64
-                        WHERE h.map_id = m.id AND h.style = $5 AND h.track = 0 AND p.name ILIKE $7 ESCAPE '\'))
+           WHERE last_run_at IS NOT NULL AND ($1::text IS NULL OR name ILIKE $1 ESCAPE '\' OR $2 <% name)
              AND ($3::bigint IS NULL OR $4 = EXISTS (
                  SELECT 1 FROM personal_bests WHERE player_steamid64 = $3 AND map_id = m.id AND style = $5 AND track = 0))
              AND ($6::smallint IS NULL OR $6 = (SELECT tier FROM current_map_tiers WHERE map_id = m.id AND track = 0))"#,
@@ -551,18 +620,10 @@ async fn count_maps(tx: &mut sqlx::PgConnection, filter: &Filter<'_>) -> Result<
         filter.completed_by,
         filter.completed,
         filter.style,
-        filter.tier,
-        filter.holder_pattern
+        filter.tier
     )
     .fetch_one(tx)
     .await
-}
-
-/// A search as map names are written: lower case, with underscores for spaces, since no map name has a space
-/// and players often type one ("candy saarc"). None for an empty search.
-fn search_name(q: &str) -> Option<String> {
-    let words: Vec<&str> = q.split_whitespace().collect();
-    (!words.is_empty()).then(|| words.join("_").to_lowercase())
 }
 
 /// The first style in the current ruleset, which the list shows records in unless asked for another.
@@ -657,73 +718,6 @@ mod tests {
         );
     }
 
-    #[sqlx::test]
-    async fn searches_current_main_track_record_holders_in_the_selected_style(db: PgPool) {
-        let key = setup(&db).await;
-        sqlx::query(
-            r#"INSERT INTO rulesets (version, document, published_at)
-               SELECT 2, jsonb_set(document, '{styles}',
-                   (document->'styles') || '[{"key":"sw","name":"Sideways","settings":{}}]'::jsonb), published_at
-               FROM rulesets WHERE version = 1"#,
-        )
-        .execute(&db)
-        .await
-        .unwrap();
-        for (id, map, player, name, time, style, track) in [
-            (
-                "holder-main",
-                "bhop_badges",
-                0,
-                "Speed Runner",
-                30.0,
-                "normal",
-                0,
-            ),
-            (
-                "holder-second",
-                "bhop_arcane",
-                0,
-                "Speed Runner",
-                15.0,
-                "normal",
-                0,
-            ),
-            ("slower", "bhop_badges", 1, "Bonus Hero", 40.0, "normal", 0),
-            ("bonus", "bhop_badges", 1, "Bonus Hero", 10.0, "normal", 1),
-            ("sideways", "bhop_badges", 1, "Bonus Hero", 20.0, "sw", 0),
-            ("tied", "bhop_badges", 2, "Co Holder", 30.0, "normal", 0),
-        ] {
-            let mut body = run(id, time);
-            body["map"] = json!(map);
-            body["player"] = json!({
-                "steamid64": (76_561_197_960_287_930_i64 + player).to_string(),
-                "name": name,
-            });
-            body["style"] = json!(style);
-            body["track"] = json!(track);
-            body["ruleset_version"] = json!(2);
-            assert_eq!(
-                test_client::post(&db, "/v1/runs", Some(&key), &body)
-                    .await
-                    .status,
-                201
-            );
-        }
-        let page: MapList = test_client::get(&db, "/v1/maps?q=SPEED%20RUNNER&limit=1&offset=1")
-            .await
-            .json();
-        assert_eq!(page.total, 2);
-        assert_eq!(page.maps.len(), 1);
-        assert_eq!(page.maps[0].name, "bhop_badges");
-        assert_eq!(names(&db, "/v1/maps?q=Co%20Holder").await, ["bhop_badges"]);
-        assert_eq!(names(&db, "/v1/maps?q=Bonus%20Hero").await.len(), 0);
-        assert_eq!(
-            names(&db, "/v1/maps?q=Bonus%20Hero&style=sw").await,
-            ["bhop_badges"]
-        );
-        assert_eq!(names(&db, "/v1/maps?q=%25").await.len(), 0);
-    }
-
     /// `bhop_badges`' stored player count, and the count its personal bests give.
     async fn badges_players(db: &PgPool) -> (i32, i64) {
         sqlx::query_as(
@@ -816,76 +810,62 @@ mod tests {
     }
 
     #[sqlx::test]
-    async fn stats_rank_within_a_tier_before_taking_the_top_five(db: PgPool) {
+    async fn carries_the_top_three_and_the_viewers_time_when_asked(db: PgPool) {
         let key = setup(&db).await;
-        let policy = crate::policies::Policy::Tiers(crate::policies::TiersPolicy { count: 2 });
-        crate::policies::publish(&mut db.acquire().await.unwrap(), &policy)
-            .await
-            .unwrap();
-        for index in 0..12 {
-            let name = format!("bhop_tier_{index:02}");
-            let players = if index < 5 { 2 } else { 1 };
-            for player in 0..players {
-                let mut body = run(&format!("tier-{index}-{player}"), 30.0);
-                body["map"] = json!(name);
-                body["player"] = json!({
-                    "steamid64": (76_561_197_960_287_930_i64 + player).to_string(),
-                    "name": format!("player-{player}"),
-                });
-                assert_eq!(
-                    test_client::post(&db, "/v1/runs", Some(&key), &body)
-                        .await
-                        .status,
-                    201
-                );
-            }
-            let map = crate::maps::MapName::try_from(name.clone()).unwrap();
-            crate::staff::maps::set_tier(&db, None, &map, 0, if index < 5 { 1 } else { 2 })
-                .await
-                .unwrap();
-            sqlx::query(
-                "UPDATE maps SET listed_at = now() - $1 * interval '1 minute' WHERE name = $2",
-            )
-            .bind(f64::from(index))
-            .bind(name)
-            .execute(&db)
-            .await
-            .unwrap();
+        // gabe 30.0; three others at 25.0, 25.0 and 28.0, so the top three share first place and gabe is fifth.
+        let mut bodies = vec![run("a", 30.0)];
+        for (id, steamid, time) in [
+            ("b", "76561197960287931", 25.0),
+            ("c", "76561197960287932", 25.0),
+            ("d", "76561197960287933", 28.0),
+            ("e", "76561197960287934", 29.0),
+        ] {
+            let mut body = run(id, time);
+            body["player"] = json!({ "steamid64": steamid, "name": id });
+            bodies.push(body);
         }
-        sqlx::query("UPDATE runs SET finished_at = now() - interval '1 day'")
-            .execute(&db)
+        for body in &bodies {
+            assert_eq!(
+                test_client::post(&db, "/v1/runs", Some(&key), body)
+                    .await
+                    .status,
+                201
+            );
+        }
+
+        let plain: MapList = test_client::get(&db, "/v1/maps").await.json();
+        assert!(plain.maps[0].top.is_none());
+
+        let list: MapList = test_client::get(&db, "/v1/maps?times=true&viewer=76561197960287930")
             .await
-            .unwrap();
-
-        let all: MapList = test_client::get(&db, "/v1/maps").await.json();
-        assert_eq!(all.stats.tier, None);
-        assert!(
-            all.stats
-                .played_this_week
-                .iter()
-                .all(|map| map.tier == Some(1))
-        );
-        assert!(all.stats.newest.iter().all(|map| map.tier == Some(1)));
-
-        let filtered: MapList = test_client::get(&db, "/v1/maps?tier=2").await.json();
-        let expected: Vec<_> = (5..10)
-            .map(|index| format!("bhop_tier_{index:02}"))
+            .json();
+        let map = &list.maps[0];
+        let top: Vec<_> = map
+            .top
+            .as_ref()
+            .unwrap()
+            .iter()
+            .map(|t| (t.place, t.player.name.as_str(), t.time))
             .collect();
-        assert_eq!(filtered.stats.tier, Some(2));
+        assert_eq!(top, [(1, "b", 25.0), (1, "c", 25.0), (3, "d", 28.0)]);
+        let mine = map.viewer_time.as_ref().unwrap();
         assert_eq!(
-            (filtered.stats.maps, filtered.stats.by_tier),
-            (12, vec![5, 7])
+            (mine.place, mine.time, mine.player.name.as_str()),
+            (5, 30.0, "gabe")
         );
-        assert_eq!(filtered.stats.played_this_week.len(), 5);
-        assert_eq!(filtered.stats.newest.len(), 5);
-        for (index, map) in filtered.stats.played_this_week.iter().enumerate() {
-            assert_eq!(map.name, expected[index]);
-            assert_eq!((map.tier, map.players), (Some(2), 1));
-        }
-        for (index, map) in filtered.stats.newest.iter().enumerate() {
-            assert_eq!(map.name, expected[index]);
-            assert_eq!(map.tier, Some(2));
-        }
+
+        // A viewer who hasn't finished the map has no time; a bad SteamID is refused.
+        let stranger: MapList =
+            test_client::get(&db, "/v1/maps?times=true&viewer=76561197960287999")
+                .await
+                .json();
+        assert!(stranger.maps[0].viewer_time.is_none());
+        assert_eq!(
+            test_client::get(&db, "/v1/maps?times=true&viewer=nope")
+                .await
+                .status,
+            422
+        );
     }
 
     #[sqlx::test]
@@ -1030,6 +1010,13 @@ mod tests {
         assert_eq!(list.tier_count, Some(3));
         assert_eq!(list.maps[0].tier, Some(3));
         assert_eq!((list.stats.maps, list.stats.by_tier), (1, vec![0, 0, 1]));
+        // A tier filter narrows the new and busy maps, but not the counts.
+        let other_tier: MapList = test_client::get(&db, "/v1/maps?tier=1").await.json();
+        assert!(other_tier.stats.newest.is_empty());
+        assert!(other_tier.stats.played_this_week.is_empty());
+        assert_eq!(other_tier.stats.by_tier, vec![0, 0, 1]);
+        let same_tier: MapList = test_client::get(&db, "/v1/maps?tier=3").await.json();
+        assert_eq!(same_tier.stats.newest[0].name, "bhop_badges");
 
         // Tier sorts go either way and keep maps without a tier last.
         for (name, finished_at) in [

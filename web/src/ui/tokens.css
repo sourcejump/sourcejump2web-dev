@@ -1,4 +1,4 @@
-/* Design tokens: every color, size, radius, shadow and motion value the site uses. Direction "Classic" (docs/design-system.md). */
+/* Design tokens: every color, size, radius, shadow and motion value the site uses. Direction "Navy" (docs/design-system.md). */
 
 /*
  * Tailwind's default palette, radii, type scale and shadows are cleared (`initial`) so that only
@@ -6,12 +6,14 @@
  * keeps Tailwind's 4px grid (`p-4` = 16px), which is already a scale.
  */
 @theme {
+  --container-standings: 100.8rem;
+  --breakpoint-compact: 360px;
+
   --color-*: initial;
 
   /* Surfaces, darkest to lightest. */
   /* Near-black neutrals with no hue, so the blue accent is the only color in the chrome. */
   --color-bg: #09090b;
-  --color-gutter: #09090b;
   --color-surface: #0f1012;
   --color-surface-raised: #16171a;
   --color-surface-overlay: #1c1d21;
@@ -46,11 +48,6 @@
   --color-bronze: #c7834a;
   --color-on-medal: #1a1408;
 
-  /* Profile statistics. */
-  --color-profile-rank: #efa837;
-  --color-profile-top10: #c183df;
-  --color-profile-maps: #af99f6;
-
   /*
    * Tier ramp stops, easiest to hardest. The tier count is staff-editable data, so TierBadge
    * places a tier along this ramp by its position instead of keeping one color per tier.
@@ -60,21 +57,12 @@
   --color-tier-3: #e0614f;
   --color-tier-4: #b05de0;
 
-  /* Below 360px (the narrowest common phones) the header and home headline need to shed a little width. */
-  --breakpoint-xs: 22.5rem;
-
-  /* Header, page content and footer share one centered width. */
-  --container-site: 72rem;
-  --container-standings: 58.8rem;
-  --container-content: calc((100% + 56rem) / 2);
-
   --font-*: initial;
   /* The faces come from next/font in the root layout. `brand` is only for the SOURCEJUMP wordmark. */
   --font-sans: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-manrope), ui-sans-serif, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
   --font-brand: var(--font-play), var(--font-manrope), sans-serif;
-  --font-server: var(--font-exo), var(--font-manrope), sans-serif;
 
   /* Type scale. */
   --text-*: initial;
@@ -97,8 +85,7 @@
   --text-4xl: 3rem;
   --text-4xl--line-height: 3.5rem;
 
-  /* One radius for every frame (panels, fields, buttons, menus), so edges match side by side; small for badges
-     and rows nested inside a frame (outer minus padding). */
+  /* Small for badges, medium for controls and rows, large only for padded cards and dialogs. */
   --radius-*: initial;
   --radius-sm: 4px;
   --radius-md: 6px;
@@ -110,10 +97,6 @@
   --shadow-popover: 0 8px 24px rgb(3 8 15 / 0.5), 0 2px 6px rgb(3 8 15 / 0.4);
   --shadow-dialog: 0 24px 64px rgb(3 8 15 / 0.6);
   --shadow-glow: 0 0 0 1px var(--color-accent), 0 0 16px rgb(45 180 238 / 0.35);
-
-  /* The maps keep their labels readable over light cover images. */
-  --text-shadow-over-image:
-    0 1px 2px rgb(3 8 15 / 0.9), 0 0 12px rgb(3 8 15 / 0.7);
 
   /* Motion. Durations are plain variables; the named motions in motion.css use them. */
   --ease-*: initial;
@@ -129,6 +112,24 @@
   /* Count-up length; read by CountUp in JavaScript. */
   --duration-count: 900ms;
   color-scheme: dark;
+}
+
+@theme static {
+  /*
+   * Series colors for a chart whose parts are named things (styles), in a fixed order: a part keeps its
+   * color by its place in its list, never by its size. Checked as a set on the surface for color-blind
+   * separation and contrast (OKLCH lightness 0.48 to 0.67); past eight, parts share the neutral one.
+   * Static: charts name them at runtime (`ui/series.ts`), where Tailwind can't see them to keep them.
+   */
+  --color-series-1: #3987e5;
+  --color-series-2: #d95926;
+  --color-series-3: #199e70;
+  --color-series-4: #c98500;
+  --color-series-5: #d55181;
+  --color-series-6: #008300;
+  --color-series-7: #9085e9;
+  --color-series-8: #e66767;
+  --color-series-other: #64758d;
 }
 
 /* Named column layouts, so features avoid arbitrary grid values. */

@@ -23,7 +23,7 @@ export function SideRail() {
       </div>
       <RailToggle />
       <div className="shrink-0 px-3">
-        <HeaderSearch rail />
+        <HeaderSearch />
       </div>
       <div className="flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto py-4">
         <Suspense fallback={<RailNav pathname={null} />}>

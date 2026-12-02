@@ -22,12 +22,6 @@ const MIN_GAP: StdDuration = StdDuration::from_secs(2);
 /// At most this many refreshes wait their turn; more are dropped, and a later view asks again. With `MIN_GAP`,
 /// the last in line waits under two minutes however many profiles are viewed.
 const MAX_QUEUED: usize = 50;
-/// Fetches a waiting page may make at once, process-wide (`refresh_now`), and how long each may take: a picture
-/// that isn't there within seconds shows the placeholder instead.
-pub(crate) const INLINE_FETCHES: usize = 4;
-const INLINE_TIMEOUT: StdDuration = StdDuration::from_secs(4);
-/// How long a page's request waits for a free slot before showing the placeholder.
-const SLOT_WAIT: StdDuration = StdDuration::from_secs(4);
 
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct SteamProfile {
@@ -103,21 +97,13 @@ fn read_field(path: &[String], text: String, profile: &mut SteamProfile) {
     }
 }
 
-/// Waits for Steam's pacing (`MIN_GAP`), then asks for the profile.
 pub async fn fetch(steam: &Steam, steamid64: SteamId64) -> Result<SteamProfile, FetchError> {
     steam.wait_for_turn(MIN_GAP).await;
-    request(steam.http.get(profile_url(steam, steamid64))).await
-}
-
-fn profile_url(steam: &Steam, steamid64: SteamId64) -> url::Url {
-    steam
+    let url = steam
         .community
         .join(&format!("profiles/{steamid64}/?xml=1"))
-        .expect("a valid path")
-}
-
-async fn request(request: reqwest::RequestBuilder) -> Result<SteamProfile, FetchError> {
-    let response = request.send().await.map_err(FetchError::Http)?;
+        .expect("a valid path");
+    let response = steam.http.get(url).send().await.map_err(FetchError::Http)?;
     if !response.status().is_success() {
         return Err(FetchError::Status(response.status().as_u16()));
     }
@@ -127,81 +113,7 @@ async fn request(request: reqwest::RequestBuilder) -> Result<SteamProfile, Fetch
 /// Fetches the profile and stores it. The Steam name is used only while no run has given the player a name:
 /// on SourceJump, the name players see is the one they play under.
 pub async fn refresh(db: &PgPool, steam: &Steam, steamid64: SteamId64) -> Result<(), sqlx::Error> {
-    store(db, steamid64, fetch(steam, steamid64).await).await
-}
-
-/// Fetches the profile now, for a page waiting on it (`players/avatar.rs`), and stores it as `refresh` does.
-/// False, without asking Steam, when no `INLINE_FETCHES` slot frees up within `SLOT_WAIT`, or the player's
-/// refresh is already queued or running.
-///
-/// Skips `MIN_GAP`: waiting behind up to `MAX_QUEUED` paced refreshes (100 s) would leave a list of 50
-/// never-seen players without pictures. With 4 at once and Steam answering in well under a second, those 50
-/// take a few seconds. Steam still sees little: a player is fetched inline only while we have no avatar for
-/// them and no fetch in the last day (an hour after a failed one), so each is asked about once, never more
-/// than `INLINE_FETCHES` at a time, as ok-website does against the same pages.
-pub async fn refresh_now(
-    db: &PgPool,
-    steam: &Steam,
-    steamid64: SteamId64,
-) -> Result<bool, sqlx::Error> {
-    let slot = steam.inline_fetches.clone().acquire_owned();
-    let Ok(Ok(slot)) = tokio::time::timeout(SLOT_WAIT, slot).await else {
-        return Ok(false);
-    };
-    // No cap here, unlike `queue`: the slots bound it. Holding the player's place keeps a background refresh,
-    // or the same picture requested twice at once, from asking Steam a second time.
-    if !lock_queue(steam).insert(steamid64) {
-        return Ok(false);
-    }
-    let (db, steam) = (db.clone(), steam.clone());
-    // Its own task, so a browser giving up on the picture can't cut this short and leave the player's place
-    // taken, or a failure unrecorded. The timeout is on the request, not around this, for the same reason.
-    tokio::spawn(async move {
-        let fetched = fetch_now_if_stale(&db, &steam, steamid64).await;
-        lock_queue(&steam).remove(&steamid64);
-        drop(slot);
-        fetched
-    })
-    .await
-    .expect("the fetch doesn't panic")
-}
-
-/// True once the stored profile is as fresh as it gets for now. A request that waited for its slot may find
-/// the profile fetched meanwhile, and asks Steam only if it's still stale.
-async fn fetch_now_if_stale(
-    db: &PgPool,
-    steam: &Steam,
-    steamid64: SteamId64,
-) -> Result<bool, sqlx::Error> {
-    let Some(fetched_at) = sqlx::query_scalar!(
-        "SELECT steam_profile_fetched_at FROM players WHERE steamid64 = $1",
-        steamid64.get()
-    )
-    .fetch_optional(db)
-    .await?
-    else {
-        return Ok(false);
-    };
-    if !is_fresh(fetched_at) {
-        let url = profile_url(steam, steamid64);
-        let fetched = request(steam.http.get(url).timeout(INLINE_TIMEOUT)).await;
-        store(db, steamid64, fetched).await?;
-    }
-    Ok(true)
-}
-
-/// Whether a profile fetched at `fetched_at` is recent enough to leave alone. A failed fetch counts as fresh
-/// for `RETRY_AFTER`.
-pub fn is_fresh(fetched_at: Option<chrono::DateTime<Utc>>) -> bool {
-    fetched_at.is_some_and(|fetched| Utc::now() - fetched < FRESH_FOR)
-}
-
-async fn store(
-    db: &PgPool,
-    steamid64: SteamId64,
-    fetched: Result<SteamProfile, FetchError>,
-) -> Result<(), sqlx::Error> {
-    let profile = match fetched {
+    let profile = match fetch(steam, steamid64).await {
         Ok(profile) => profile,
         Err(error) => {
             tracing::warn!(%steamid64, %error, "couldn't fetch a Steam profile");
@@ -220,8 +132,8 @@ async fn store(
         r#"
         UPDATE players SET
             avatar_url = $2,
-            -- Steam's country comes last: one a game server found or the player picked stays.
-            country_code = CASE WHEN country_chosen OR country_from_server THEN country_code ELSE $3 END,
+            -- A country the player picked on their profile stays.
+            country_code = CASE WHEN country_chosen THEN country_code ELSE $3 END,
             steam_profile_fetched_at = now(),
             name = CASE WHEN name_seen_at = '-infinity' AND $4::text IS NOT NULL THEN $4 ELSE name END
         WHERE steamid64 = $1
@@ -244,11 +156,35 @@ pub fn refresh_if_stale(
     steamid64: SteamId64,
     fetched_at: Option<chrono::DateTime<Utc>>,
 ) {
-    if is_fresh(fetched_at) {
+    if fetched_at.is_some_and(|fetched| Utc::now() - fetched < FRESH_FOR) {
         return;
     }
+    spawn_refresh(db, steam, steamid64);
+}
+
+/// Fetches the profile in the background if it has never been fetched, for a player who just sent a run.
+/// Without this, a player who only plays would have no avatar until someone opens their profile. Profiles
+/// fetched before (successfully or not) are left to views, so regulars cost Steam nothing. If the line is full
+/// or the API restarts first, the player is still unfetched and their next run asks again. True when queued.
+pub async fn refresh_if_never_fetched(
+    db: &PgPool,
+    steam: &Steam,
+    steamid64: SteamId64,
+) -> Result<bool, sqlx::Error> {
+    let never_fetched = sqlx::query_scalar!(
+        "SELECT steam_profile_fetched_at IS NULL AS \"never!\" FROM players WHERE steamid64 = $1",
+        steamid64.get()
+    )
+    .fetch_optional(db)
+    .await?
+    .unwrap_or(false);
+    Ok(never_fetched && spawn_refresh(db.clone(), steam.clone(), steamid64))
+}
+
+/// Queues the refresh and runs it once its turn comes. False when it couldn't be queued (see `queue`).
+fn spawn_refresh(db: PgPool, steam: Steam, steamid64: SteamId64) -> bool {
     if !queue(&steam, steamid64) {
-        return;
+        return false;
     }
     tokio::spawn(async move {
         if let Err(error) = refresh(&db, &steam, steamid64).await {
@@ -256,6 +192,7 @@ pub fn refresh_if_stale(
         }
         lock_queue(&steam).remove(&steamid64);
     });
+    true
 }
 
 /// Takes a place in line for the player's refresh. False when one is already queued for them, or the line is
@@ -271,7 +208,7 @@ fn lock_queue(steam: &Steam) -> std::sync::MutexGuard<'_, std::collections::Hash
 }
 
 #[cfg(test)]
-pub(crate) mod tests {
+mod tests {
     use super::*;
 
     // Shaped like Steam's response, with invented values.
@@ -308,65 +245,34 @@ pub(crate) mod tests {
         assert!(queue(&steam, first), "a finished refresh frees its place");
     }
 
-    /// A stand-in for Steam that answers every profile with `PUBLIC`.
-    async fn fake_steam() -> Steam {
-        stand_in_steam(axum::http::StatusCode::OK, PUBLIC).await.0
-    }
-
-    /// A stand-in for Steam that answers every profile with `status` and `body`, and counts the requests.
-    pub(crate) async fn stand_in_steam(
-        status: axum::http::StatusCode,
-        body: &'static str,
-    ) -> (Steam, std::sync::Arc<std::sync::atomic::AtomicUsize>) {
-        let requests = std::sync::Arc::<std::sync::atomic::AtomicUsize>::default();
-        let counted = requests.clone();
-        let app = axum::Router::new().route(
-            "/profiles/{id}/",
-            axum::routing::get(move || async move {
-                counted.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
-                (status, body)
-            }),
-        );
-        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-        let address = listener.local_addr().unwrap();
-        tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
-        let steam = Steam::with_base(&url::Url::parse(&format!("http://{address}/")).unwrap());
-        (steam, requests)
-    }
-
     #[sqlx::test]
-    async fn steams_country_comes_after_a_servers_and_the_players_own(db: PgPool) {
-        // Steam's own (none yet), a game server's, and the player's pick.
-        let players = [
-            ("[U:1:1]", None, false, false, Some("NO")),
-            ("[U:1:2]", Some("SE"), true, false, Some("SE")),
-            ("[U:1:3]", Some("FI"), false, true, Some("FI")),
-        ];
-        for (id, code, from_server, chosen, expected) in players {
-            let steamid64 = SteamId64::parse_any(id).unwrap();
-            sqlx::query(
-                "INSERT INTO players (steamid64, name, name_seen_at, country_code, country_from_server, country_chosen)
-                 VALUES ($1, 'nova', now(), $2, $3, $4)",
-            )
-            .bind(steamid64.get())
-            .bind(code)
-            .bind(from_server)
-            .bind(chosen)
-            .execute(&db)
-            .await
-            .unwrap();
-            // A Steam each, so no refresh waits its turn behind another.
-            refresh(&db, &fake_steam().await, steamid64).await.unwrap();
+    async fn a_run_fetches_only_profiles_never_fetched(db: PgPool) {
+        let steam = Steam::with_base(&url::Url::parse("http://127.0.0.1:9/").unwrap());
+        let (new, known, missing) = (
+            SteamId64::parse_any("[U:1:1]").unwrap(),
+            SteamId64::parse_any("[U:1:2]").unwrap(),
+            SteamId64::parse_any("[U:1:3]").unwrap(),
+        );
+        sqlx::query(
+            "INSERT INTO players (steamid64, name, name_seen_at, steam_profile_fetched_at)
+             VALUES ($1, 'new', '-infinity', NULL), ($2, 'known', '-infinity', '2020-01-01Z')",
+        )
+        .bind(new.get())
+        .bind(known.get())
+        .execute(&db)
+        .await
+        .unwrap();
 
-            let (country, avatar): (Option<String>, Option<String>) =
-                sqlx::query_as("SELECT country_code, avatar_url FROM players WHERE steamid64 = $1")
-                    .bind(steamid64.get())
-                    .fetch_one(&db)
-                    .await
-                    .unwrap();
-            assert!(avatar.is_some(), "{id}: the profile was stored");
-            assert_eq!(country.as_deref(), expected, "{id}");
-        }
+        assert!(refresh_if_never_fetched(&db, &steam, new).await.unwrap());
+        assert!(
+            !refresh_if_never_fetched(&db, &steam, known).await.unwrap(),
+            "fetched before, even long ago: left to profile views"
+        );
+        assert!(
+            !refresh_if_never_fetched(&db, &steam, missing)
+                .await
+                .unwrap()
+        );
     }
 
     #[sqlx::test]

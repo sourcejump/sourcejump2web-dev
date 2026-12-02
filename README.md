@@ -4,6 +4,8 @@ The global records database for the Counter-Strike: Source bunnyhop community: t
 
 A public beta runs at [beta.sourcejump.net](https://beta.sourcejump.net). Its data is wiped when 2.0 replaces the current site.
 
+To work on the website with live beta data, run `npm ci` and `npm run dev:beta` from `web/`, then open `/maps`. This preview reads the public beta API without forwarding cookies or enabling sign-in or writes. For staff tools and other changes that need a writable API, use `just dev` with a local database instead.
+
 ## Where to start
 
 - **Plugin and tool developers:** [`docs/api.md`](docs/api.md) describes everything a game server does: API keys, submitting runs, retries, heartbeats, replays and zones. The schema is [`api/openapi.json`](api/openapi.json), with example requests in [`api/contract/`](api/contract/).

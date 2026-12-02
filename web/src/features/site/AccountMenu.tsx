@@ -6,7 +6,6 @@ import { isStaff } from "@/features/staff/sections";
 import { Avatar } from "@/ui/Avatar";
 import { Menu, MenuItem, MenuLink, MenuSeparator } from "@/ui/Menu";
 import { useReturnTo } from "./useReturnTo";
-import { avatarSrc } from "@/features/players/avatarSrc";
 
 const SIGN_OUT_FORM = "sign-out";
 const SIGN_OUT_EVERYWHERE_FORM = "sign-out-everywhere";
@@ -32,7 +31,7 @@ export function AccountMenu({ me }: { me: Schemas["Me"] }) {
       <Menu
         label={`Account: ${me.name}`}
         align="end"
-        trigger={<Avatar name={me.name} src={avatarSrc(me)} />}
+        trigger={<Avatar name={me.name} src={me.avatar_url ?? undefined} />}
         triggerClassName="flex rounded-full"
       >
         <div className="text-text-muted px-3 py-2 text-xs">

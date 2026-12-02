@@ -5,10 +5,15 @@ import { classNames } from "./classNames";
 
 export function Input({
   icon: Icon,
-  className,
+  size = "md",
   type,
+  className,
   ...props
-}: { icon?: LucideIcon } & ComponentProps<"input">) {
+}: {
+  icon?: LucideIcon;
+  /** `sm` matches the height of a ChoiceMenu, for a field in a row of them. */
+  size?: "sm" | "md";
+} & Omit<ComponentProps<"input">, "size">) {
   const search = type === "search";
   return (
     <span
@@ -30,7 +35,8 @@ export function Input({
       <input
         type={type}
         className={classNames(
-          "border-border bg-bg text-text h-10 w-full rounded-md border px-3 text-sm",
+          "border-border bg-bg text-text w-full rounded-md border px-3 text-sm",
+          size === "sm" ? "h-9" : "h-10",
           "placeholder:text-text-subtle transition-colors duration-(--duration-fast)",
           "hover:border-border-strong focus:outline-hidden",
           search ? "focus:border-border-strong" : "focus:border-accent",

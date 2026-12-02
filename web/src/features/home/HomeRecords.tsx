@@ -1,8 +1,7 @@
 // The newest world records, one per map: the player, the map with its tier, then the time (which opens the
 // run's stats), how much it took off the previous record, and a button straight to the replay.
 import { Timer } from "lucide-react";
-import { avatarSrc } from "@/features/players/avatarSrc";
-import { ReplayLink } from "@/features/replays/ReplayLink";
+import { REPLAY_ANCHOR } from "@/features/replays/anchor";
 import { RunLink } from "@/features/runs/RunLink";
 import { formatSince, formatTime, trackName } from "@/features/runs/time";
 import { Avatar } from "@/ui/Avatar";
@@ -95,7 +94,7 @@ function RecordRow({
         <Link href={player} tabIndex={-1} aria-hidden className="shrink-0">
           <Avatar
             name={run.player.name}
-            src={avatarSrc(run.player)}
+            src={run.player.avatar_url ?? undefined}
             size="md"
           />
         </Link>
@@ -142,12 +141,33 @@ function RecordRow({
             {formatSince(run.finished_at)}
           </time>
         </div>
-        <ReplayLink
-          runId={run.run_id}
-          label={`Watch ${run.player.name}'s replay on ${run.map}`}
-          className="border-border bg-surface-raised text-text-muted hover:border-accent/40 hover:bg-accent-soft hover:text-accent grid size-8 shrink-0 place-items-center rounded-lg border transition-colors duration-(--duration-fast)"
-        />
+        {run.has_replay ? (
+          <Link
+            href={`/runs/${run.run_id}#${REPLAY_ANCHOR}`}
+            aria-label={`Watch ${run.player.name}'s replay on ${run.map}`}
+            title="Watch replay"
+            className="border-border bg-surface-raised text-text-muted hover:border-accent/40 hover:bg-accent-soft hover:text-accent grid size-8 shrink-0 place-items-center rounded-lg border transition-colors duration-(--duration-fast)"
+          >
+            <PlayGlyph />
+          </Link>
+        ) : (
+          <span className="size-8 shrink-0" aria-hidden />
+        )}
       </div>
     </li>
+  );
+}
+
+/** A play triangle drawn to sit in the middle of its box: lucide's leans right of centre at this size. */
+function PlayGlyph() {
+  return (
+    <svg
+      aria-hidden
+      viewBox="0 0 24 24"
+      className="size-3.5"
+      fill="currentColor"
+    >
+      <path d="M6.5 5.6v12.8a1 1 0 0 0 1.52.85l10.2-6.4a1 1 0 0 0 0-1.7L8.02 4.75A1 1 0 0 0 6.5 5.6Z" />
+    </svg>
   );
 }

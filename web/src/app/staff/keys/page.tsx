@@ -10,7 +10,7 @@ export default function StaffKeysPage() {
   return (
     <Page width="fill" className="gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-3xl font-bold">API keys</h1>
+        <h1 className="sr-only">API keys</h1>
         <IssueKey />
       </div>
       <KeyList />
