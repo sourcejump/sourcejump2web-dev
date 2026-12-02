@@ -1,185 +1,120 @@
-// One map in the Maps page's grid: its picture with the tier and name laid over it, the player and bonus counts in the
-// corner, then the main track's top three times and the signed-in player's own, each linking to its run. The picture
-// opens the map in the style those times are in.
-import { Flag as FlagIcon, Users } from "lucide-react";
+// Map photography, identity and run results are separate regions with independent link targets.
+import { ArrowUpRight, Flag, Trophy, Users } from "lucide-react";
 import type { Schemas } from "@/api/client";
 import { formatTime } from "@/features/runs/time";
-import { classNames } from "@/ui/classNames";
 import { Link } from "@/ui/Link";
-import { Medal } from "@/ui/Medal";
 import { TierBadge } from "@/ui/TierBadge";
 import { MapImage } from "./MapImage";
-
-/** Every row is the same height, so tiles line up whether a map has one time or three. */
-const ROW = "flex h-8 items-center gap-2.5 rounded-md px-2";
-const TOP = 3;
 
 export function MapTile({
   map,
   href,
   tierCount,
-  signInHref,
+  signedIn,
 }: {
   map: Schemas["MapSummary"];
-  /** The map's page, on the style the tile's times are in. */
   href: string;
   tierCount: number | null | undefined;
-  /** Set when nobody is signed in: the "Your time" row offers sign-in instead. */
-  signInHref?: string;
+  signedIn: boolean;
 }) {
-  const top = (map.top ?? []).slice(0, TOP);
+  const top = (map.top ?? []).slice(0, 3);
   const mine = map.viewer_time;
-  // The tile isn't one link: its time rows link to runs, and a link can't hold other links.
   return (
-    <article className="group border-border bg-surface hover:border-border-strong flex h-full flex-col overflow-hidden rounded-xl border transition-colors duration-(--duration-base)">
-      <Link
-        href={href}
-        className="relative block overflow-hidden"
-        aria-label={
-          map.tier != null ? `${map.name}, tier ${map.tier}` : map.name
-        }
-      >
+    <article className="border-border bg-surface hover:border-border-strong flex h-full min-w-0 flex-col overflow-hidden rounded-xl border transition-colors">
+      <Link href={href} className="group block" aria-label={`Open ${map.name}`}>
         <MapImage
           image={map.image}
           size="card"
-          className="rounded-none border-0 transition-transform duration-(--duration-slow) ease-out motion-safe:group-hover:scale-105"
+          className="block rounded-none border-0"
         />
-        {/* Fades the picture into the tile, so the name reads on any picture. */}
-        <span
-          aria-hidden
-          className="from-surface via-surface/40 absolute inset-0 bg-linear-to-t to-transparent"
-        />
-        <span className="absolute top-2 right-2 flex gap-1">
-          {map.bonuses > 0 && (
-            <span className="bg-bg/75 text-text-muted flex h-5 items-center gap-1 rounded-md px-1.5 text-xs font-semibold backdrop-blur-sm">
-              <FlagIcon aria-hidden className="size-3" />
-              <span className="tabular-nums">{map.bonuses}</span>
-              <span className="sr-only">
-                {map.bonuses === 1 ? "bonus" : "bonuses"}
-              </span>
-            </span>
-          )}
-          <span className="bg-bg/75 text-text-muted flex h-5 items-center gap-1 rounded-md px-1.5 text-xs font-semibold backdrop-blur-sm">
-            <Users aria-hidden className="size-3" />
-            <span className="tabular-nums">{map.players}</span>
-            <span className="sr-only">
-              {map.players === 1 ? "player" : "players"}
-            </span>
-          </span>
-        </span>
-        <span className="absolute inset-x-0 bottom-0 flex items-center gap-2 px-3 pb-2">
-          {map.tier != null && tierCount != null && (
-            <span className="bg-surface flex rounded-md">
-              <TierBadge tier={map.tier} tierCount={tierCount} />
-            </span>
-          )}
-          <span className="font-display group-hover:text-accent min-w-0 truncate text-base font-bold transition-colors duration-(--duration-fast)">
-            {map.name}
-          </span>
-        </span>
-      </Link>
-
-      <div className="flex flex-1 flex-col gap-1 px-1.5 pt-1 pb-1.5">
-        <ol className="flex flex-col text-sm" aria-label="Fastest times">
-          {top.map((entry, index) => {
-            const isMe = entry.player.steamid64 === mine?.player.steamid64;
-            return (
-              <li key={entry.run_id}>
-                <Link
-                  href={`/runs/${entry.run_id}`}
-                  className={classNames(
-                    ROW,
-                    "hover:bg-surface-raised transition-colors duration-(--duration-fast)",
-                  )}
-                >
-                  <Medal placement={entry.place} />
-                  <span
-                    className={classNames(
-                      "min-w-0 flex-1 truncate",
-                      isMe ? "text-accent font-semibold" : "text-text-muted",
-                    )}
-                  >
-                    {isMe ? "You" : entry.player.name}
-                  </span>
-                  <span
-                    className={classNames(
-                      "font-bold tabular-nums",
-                      index === 0 ? "text-gold" : "text-text",
-                    )}
-                  >
-                    {formatTime(entry.time)}
-                  </span>
-                </Link>
-              </li>
-            );
-          })}
-          {/* Empty places keep every tile the same height. */}
-          {Array.from({ length: TOP - top.length }, (_, index) => (
-            <li
-              key={`empty-${index}`}
-              aria-hidden={top.length > 0 || index > 0}
-              className={classNames(ROW, "text-text-subtle")}
+        <div className="px-4 pt-3.5 pb-3">
+          <div className="flex items-center gap-2">
+            <h2
+              className="font-display group-hover:text-accent min-w-0 flex-1 truncate text-lg font-bold tracking-tight"
+              title={map.name}
             >
-              <span className="border-border inline-flex size-6 shrink-0 items-center justify-center rounded-full border border-dashed text-xs">
-                {top.length + index + 1}
+              {map.name}
+            </h2>
+            <ArrowUpRight
+              aria-hidden
+              className="text-text-subtle group-hover:text-accent size-4 shrink-0"
+            />
+          </div>
+          <div className="text-text-muted mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+            {map.tier != null && tierCount != null && (
+              <TierBadge tier={map.tier} tierCount={tierCount} />
+            )}
+            <span className="inline-flex items-center gap-1">
+              <Users aria-hidden className="size-3" />
+              {map.players} {map.players === 1 ? "player" : "players"}
+            </span>
+            {map.bonuses > 0 && (
+              <span className="inline-flex items-center gap-1">
+                <Flag aria-hidden className="size-3" />
+                {map.bonuses} {map.bonuses === 1 ? "bonus" : "bonuses"}
               </span>
-              <span className="flex-1">
-                {top.length === 0 && index === 0
-                  ? "No times in this style yet"
-                  : "Open"}
-              </span>
+            )}
+          </div>
+        </div>
+      </Link>
+      <div className="border-border mx-4 flex-1 border-t py-2">
+        <div className="text-text-subtle mb-1 flex items-center justify-between text-xs font-medium">
+          <span>Fastest runs</span>
+          <span>Time</span>
+        </div>
+        <ol aria-label="Fastest runs">
+          {top.map((entry) => (
+            <li key={entry.run_id}>
+              <Link
+                href={`/runs/${entry.run_id}`}
+                className="hover:bg-surface-raised -mx-1.5 flex min-h-7 items-center gap-2 rounded px-1.5 text-sm"
+              >
+                <span
+                  className="text-text-muted w-4 shrink-0 text-center text-xs tabular-nums"
+                  aria-label={`Rank ${entry.place}`}
+                >
+                  {entry.place === 1 ? (
+                    <Trophy
+                      aria-hidden
+                      className="text-gold mx-auto size-3.5"
+                    />
+                  ) : (
+                    entry.place
+                  )}
+                </span>
+                <span className="min-w-0 flex-1 truncate">
+                  {entry.player.steamid64 === mine?.player.steamid64
+                    ? "You"
+                    : entry.player.name}
+                </span>
+                <span className="font-mono font-medium tabular-nums">
+                  {formatTime(entry.time)}
+                </span>
+              </Link>
             </li>
           ))}
         </ol>
-        <div className="border-border mx-2 mt-auto border-t" />
-        <YourTime mine={mine} signInHref={signInHref} />
-      </div>
-    </article>
-  );
-}
-
-/** The signed-in player's own best and place, or why there isn't one. */
-function YourTime({
-  mine,
-  signInHref,
-}: {
-  mine: Schemas["PlacedTime"] | null | undefined;
-  signInHref?: string;
-}) {
-  if (mine) {
-    return (
-      <Link
-        href={`/runs/${mine.run_id}`}
-        className={classNames(
-          ROW,
-          "bg-accent-soft hover:bg-accent-soft/80 text-sm transition-colors duration-(--duration-fast)",
+        {top.length === 0 && (
+          <p className="text-text-muted py-2 text-sm">
+            No times in this style yet.
+          </p>
         )}
-      >
-        <span className="text-accent w-6 shrink-0 text-center text-xs font-bold tabular-nums">
-          #{mine.place}
-        </span>
-        <span className="text-text flex-1 font-semibold">Your time</span>
-        <span className="text-accent font-bold tabular-nums">
-          {formatTime(mine.time)}
-        </span>
-      </Link>
-    );
-  }
-  return (
-    <div className={classNames(ROW, "text-text-subtle text-sm")}>
-      <span className="w-6 shrink-0 text-center">–</span>
-      <span className="flex-1">Your time</span>
-      {signInHref ? (
-        // A full page load: the API sends the player on to Steam.
-        <a
-          href={signInHref}
-          className="text-text-muted hover:text-accent font-semibold"
-        >
-          Sign in
-        </a>
-      ) : (
-        <span>Not finished</span>
+      </div>
+      {signedIn && (
+        <div className="border-border text-text-muted flex items-center justify-between gap-2 border-t px-4 py-2 text-xs">
+          <span>Your best</span>
+          {mine ? (
+            <Link
+              className="text-accent font-mono"
+              href={`/runs/${mine.run_id}`}
+            >
+              #{mine.place} · {formatTime(mine.time)}
+            </Link>
+          ) : (
+            <span>Not finished</span>
+          )}
+        </div>
       )}
-    </div>
+    </article>
   );
 }

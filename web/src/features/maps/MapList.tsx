@@ -210,15 +210,13 @@ export async function MapList({ params }: { params: MapListParams }) {
           yes: number.format(list.completed),
           no: number.format(list.stats.maps - list.completed),
         };
-  const tiered =
-    list?.stats.by_tier.reduce((sum, count) => sum + count, 0) ?? 0;
   // The overview is for browsing: a search, a later page or a completion filter is already after something.
   const showHighlights =
     list && !unplayed && page === 1 && !q && completion === "all";
   const pageCount = list ? Math.ceil(list.total / PAGE_SIZE) : 0;
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4">
       {/* Staff only, out of the way of the menus everyone uses. */}
       {staff && <div className="flex justify-end">{staffTabs}</div>}
 
@@ -243,17 +241,22 @@ export async function MapList({ params }: { params: MapListParams }) {
 
       <section
         aria-label="Filters"
-        className="border-border bg-surface flex flex-col gap-4 rounded-xl border p-3 sm:p-4"
+        className="flex flex-wrap items-center gap-2"
       >
+        <MapSearch
+          q={typed}
+          keep={searchKeeps}
+          className="w-full sm:min-w-48 sm:flex-1"
+        />
         {list && (
           <TierFilter
             byTier={list.stats.by_tier}
-            untiered={list.stats.maps - tiered}
+            total={list.stats.maps}
             selected={tier}
             tierHref={(choice) => href({ tier: choice, page: 1 })}
           />
         )}
-        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+        <div className="contents">
           {!unplayed && (
             <>
               <ChoiceMenu
@@ -277,20 +280,22 @@ export async function MapList({ params }: { params: MapListParams }) {
                   value={style ?? styles.keys[0] ?? ""}
                 />
               )}
-              <Segment
-                label="Completion"
-                options={completions.map((c) => ({
-                  label: c.label,
-                  detail: completionDetail[c.key],
-                  href: href({ completion: c.key }),
-                  current: completion === c.key,
-                  disabled: c.key !== "all" && !filterPlayer,
-                  title:
-                    c.key !== "all" && !filterPlayer
-                      ? "Sign in to filter by the maps you've completed"
-                      : undefined,
-                }))}
-              />
+              {filterPlayer && (
+                <Segment
+                  label="Completion"
+                  options={completions.map((c) => ({
+                    label: c.label,
+                    detail: completionDetail[c.key],
+                    href: href({ completion: c.key }),
+                    current: completion === c.key,
+                    disabled: c.key !== "all" && !filterPlayer,
+                    title:
+                      c.key !== "all" && !filterPlayer
+                        ? "Sign in to filter by the maps you've completed"
+                        : undefined,
+                  }))}
+                />
+              )}
               {completion !== "all" && player && (
                 <FilterPlayer
                   player={list?.player}
@@ -300,12 +305,6 @@ export async function MapList({ params }: { params: MapListParams }) {
               )}
             </>
           )}
-          {/* Searching keeps the chosen tab, sort, style, tier and completion filter. */}
-          <MapSearch
-            q={typed}
-            keep={searchKeeps}
-            className="min-w-56 flex-1 sm:ml-auto sm:max-w-sm"
-          />
         </div>
       </section>
 
@@ -397,11 +396,7 @@ export async function MapList({ params }: { params: MapListParams }) {
                       : `/maps/${map.name}`
                   }
                   tierCount={list.tier_count}
-                  signInHref={
-                    me
-                      ? undefined
-                      : `/v1/auth/steam?return_to=${encodeURIComponent(href({ page }))}`
-                  }
+                  signedIn={Boolean(me)}
                 />
               </li>
             ))}
