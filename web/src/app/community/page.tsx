@@ -13,7 +13,7 @@ export default function CommunityPage({
 }: PageProps<"/community">) {
   return (
     <Page className="gap-6" width="narrow">
-      <h1 className="text-3xl font-bold">Community</h1>
+      <h1 className="sr-only">Community</h1>
       {searchParams.then((params) => (
         <PostList
           params={{

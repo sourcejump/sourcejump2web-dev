@@ -22,7 +22,6 @@ import {
   findComparison,
 } from "./comparison";
 import { REPLAY_ANCHOR } from "./anchor";
-import { replayAssetUrl } from "./assetUrl";
 import { ComparisonLegend } from "./ComparisonLegend";
 import { storedOverlays, storeOverlays } from "./overlays";
 import { type ControlsHandle, ReplayControls } from "./ReplayControls";
@@ -71,21 +70,17 @@ type Prepared = { map: string; loading: ReturnType<typeof prepareViewer> };
 export function ReplayPlayer({
   run,
   styleNames,
-  startNow = false,
 }: {
   run: Schemas["RunDetail"];
   /** Ranked styles' names by key, for a compared run of another style. */
   styleNames: Record<string, string>;
-  /** Start without waiting for a press, as in the replay dialog. */
-  startNow?: boolean;
 }) {
   const [pressedPhase, setPhase] = useState<Phase>({ kind: "poster" });
-  const openedAtAnchor = useSyncExternalStore(
+  const autoStart = useSyncExternalStore(
     subscribeToHash,
     openedAtReplay,
     () => false,
   );
-  const autoStart = startNow || openedAtAnchor;
   const phase: Phase =
     pressedPhase.kind === "poster" && autoStart
       ? { kind: "loading" }
@@ -162,9 +157,9 @@ export function ReplayPlayer({
         canvas,
         {
           mapName: run.map,
-          mapUrl: replayAssetUrl(map.viewer_file.url),
-          stockContentUrl: replayAssetUrl(map.viewer_file.stock_content_url),
-          replayUrl: replayAssetUrl(replayUrl),
+          mapUrl: map.viewer_file.url,
+          stockContentUrl: map.viewer_file.stock_content_url,
+          replayUrl,
         },
         {
           onFrame: (state, timer, compared, viewed) => {
@@ -391,7 +386,7 @@ export function ReplayPlayer({
       onKeyDown={onKeyDown}
       className={classNames(
         "bg-bg @container relative w-full scroll-mt-24 overflow-hidden outline-none",
-        fullscreen ? "h-full" : "border-border aspect-video rounded-md border",
+        fullscreen ? "h-full" : "border-border aspect-video rounded-lg border",
         idle && "cursor-none",
       )}
     >
@@ -485,6 +480,6 @@ async function loadComparison(
 ): Promise<ComparisonRun | string> {
   const found = await findComparison(run, runId, signal);
   if (typeof found === "string") return found;
-  await session.compareWith(replayAssetUrl(found.replayUrl), signal);
+  await session.compareWith(found.replayUrl, signal);
   return found.comparison;
 }

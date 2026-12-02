@@ -7,7 +7,7 @@ export default function MapLayout({
   children,
 }: LayoutProps<"/maps/[map]">) {
   return (
-    <Page className="gap-4">
+    <Page className="gap-6">
       {params.then(({ map }) => (
         <MapHeader name={decodeURIComponent(map)} />
       ))}

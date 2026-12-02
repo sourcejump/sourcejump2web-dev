@@ -66,6 +66,15 @@ const colors = [
   ["tier-2", "bg-tier-2"],
   ["tier-3", "bg-tier-3"],
   ["tier-4", "bg-tier-4"],
+  ["series-1", "bg-series-1"],
+  ["series-2", "bg-series-2"],
+  ["series-3", "bg-series-3"],
+  ["series-4", "bg-series-4"],
+  ["series-5", "bg-series-5"],
+  ["series-6", "bg-series-6"],
+  ["series-7", "bg-series-7"],
+  ["series-8", "bg-series-8"],
+  ["series-other", "bg-series-other"],
 ] as const;
 
 const typeScale = [
@@ -124,7 +133,7 @@ export default function StyleGuidePage() {
   return (
     <Page className="gap-14">
       <header className="flex flex-col gap-2">
-        <h1 className="text-3xl font-bold">Style guide</h1>
+        <h1 className="sr-only">Style guide</h1>
         <p className="text-text-muted">
           Every design token and primitive in <code>src/ui/</code>. Pages are
           built only from these. Development builds only.
@@ -146,8 +155,7 @@ export default function StyleGuidePage() {
 
       <Section title="Type">
         <p className="text-text-muted text-sm">
-          Geist for everything; times and tables use its equal-width digits, so
-          they line up:
+          Play for everything. Its digits share one width, so times line up:
         </p>
         <div className="flex flex-col gap-2">
           {typeScale.map(([name, className]) => (
@@ -163,19 +171,14 @@ export default function StyleGuidePage() {
 
       <Section title="Radius and elevation">
         <div className="flex flex-wrap gap-4">
-          <Swatch
-            label="radius-sm · badges, rows inside a frame"
-            className="rounded-sm"
-          />
-          <Swatch
-            label="radius-md · every frame: panels, fields, buttons, menus"
-            className="rounded-md"
-          />
+          <Swatch label="radius-sm · badges" className="rounded-sm" />
+          <Swatch label="radius-md · controls, rows" className="rounded-md" />
+          <Swatch label="radius-lg · cards, dialogs" className="rounded-lg" />
           <Swatch
             label="shadow-popover"
             className="shadow-popover rounded-md"
           />
-          <Swatch label="shadow-dialog" className="shadow-dialog rounded-md" />
+          <Swatch label="shadow-dialog" className="shadow-dialog rounded-lg" />
           <Swatch label="shadow-glow" className="shadow-glow rounded-md" />
         </div>
       </Section>

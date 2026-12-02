@@ -1,19 +1,20 @@
-// Style, track and era filters for the standings table.
+// The Style, Track and 2.0 / Pre-2.0 choices of the leaderboards, read from and written to the address. The
+// overview and each full list share them, so switching between those pages keeps the choice.
 import type { Schemas } from "@/api/client";
 import type { currentStyles } from "@/features/ruleset/styles";
 import { ChoiceMenu } from "@/ui/ChoiceMenu";
-import { classNames } from "@/ui/classNames";
-import { Link } from "@/ui/Link";
-import {
-  leaderboardHref,
-  DEFAULT_SORT,
-  type BoardParams,
-  type BoardSort,
-} from "./boardRoute";
-import type { StandingsQuery } from "./standingsData";
+import { Segment } from "@/ui/Segment";
 
 export type Track = Schemas["LeaderboardTrack"];
+/** Players per page of a full list. */
+export const LIST_PAGE_SIZE = 50;
 type Styles = Awaited<ReturnType<typeof currentStyles>>;
+
+export interface BoardParams {
+  style?: string;
+  track?: string;
+  view?: string;
+}
 
 export interface Board {
   /** Undefined only when no ruleset is published. */
@@ -35,28 +36,22 @@ export function boardFrom(params: BoardParams, styles: Styles): Board {
   };
 }
 
-export function sortForBoard(board: Board, sort: BoardSort): BoardSort {
-  if (sort.column === "records" && (board.legacy || board.track === "bonuses"))
-    return DEFAULT_SORT;
-  if (
-    sort.column === "bonus-records" &&
-    (board.legacy || board.track === "main")
-  )
-    return DEFAULT_SORT;
-  return sort;
-}
-
-export function boardParams(board: Board, styles: Styles): BoardParams {
-  return board.legacy
-    ? { view: "legacy" }
-    : {
-        style: board.style === styles.keys[0] ? undefined : board.style,
-        track: board.track === "bonuses" ? board.track : undefined,
-      };
+/** The query string for a board, with defaults left out: "" for the default board. */
+export function boardQuery(board: Board, styles: Styles): string {
+  const query = new URLSearchParams();
+  if (board.legacy) query.set("view", "legacy");
+  else {
+    if (board.style && board.style !== styles.keys[0]) {
+      query.set("style", board.style);
+    }
+    if (board.track === "bonuses") query.set("track", "bonuses");
+  }
+  const text = query.toString();
+  return text ? `?${text}` : "";
 }
 
 /** What the API takes for a board. */
-export function boardApiQuery(board: Board): StandingsQuery {
+export function boardApiQuery(board: Board) {
   return board.legacy
     ? { view: "legacy" as const }
     : { style: board.style, track: board.track, view: "current" as const };
@@ -65,18 +60,17 @@ export function boardApiQuery(board: Board): StandingsQuery {
 export function BoardChoices({
   board,
   styles,
-  sort,
+  path,
 }: {
   board: Board;
   styles: Styles;
-  sort: BoardSort;
+  /** The page the choices link to: the overview or one full list. */
+  path: string;
 }) {
-  const href = (change: Partial<Board>) => {
-    const next = { ...board, ...change };
-    return leaderboardHref(boardParams(next, styles), sortForBoard(next, sort));
-  };
+  const href = (change: Partial<Board>) =>
+    path + boardQuery({ ...board, ...change }, styles);
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
       {/* Pre-2.0 records are one style's main tracks, so the style menu keeps the others in place but off. */}
       <ChoiceMenu
         label="Style"
@@ -92,7 +86,7 @@ export function BoardChoices({
         label="Track"
         options={[
           {
-            href: href({ track: "main", legacy: false }),
+            href: href({ track: "main" }),
             label: "Main",
             current: board.track === "main" && !board.legacy,
           },
@@ -123,38 +117,7 @@ export function BoardChoices({
   );
 }
 
-/** A pair of linked options in one pill, the chosen one raised with an accent dot. Sized to match ChoiceMenu. */
-function Segment({
-  label,
-  options,
-}: {
-  label: string;
-  options: { href: string; label: string; current: boolean }[];
-}) {
-  return (
-    <nav
-      aria-label={label}
-      className="border-border bg-bg flex h-8 items-stretch gap-0.5 rounded-md border p-0.5 sm:h-9"
-    >
-      {options.map((option) => (
-        <Link
-          key={option.label}
-          href={option.href}
-          scroll={false}
-          aria-current={option.current ? "page" : undefined}
-          className={classNames(
-            "flex flex-1 items-center justify-center gap-1.5 rounded-sm px-3 text-sm whitespace-nowrap transition-colors duration-(--duration-fast)",
-            option.current
-              ? "bg-surface-raised text-text ring-border-strong font-semibold ring-1 ring-inset"
-              : "text-text-muted hover:bg-surface-raised hover:text-text",
-          )}
-        >
-          {option.current && (
-            <span aria-hidden className="bg-accent size-1.5 rounded-full" />
-          )}
-          {option.label}
-        </Link>
-      ))}
-    </nav>
-  );
+/** The heading of the completions list, which counts maps or bonuses. */
+export function completedLabel(track: Track): string {
+  return track === "bonuses" ? "Completed bonuses" : "Completed maps";
 }

@@ -1,20 +1,16 @@
 // Root layout: fonts, global styles, the side panel and status bar, the run dialog, and site-wide metadata.
 import type { Metadata } from "next";
-import { Exo_2, Geist_Mono, Manrope, Play } from "next/font/google";
+import { Geist_Mono, Manrope, Play } from "next/font/google";
 import { Suspense } from "react";
 import { RunDialogHost } from "@/features/runs/RunDialogHost";
 import { RAIL_SCRIPT } from "@/features/site/railState";
 import { SideRail } from "@/features/site/SideRail";
+import { SITE_CARD } from "@/features/site/linkPreview";
 import { SiteHeader } from "@/features/site/SiteHeader";
 import { StatusBar } from "@/features/site/StatusBar";
 import { NavigationProgress } from "@/ui/NavigationProgress";
 import "./globals.css";
 
-const exo = Exo_2({
-  variable: "--font-exo",
-  weight: "700",
-  subsets: ["latin", "latin-ext", "cyrillic"],
-});
 const manrope = Manrope({
   variable: "--font-manrope",
   subsets: ["latin", "latin-ext"],
@@ -31,9 +27,14 @@ const play = Play({
 });
 
 export const metadata: Metadata = {
+  // Link previews need whole addresses, such as the site card's; `SJ_SITE_URL` is set when building (next.config).
+  metadataBase: new URL(process.env.SJ_SITE_URL ?? "http://localhost:3000"),
   title: { default: "SourceJump", template: "%s · SourceJump" },
   description:
     "Global records for the Counter-Strike: Source bunnyhop community.",
+  // Pages without a link preview of their own show the site's card, under their own title.
+  openGraph: { siteName: "SourceJump", type: "website", images: [SITE_CARD] },
+  twitter: { card: "summary_large_image", images: [SITE_CARD] },
 };
 
 // Pages wait for their data and arrive whole; the progress bar covers the wait.
@@ -43,7 +44,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${manrope.variable} ${geistMono.variable} ${play.variable} ${exo.variable} h-full antialiased`}
+      className={`${manrope.variable} ${geistMono.variable} ${play.variable} h-full antialiased`}
       // RAIL_SCRIPT may mark the side panel collapsed before React loads.
       suppressHydrationWarning
     >

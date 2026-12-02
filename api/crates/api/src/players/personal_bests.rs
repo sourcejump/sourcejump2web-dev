@@ -16,7 +16,8 @@ use crate::{
     app::AppState,
     error::{ApiError, ErrorBody},
     legacy::{self, View},
-    maps::tiers,
+    name_search,
+    replays::current_policy,
 };
 
 pub const DEFAULT_LIMIT: i64 = 50;
@@ -39,6 +40,8 @@ pub struct PersonalBestsQuery {
     view: Option<View>,
     /// True for only the personal bests that rank first: their world records, ties included. 2.0 runs only.
     records: Option<bool>,
+    /// Only maps whose name contains this, as the map list searches (spaces match underscores). No near misses.
+    q: Option<String>,
 }
 
 /// Which of a map's tracks a list of personal bests covers.
@@ -67,14 +70,8 @@ pub struct PersonalBest {
     pub map: String,
     /// 0 is the main track, 1 and up are bonuses.
     pub track: i16,
-    /// The board's tier. None while tiers aren't in force or staff haven't set this board's, and for a legacy
-    /// run.
-    pub tier: Option<i16>,
     /// Seconds.
     pub time: f64,
-    /// The board's 2.0 record time, as on its map leaderboard, so a client can show the gap to it. None for a
-    /// legacy run.
-    pub world_record_time: Option<f64>,
     /// Placement on the map's 2.0 leaderboard for this style and track. Equal times share a placement. None
     /// for a legacy run, which has no 2.0 placement.
     pub rank: Option<i64>,
@@ -84,6 +81,15 @@ pub struct PersonalBest {
     pub run_id: i64,
     /// None only for a few legacy runs whose date the old site stored unreadably.
     pub finished_at: Option<DateTime<Utc>>,
+    /// Their valid 2.0 runs on this map, style and track, this one included (`GET /v1/players/{player}/runs`
+    /// lists them); 1 for a legacy run.
+    pub runs: i64,
+    /// Seconds: the board's 2.0 world record now, for how far behind it this time is. None for a legacy run,
+    /// whose map may not be on 2.0's list.
+    pub world_record_time: Option<f64>,
+    /// Whether `GET /v1/replays/{run_id}` serves this run's replay: it's stored and its style's replays are
+    /// public. Always false for legacy runs.
+    pub has_replay: bool,
 }
 
 /// Where a page starts: after this map and track, or, most recent first, after this finish time and run.
@@ -103,17 +109,18 @@ pub(super) struct Selection<'a> {
     pub records_only: bool,
     /// Most recently finished first, rather than by style, map and track.
     pub recent_first: bool,
+    /// Only maps whose name matches this `ILIKE` pattern (`name_search::contains_pattern`).
+    pub map_pattern: Option<&'a str>,
 }
 
 /// The player's personal bests with placements, as `selection` asks; `after` continues after a position, and
-/// `limit` caps the count (None for all of them). `tiers_in_force` is whether a tier count is published.
+/// `limit` caps the count (None for all of them).
 pub(super) async fn personal_bests(
     db: &PgPool,
     steamid64: SteamId64,
     selection: Selection<'_>,
     after: Option<&Position>,
     limit: Option<i64>,
-    tiers_in_force: bool,
 ) -> Result<Vec<PersonalBest>, sqlx::Error> {
     let (after_map, after_time) = match after {
         Some(Position::ByMap(map, track)) => (Some((map.as_str(), *track)), None),
@@ -122,18 +129,22 @@ pub(super) async fn personal_bests(
     };
     // The player's own rows are picked and paged first; each one's placement is then one more than the
     // personal bests faster than it on its board, an index range on `personal_bests_board`. Ranking whole
-    // boards and keeping the player's rows read every board they're on. Record times and tiers too are
-    // looked up for the page's rows alone.
+    // boards and keeping the player's rows read every board they're on.
     let rows = sqlx::query!(
         r#"
         SELECT own.style AS "style!", own.map AS "map!", own.track AS "track!", own.time AS "time!",
                1 + (SELECT count(*) FROM personal_bests faster
                     WHERE faster.map_id = own.map_id AND faster.style = own.style
                       AND faster.track = own.track AND faster.time < own.time) AS "rank!",
-               (SELECT min(best.time) FROM personal_bests best
-                WHERE best.map_id = own.map_id AND best.style = own.style
-                  AND best.track = own.track) AS "world_record_time!",
-               own.run_id AS "run_id!", own.finished_at AS "finished_at!", tier.tier AS "tier?"
+               own.run_id AS "run_id!", own.finished_at AS "finished_at!",
+               (SELECT count(*) FROM runs r
+                WHERE r.player_steamid64 = $1 AND r.map_id = own.map_id AND r.style = own.style
+                  AND r.track = own.track AND r.invalidated_at IS NULL) AS "runs!",
+               (SELECT min(w.time) FROM personal_bests w
+                WHERE w.map_id = own.map_id AND w.style = own.style AND w.track = own.track)
+                   AS "world_record_time!",
+               EXISTS (SELECT 1 FROM replays rp WHERE rp.run_id = own.run_id AND rp.stored_key IS NOT NULL)
+                   AS "stored!"
         FROM (
             SELECT pb.style, pb.map_id, m.name AS map, pb.track, pb.time, pb.run_id, pb.finished_at
             FROM personal_bests pb
@@ -147,11 +158,11 @@ pub(super) async fn personal_bests(
                   WHERE h.player_steamid64 = $1 AND h.map_id = pb.map_id AND h.style = pb.style
                     AND h.track = pb.track))
               AND ($9::timestamptz IS NULL OR (pb.finished_at, pb.run_id) < ($9, $10::int8))
+              AND ($11::text IS NULL OR m.name ILIKE $11)
             ORDER BY CASE WHEN $8 THEN pb.finished_at END DESC, CASE WHEN $8 THEN pb.run_id END DESC,
                      pb.style, m.name, pb.track
             LIMIT $5
         ) own
-        LEFT JOIN current_map_tiers tier ON $11 AND tier.map_id = own.map_id AND tier.track = own.track
         ORDER BY CASE WHEN $8 THEN own.finished_at END DESC, CASE WHEN $8 THEN own.run_id END DESC,
                  own.style, own.map, own.track
         "#,
@@ -165,24 +176,26 @@ pub(super) async fn personal_bests(
         selection.recent_first,
         after_time.map(|(finished_at, _)| finished_at),
         after_time.map(|(_, run_id)| run_id),
-        tiers_in_force
+        selection.map_pattern
     )
     .fetch_all(db)
     .await?;
+    let policy = current_policy(&mut *db.acquire().await?).await?;
 
     Ok(rows
         .into_iter()
         .map(|row| PersonalBest {
+            has_replay: row.stored && policy.is_public(&row.style),
+            world_record_time: Some(row.world_record_time),
             style: row.style,
             map: row.map,
             track: row.track,
-            tier: row.tier,
             time: row.time,
-            world_record_time: Some(row.world_record_time),
             rank: Some(row.rank),
             legacy: false,
             run_id: row.run_id,
             finished_at: Some(row.finished_at),
+            runs: row.runs,
         })
         .collect())
 }
@@ -190,14 +203,14 @@ pub(super) async fn personal_bests(
 /// The player's main-track personal bests in the legacy board's style for the "2.0 + pre-2.0" or "Pre-2.0"
 /// view, sorted by map. With both, each map shows the faster of their 2.0 and legacy runs (the 2.0 one on
 /// equal times). A player banned from records shows no legacy runs, as on the
-/// old site. Only the 2.0 runs can have a tier and a record time.
+/// old site.
 async fn view_personal_bests(
     db: &PgPool,
     steamid64: SteamId64,
     view: View,
     after: Option<(&str, i16)>,
     limit: i64,
-    tiers_in_force: bool,
+    map_pattern: Option<&str>,
 ) -> Result<Vec<PersonalBest>, sqlx::Error> {
     let rows = sqlx::query!(
         r#"
@@ -206,11 +219,18 @@ async fn view_personal_bests(
                    SELECT count(*) FROM personal_bests faster
                    WHERE faster.map_id = shown.map_id AND faster.style = $2 AND faster.track = shown.track
                      AND faster.time < shown.time) END AS rank,
+               shown.legacy AS "legacy!", shown.id AS "id!", shown.finished_at,
+               CASE WHEN shown.legacy THEN 1 ELSE (
+                   SELECT count(*) FROM runs r
+                   WHERE r.player_steamid64 = $1 AND r.map_id = shown.map_id AND r.style = $2
+                     AND r.track = shown.track AND r.invalidated_at IS NULL) END AS "runs!",
                CASE WHEN NOT shown.legacy THEN (
-                   SELECT min(best.time) FROM personal_bests best
-                   WHERE best.map_id = shown.map_id AND best.style = $2 AND best.track = shown.track)
-               END AS world_record_time,
-               shown.legacy AS "legacy!", shown.id AS "id!", shown.finished_at, tier.tier AS "tier?"
+                   SELECT min(w.time) FROM personal_bests w
+                   WHERE w.map_id = shown.map_id AND w.style = $2 AND w.track = shown.track) END
+                   AS world_record_time,
+               NOT shown.legacy AND EXISTS (
+                   SELECT 1 FROM replays rp WHERE rp.run_id = shown.id AND rp.stored_key IS NOT NULL)
+                   AS "stored!"
         FROM (
             SELECT DISTINCT ON (both_kinds.map, both_kinds.track) both_kinds.*
             FROM (
@@ -225,12 +245,11 @@ async fn view_personal_bests(
                 JOIN legacy_maps lm ON lm.id = l.map_id
                 WHERE l.player_steamid64 = $1 AND NOT EXISTS (SELECT 1 FROM records_bans b WHERE b.player_steamid64 = $1)
             ) both_kinds
-            WHERE $5::text IS NULL OR (both_kinds.map, both_kinds.track) > ($5, $6::smallint)
+            WHERE ($5::text IS NULL OR (both_kinds.map, both_kinds.track) > ($5, $6::smallint))
+              AND ($8::text IS NULL OR both_kinds.map ILIKE $8)
             ORDER BY both_kinds.map, both_kinds.track, both_kinds.time, both_kinds.legacy
             LIMIT $7
         ) shown
-        -- A legacy row's map_id is NULL, so it finds no tier.
-        LEFT JOIN current_map_tiers tier ON $8 AND tier.map_id = shown.map_id AND tier.track = shown.track
         ORDER BY shown.map, shown.track
         "#,
         steamid64.get(),
@@ -240,24 +259,28 @@ async fn view_personal_bests(
         after.map(|(map, _)| map),
         after.map(|(_, track)| track),
         limit,
-        tiers_in_force
+        map_pattern
     )
     .fetch_all(db)
     .await?;
+    let public = current_policy(&mut *db.acquire().await?)
+        .await?
+        .is_public(legacy::STYLE);
 
     Ok(rows
         .into_iter()
         .map(|row| PersonalBest {
+            has_replay: row.stored && public,
+            world_record_time: row.world_record_time,
             style: legacy::STYLE.to_owned(),
             map: row.map,
             track: row.track,
-            tier: row.tier,
             time: row.time,
-            world_record_time: row.world_record_time,
             rank: row.rank,
             legacy: row.legacy,
             run_id: row.id,
             finished_at: row.finished_at,
+            runs: row.runs,
         })
         .collect())
 }
@@ -347,6 +370,11 @@ pub async fn player_personal_bests(
     }
     let after = query.cursor.as_deref().map(position).transpose()?;
     let recent_first = query.style.is_none();
+    let map_pattern = query
+        .q
+        .as_deref()
+        .and_then(name_search::as_map_name)
+        .map(|name| name_search::contains_pattern(&name));
 
     let exists = sqlx::query_scalar!(
         r#"SELECT EXISTS (SELECT 1 FROM players WHERE steamid64 = $1)
@@ -359,13 +387,13 @@ pub async fn player_personal_bests(
         return Err(ApiError::NotFound("SourceJump has no such player"));
     }
 
-    let tiers_in_force = tiers::tier_count(&state.db).await?.is_some();
     let rows = if view == View::Current {
         let selection = Selection {
             style: query.style.as_deref(),
             tracks: query.tracks,
             records_only,
             recent_first,
+            map_pattern: map_pattern.as_deref(),
         };
         personal_bests(
             &state.db,
@@ -373,7 +401,6 @@ pub async fn player_personal_bests(
             selection,
             after.as_ref(),
             Some(limit + 1),
-            tiers_in_force,
         )
         .await?
     } else {
@@ -386,7 +413,15 @@ pub async fn player_personal_bests(
             }
             None => None,
         };
-        view_personal_bests(&state.db, steamid64, view, after, limit + 1, tiers_in_force).await?
+        view_personal_bests(
+            &state.db,
+            steamid64,
+            view,
+            after,
+            limit + 1,
+            map_pattern.as_deref(),
+        )
+        .await?
     };
     let (personal_bests, next_cursor) = split_page(
         rows,
@@ -411,6 +446,51 @@ mod tests {
         runs::tests::{run, setup},
         test_client,
     };
+
+    #[sqlx::test]
+    async fn searches_map_names_and_counts_each_boards_runs(db: PgPool) {
+        let key = setup(&db).await;
+        for (id, map, time) in [
+            ("a1", "bhop_arcane", 30.0),
+            ("a2", "bhop_arcane", 28.0),
+            ("a3", "bhop_arcane", 29.0),
+            ("b1", "bhop_badges", 40.0),
+        ] {
+            let mut body = run(id, time);
+            body["map"] = json!(map);
+            test_client::post(&db, "/v1/runs", Some(&key), &body).await;
+        }
+        let shown = |page: PersonalBestPage| -> Vec<(String, f64, i64)> {
+            page.personal_bests
+                .into_iter()
+                .map(|pb| (pb.map, pb.time, pb.runs))
+                .collect()
+        };
+
+        let all: PersonalBestPage = test_client::get(
+            &db,
+            "/v1/players/76561197960287930/personal-bests?style=normal",
+        )
+        .await
+        .json();
+        assert_eq!(
+            shown(all),
+            [
+                ("bhop_arcane".to_owned(), 28.0, 3),
+                ("bhop_badges".to_owned(), 40.0, 1)
+            ]
+        );
+        // Spaces match underscores, and wildcards are plain characters.
+        for (q, maps) in [("p%20arc", 1), ("BADGES", 1), ("bhop%25", 0), ("", 2)] {
+            let page: PersonalBestPage = test_client::get(
+                &db,
+                &format!("/v1/players/76561197960287930/personal-bests?style=normal&q={q}"),
+            )
+            .await
+            .json();
+            assert_eq!(page.personal_bests.len(), maps, "{q:?}");
+        }
+    }
 
     #[sqlx::test]
     async fn pages_through_one_style(db: PgPool) {

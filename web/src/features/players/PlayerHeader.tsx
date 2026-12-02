@@ -1,4 +1,5 @@
-// A player's identity, with the profile's style choice and staff view switch.
+// The top of a player's pages: avatar, name, flag and Steam profile link, with the Profile / Manage switch for
+// staff. It sits in the player's layout, so switching to the Manage view keeps it in place.
 import { ExternalLink } from "lucide-react";
 import { notFound } from "next/navigation";
 import type { Schemas } from "@/api/client";
@@ -8,17 +9,12 @@ import { Avatar } from "@/ui/Avatar";
 import { Badge } from "@/ui/Badge";
 import { Flag } from "@/ui/Flag";
 import { PathTabs } from "@/ui/PathTabs";
-import { formatDate, formatSince } from "@/features/runs/time";
-import { currentStyles } from "@/features/ruleset/styles";
 import { getPlayer } from "./playerDetail";
-import { ProfileStyleMenu } from "./ProfileStyleMenu";
-import { avatarSrc } from "./avatarSrc";
 
 export async function PlayerHeader({ steamid }: { steamid: string }) {
-  const [result, me, styles] = await Promise.all([
+  const [result, me] = await Promise.all([
     getPlayer(steamid),
     signedInPlayer(),
-    currentStyles(),
   ]);
   const manager = managesPlayers(me?.privileges);
   const staffResult = manager ? await getStaffPlayer(steamid) : undefined;
@@ -27,107 +23,61 @@ export async function PlayerHeader({ steamid }: { steamid: string }) {
   const profile = result?.data;
   const player: Schemas["PlayerRef"] | undefined = profile ?? staffView?.player;
   if (!player) {
-    if (result?.response.status === 404 || result?.response.status === 422)
+    if (result?.response.status === 404 || result?.response.status === 422) {
       notFound();
+    }
     return null;
   }
-  const own = me?.steamid64 === player.steamid64;
+  const isOwn = me?.steamid64 === player.steamid64;
   const banned = staffView?.bans?.some((ban) => ban.active) ?? false;
-  const country = player.country_code
-    ? countryNames.of(player.country_code)
-    : undefined;
-  const account = BigInt(player.steamid64) - 76561197960265728n;
-  const steamId = `STEAM_1:${account % 2n}:${account / 2n}`;
 
   return (
-    <header className="border-border bg-surface flex flex-wrap items-start gap-4 rounded-md border p-5 sm:gap-6 sm:p-6">
+    <header className="motion-enter flex flex-wrap items-center gap-5">
       <Avatar
         name={player.name}
-        src={avatarSrc(player)}
+        src={player.avatar_url ?? undefined}
         size="xl"
-        className="max-sm:size-16 max-sm:text-lg"
       />
-      <div className="flex min-w-0 flex-1 basis-40 flex-col gap-1.5">
-        <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-2xl font-bold wrap-anywhere sm:text-3xl">
-            {player.name}
-          </h1>
-          {banned && <Badge tone="danger">Banned</Badge>}
-        </div>
-        <div className="flex items-center gap-2 text-sm">
+      <div className="flex flex-col gap-1.5">
+        <div className="flex items-center gap-3">
+          <h1 className="text-3xl font-bold">{player.name}</h1>
           <Flag
             code={player.country_code}
+            size="lg"
             hint={
-              own && !player.country_code
-                ? "Pick your country in your profile details, or set it on Steam."
+              isOwn && !player.country_code
+                ? "Your Steam profile has no country. Pick one in your details below, or set one on Steam and it shows here after your next sign-in."
                 : undefined
             }
           />
-          {country && <span>{country}</span>}
+          {banned && <Badge tone="danger">Banned</Badge>}
         </div>
         <a
           href={`https://steamcommunity.com/profiles/${player.steamid64}`}
           rel="noreferrer"
           target="_blank"
-          className="text-text-muted hover:text-accent inline-flex w-fit items-center gap-1.5 text-xs tabular-nums"
+          className="text-text-muted hover:text-text inline-flex items-center gap-1 self-start text-sm"
         >
-          {steamId}
-          <ExternalLink aria-hidden className="size-3" />
-          <span className="sr-only">Steam profile</span>
+          Steam profile
+          <ExternalLink aria-hidden className="size-3.5" />
         </a>
-        <dl className="text-text-subtle flex flex-wrap gap-x-4 gap-y-1 text-xs">
-          {profile?.first_run_at && (
-            <div className="flex gap-1">
-              <dt>First 2.0 run</dt>
-              <dd>
-                <time dateTime={profile.first_run_at}>
-                  {formatDate(profile.first_run_at)}
-                </time>
-              </dd>
-            </div>
-          )}
-          {profile?.last_run_at && (
-            <div className="flex gap-1">
-              <dt>Latest run</dt>
-              <dd>
-                <time
-                  dateTime={profile.last_run_at}
-                  title={formatDate(profile.last_run_at)}
-                >
-                  {formatSince(profile.last_run_at)}
-                </time>
-              </dd>
-            </div>
-          )}
-        </dl>
       </div>
-      <div className="ml-auto flex flex-wrap items-center justify-end gap-3">
-        {manager && profile && (
-          <PathTabs
-            label="View"
-            tabs={[
-              { href: `/players/${player.steamid64}`, label: "Profile" },
-              { href: `/players/${player.steamid64}/manage`, label: "Manage" },
-            ]}
-          />
-        )}
-        {profile && (
-          <ProfileStyleMenu
-            player={profile}
-            styleOrder={styles.keys}
-            styleNames={Object.fromEntries(
-              styles.keys.map((key) => [key, styles.name(key)]),
-            )}
-          />
-        )}
-      </div>
+      {/* A player SourceJump hasn't seen has no profile to switch to. */}
+      {manager && profile && (
+        <PathTabs
+          label="View"
+          className="ml-auto self-start"
+          tabs={[
+            { href: `/players/${player.steamid64}`, label: "Profile" },
+            { href: `/players/${player.steamid64}/manage`, label: "Manage" },
+          ]}
+        />
+      )}
     </header>
   );
 }
 
-const countryNames = new Intl.DisplayNames(["en"], { type: "region" });
-
-/** Staff permissions are checked again by the API. */
+/** Who sees the Manage view: staff who can act on players. The API checks each privilege again. */
 export function managesPlayers(
   privileges: readonly Schemas["Privilege"][] | undefined,
 ): boolean {

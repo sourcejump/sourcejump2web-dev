@@ -2,6 +2,7 @@
 // The side panel's section list. The current section reads in full white with its icon in the accent.
 import {
   Activity,
+  CircleHelp,
   House,
   type LucideIcon,
   Map as MapIcon,
@@ -21,6 +22,7 @@ const icons: Record<string, LucideIcon> = {
   "/players": Users,
   "/activity": Activity,
   "/servers": Server,
+  "/help": CircleHelp,
 };
 
 const items = [{ href: "/", label: "Home" }, ...sections];

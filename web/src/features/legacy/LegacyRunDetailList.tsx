@@ -13,7 +13,6 @@ import { DividedList } from "@/ui/Divided";
 import { Flag } from "@/ui/Flag";
 import { Link } from "@/ui/Link";
 import { LegacyBadge } from "./LegacyBadge";
-import { avatarSrc } from "@/features/players/avatarSrc";
 
 export function LegacyRunDetailList({
   run,
@@ -38,7 +37,7 @@ export function LegacyRunDetailList({
             <LegacyBadge />
             {/* Behind the pre-2.0 record, put before the time as for 2.0 runs. */}
             {gap > 0 && (
-              <span className="text-danger text-xs font-normal">
+              <span className="text-text-subtle text-xs font-normal">
                 {formatGap(gap)}
               </span>
             )}
@@ -52,13 +51,11 @@ export function LegacyRunDetailList({
           >
             <Avatar
               name={run.player.name}
-              src={avatarSrc(run.player)}
+              src={run.player.avatar_url ?? undefined}
               size="sm"
             />
-            <span className="inline-flex items-center gap-1.5">
-              {run.player.name}
-              <Flag code={run.player.country_code} />
-            </span>
+            {run.player.name}
+            <Flag code={run.player.country_code} />
           </Link>
         </Row>
         {run.player_name !== run.player.name && (

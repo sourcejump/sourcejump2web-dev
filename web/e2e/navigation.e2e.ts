@@ -17,12 +17,12 @@ test("following a link doesn't reload the page", async ({ page }) => {
   ).toBe(true);
 });
 
-// The local seed has Sideways runs on bhop_forest; previews can supply another map with Sideways runs.
+// The development seed has Sideways runs on bhop_forest. Point at an equivalent map when using another API.
+const fixtureMap = process.env.SJ_E2E_MAP ?? "bhop_forest";
 test("styles switch in place, and a run opens in a dialog without leaving the page", async ({
   page,
 }) => {
-  const map = process.env.SJ_E2E_MAP ?? "bhop_forest";
-  await page.goto(`/maps/${encodeURIComponent(map)}`);
+  await page.goto(`/maps/${encodeURIComponent(fixtureMap)}`);
   await page.evaluate(() => {
     (window as { stillHere?: boolean }).stillHere = true;
   });
@@ -62,23 +62,28 @@ test("styles switch in place, and a run opens in a dialog without leaving the pa
   ).toBe(true);
 });
 
-test("the desktop rail and status bar stay fixed across routes", async ({
+test("map tier choices stay named and selected after filtering", async ({
   page,
 }) => {
-  for (const route of ["/", "/maps", "/players"]) {
-    await page.goto(route);
-    const rail = page.locator("#side-rail");
-    const footer = page.getByRole("contentinfo");
-    await expect(rail).toBeVisible();
-    await expect(
-      rail.getByRole("link", { name: "SourceJump home" }),
-    ).toHaveAttribute("href", "/");
-    await expect(rail).toHaveCSS("position", "fixed");
-    await expect(footer.getByRole("link", { name: "Ruleset" })).toBeVisible();
-    await expect(footer).toHaveCSS("position", "fixed");
-    const footerBox = (await footer.boundingBox())!;
-    expect(footerBox.y + footerBox.height).toBe(page.viewportSize()?.height);
-    await page.evaluate(() => scrollTo(0, 400));
-    expect((await rail.boundingBox())!.y).toBe(0);
-  }
+  await page.goto("/maps");
+  const all = page.getByRole("button", { name: "Filter by tier: All tiers" });
+  await expect(all).toHaveText("All tiers");
+  await all.click();
+  const menu = page.getByRole("menu");
+  const allTiers = menu.getByRole("menuitemradio", { name: /^All tiers/ });
+  await expect(allTiers).toHaveAttribute("aria-checked", "true");
+  await expect(allTiers).toHaveCSS(
+    "background-color",
+    "rgba(61, 139, 255, 0.12)",
+  );
+  await menu.getByRole("menuitemradio", { name: /^Tier 1\s+\d/ }).click();
+  await expect(page).toHaveURL(/tier=1/);
+  const tierOne = page.getByRole("button", { name: "Filter by tier: Tier 1" });
+  await expect(tierOne).toHaveText("Tier 1");
+  await tierOne.click();
+  await expect(menu.getByRole("menuitemradio", { checked: true })).toHaveText(
+    /Tier 1\s*\d+ maps?/,
+  );
+  await allTiers.click();
+  await expect(page).not.toHaveURL(/tier=/);
 });

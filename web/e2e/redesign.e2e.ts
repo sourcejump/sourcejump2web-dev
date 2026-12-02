@@ -22,17 +22,34 @@ test("restores the collapsed rail and keeps the active section accessible", asyn
   await expect(rail).toHaveCSS("width", "240px");
 });
 
-test("search stays accessible in both responsive layouts", async ({ page }) => {
-  await page.goto("/leaderboards");
-  const search = page.getByRole("combobox", { name: "Search players or maps" });
-  await page.keyboard.press("/");
-  await expect(search).toBeFocused();
-  await page.getByRole("button", { name: "Close the search" }).click();
-  await expect(search).toBeHidden();
-
+test("keeps mobile navigation and Help reachable above the status bar", async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.getByRole("button", { name: "Search players and maps" }).click();
-  await expect(search).toBeFocused();
-  await page.keyboard.press("Escape");
-  await expect(search).toBeHidden();
+  await page.goto("/leaderboards");
+  await expect(page.locator("#side-rail")).toBeHidden();
+  await expect(page.getByRole("link", { name: "Ruleset" })).toBeVisible();
+  await page.getByRole("button", { name: "Sections" }).click();
+  await expect(
+    page.getByRole("menuitem", { name: "Leaderboards" }),
+  ).toHaveAttribute("aria-current", "page");
+  await page.getByRole("menuitem", { name: "Help" }).click();
+  await expect(page).toHaveURL(/\/help$/);
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    390,
+  );
+
+  await page.setViewportSize({ width: 320, height: 720 });
+  const footer = page.getByRole("contentinfo");
+  const online = await footer
+    .getByRole("link", { name: /online$/ })
+    .boundingBox();
+  const ruleset = await footer
+    .getByRole("link", { name: "Ruleset" })
+    .boundingBox();
+  expect(online).not.toBeNull();
+  expect(ruleset).not.toBeNull();
+  if (online && ruleset)
+    expect(online.x + online.width).toBeLessThanOrEqual(ruleset.x);
 });

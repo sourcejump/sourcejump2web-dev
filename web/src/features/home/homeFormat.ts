@@ -15,14 +15,11 @@ export const compact = new Intl.NumberFormat("en", {
 
 /** The map's board for the style and track the run was on. */
 export function runMapHref(run: Pick<RecentRun, "map" | "style" | "track">) {
-  const query = new URLSearchParams({ style: run.style });
-  if (run.track > 0) query.set("track", String(run.track));
-  return `/maps/${encodeURIComponent(run.map)}?${query}`;
+  return `/maps/${run.map}?style=${run.style}${run.track > 0 ? `&track=${run.track}` : ""}`;
 }
 
 export function connectHref(server: Pick<ListedServer, "ip" | "port">) {
-  const host = server.ip.includes(":") ? `[${server.ip}]` : server.ip;
-  return `steam://connect/${host}:${server.port}`;
+  return `steam://connect/${server.ip}:${server.port}`;
 }
 
 /** The newest run per map, newest first: a map whose record keeps falling shows once. */

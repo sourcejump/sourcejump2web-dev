@@ -89,30 +89,10 @@ pub fn routes() -> OpenApiRouter<AppState> {
 )]
 async fn start(
     State(state): State<AppState>,
-    headers: HeaderMap,
     jar: CookieJar,
     Query(query): Query<ReturnQuery>,
 ) -> (CookieJar, Redirect) {
     let return_to = ReturnTo::new(query.return_to.as_deref());
-    // The cookie and Steam's callback must use the same host, including localhost's aliases.
-    let host = headers
-        .get("x-forwarded-host")
-        .or_else(|| headers.get("host"));
-    if let Some(host) = host.and_then(|value| value.to_str().ok()) {
-        let origin = url::Url::parse(&format!("{}://{host}", state.public_url.scheme()))
-            .ok()
-            .map(|url| url.origin());
-        if origin != Some(state.public_url.origin()) {
-            let mut start = state
-                .public_url
-                .join("/v1/auth/steam")
-                .expect("a valid path");
-            start
-                .query_pairs_mut()
-                .append_pair("return_to", return_to.as_str());
-            return (jar, Redirect::to(start.as_str()));
-        }
-    }
     // A sign-in started in another tab since replaces this value, so only the latest one completes.
     let browser = sessions::generate();
     let login_url = openid::login_url(&state.steam, &state.public_url, &return_to, &browser);
@@ -211,8 +191,7 @@ async fn sign_out(
 }
 
 /// Ends every session of the signed-in player, in every browser, and signs this one out. A form on the
-/// website posts here. Unlike signing out, it needs a live session: answering a request without one as if it
-/// had worked would tell the player their other browsers were signed out when nothing was ended.
+/// website posts here. Without a live session it only clears this browser's cookie, as signing out does.
 #[utoipa::path(
     post,
     path = "/v1/auth/sign-out-everywhere",
@@ -220,7 +199,6 @@ async fn sign_out(
     params(ReturnQuery),
     responses(
         (status = SEE_OTHER, description = "Back to the page the player came from, signed out everywhere"),
-        (status = UNAUTHORIZED, description = "Not signed in; no session was ended", body = ErrorBody),
         (status = FORBIDDEN, description = "Not sent from SourceJump's own pages", body = ErrorBody),
     ),
 )]
@@ -232,9 +210,10 @@ async fn sign_out_everywhere(
     Query(query): Query<ReturnQuery>,
 ) -> Result<(CookieJar, Redirect), ApiError> {
     sessions::require_same_origin(&headers, &state.public_url)?;
-    let signed_in = signed_in.ok_or(ApiError::SignInRequired)?;
-    sessions::end_all(&state.db, signed_in.steamid64).await?;
-    tracing::info!(steamid64 = %signed_in.steamid64, "signed out everywhere");
+    if let Some(signed_in) = signed_in {
+        sessions::end_all(&state.db, signed_in.steamid64).await?;
+        tracing::info!(steamid64 = %signed_in.steamid64, "signed out everywhere");
+    }
     let return_to = ReturnTo::new(query.return_to.as_deref());
     Ok((
         jar.remove(sessions::removal_cookie()),
@@ -242,30 +221,36 @@ async fn sign_out_everywhere(
     ))
 }
 
-/// The signed-in player, from the session cookie.
+/// The signed-in player, from the session cookie, or `null` for a visitor who isn't signed in.
+///
+/// Not a `401`: public pages ask on every visit, and a failed request shows as an error in the visitor's
+/// console.
 #[utoipa::path(
     get,
     path = "/v1/me",
     tag = "auth",
-    responses(
-        (status = OK, body = Me),
-        (status = UNAUTHORIZED, description = "Not signed in", body = ErrorBody),
-    ),
+    responses((status = OK, description = "The player, or `null` when not signed in", body = Option<Me>)),
 )]
-async fn me(State(state): State<AppState>, signed_in: SignedIn) -> Result<Json<Me>, ApiError> {
+async fn me(
+    State(state): State<AppState>,
+    signed_in: Option<SignedIn>,
+) -> Result<Json<Option<Me>>, ApiError> {
+    let Some(signed_in) = signed_in else {
+        return Ok(Json(None));
+    };
     let player = sqlx::query!(
         "SELECT name, avatar_url, country_code FROM players WHERE steamid64 = $1",
         signed_in.steamid64.get()
     )
     .fetch_one(&state.db)
     .await?;
-    Ok(Json(Me {
+    Ok(Json(Some(Me {
         steamid64: signed_in.steamid64.to_string(),
         name: player.name,
         avatar_url: player.avatar_url,
         country_code: player.country_code,
         privileges: signed_in.privileges.list(),
-    }))
+    })))
 }
 
 #[cfg(test)]
@@ -360,6 +345,13 @@ mod tests {
         test_client::send_to(state.clone(), request).await
     }
 
+    /// Whether `GET /v1/me` names a player for this session token.
+    async fn signed_in(state: &AppState, token: &str) -> bool {
+        let response = me_with(state, token).await;
+        assert_eq!(response.status, 200);
+        !response.json::<serde_json::Value>().is_null()
+    }
+
     #[sqlx::test]
     async fn signing_in_starts_a_session(db: PgPool) {
         let state = state(&db, fake_steam(true).await);
@@ -425,13 +417,13 @@ mod tests {
     }
 
     #[sqlx::test]
-    async fn me_needs_a_live_session(db: PgPool) {
+    async fn me_is_null_without_a_live_session(db: PgPool) {
         let state = state(&db, Steam::new());
-        assert_eq!(me_with(&state, "not-a-session").await.status, 401);
+        assert!(!signed_in(&state, "not-a-session").await);
         let anonymous =
             test_client::send_to(state, Request::get("/v1/me").body(Body::empty()).unwrap()).await;
-        assert_eq!(anonymous.status, 401);
-        assert!(anonymous.headers.get(header::WWW_AUTHENTICATE).is_none());
+        assert_eq!(anonymous.status, 200);
+        assert!(anonymous.json::<serde_json::Value>().is_null());
     }
 
     #[sqlx::test]
@@ -450,12 +442,12 @@ mod tests {
         };
 
         assert_eq!(sign_out("https://evil.example").await.status, 403);
-        assert_eq!(me_with(&state, &token).await.status, 200);
+        assert!(signed_in(&state, &token).await);
 
         let response = sign_out("https://sourcejump.test").await;
         assert_eq!(response.status, 303);
         assert_eq!(response.headers[header::LOCATION], "/maps");
-        assert_eq!(me_with(&state, &token).await.status, 401);
+        assert!(!signed_in(&state, &token).await);
     }
 
     #[sqlx::test]
@@ -483,63 +475,21 @@ mod tests {
             sign_out_everywhere("https://evil.example").await.status,
             403
         );
-        assert_eq!(me_with(&state, &elsewhere).await.status, 200);
+        assert!(signed_in(&state, &elsewhere).await);
 
         let response = sign_out_everywhere("https://sourcejump.test").await;
         assert_eq!(response.status, 303);
         assert_eq!(response.headers[header::LOCATION], "/maps");
         let removed = set_cookie(&response, "sj_session").expect("the session cookie is removed");
         assert!(removed.starts_with("sj_session=;"), "{removed}");
-        assert_eq!(me_with(&state, &token).await.status, 401);
-        assert_eq!(me_with(&state, &elsewhere).await.status, 401);
-        assert_eq!(me_with(&state, &someone_else).await.status, 200);
+        assert!(!signed_in(&state, &token).await);
+        assert!(!signed_in(&state, &elsewhere).await);
+        assert!(signed_in(&state, &someone_else).await);
 
-        // Again without a live session: refused, so it never looks like it ended something.
+        // Again without a live session: nothing to end, and the same way back.
         let again = sign_out_everywhere("https://sourcejump.test").await;
-        assert_eq!(again.status, 401);
-        assert!(!again.headers.contains_key(header::LOCATION));
-        let _: ErrorBody = again.json();
-    }
-
-    #[sqlx::test]
-    async fn sign_in_uses_its_callback_origin_before_setting_the_cookie(db: PgPool) {
-        let state = state(&db, fake_steam(true).await);
-        let response = test_client::send_to(
-            state.clone(),
-            Request::get("/v1/auth/steam?return_to=%2Fmaps%3Ftier%3D2")
-                .header(header::HOST, "127.0.0.1:8080")
-                .header("x-forwarded-host", "127.0.0.1:3000")
-                .body(Body::empty())
-                .unwrap(),
-        )
-        .await;
-        assert_eq!(response.status, 303);
-        let destination = Url::parse(response.headers[header::LOCATION].to_str().unwrap()).unwrap();
-        assert_eq!(destination.origin(), state.public_url.origin());
-        assert_eq!(destination.path(), "/v1/auth/steam");
-        assert_eq!(
-            destination.query_pairs().collect::<Vec<_>>(),
-            [("return_to".into(), "/maps?tier=2".into())]
-        );
-        assert!(set_cookie(&response, SIGN_IN_COOKIE).is_none());
-
-        let response = test_client::send_to(
-            state.clone(),
-            Request::get("/v1/auth/steam?return_to=%2Fmaps%3Ftier%3D2")
-                .header(header::HOST, "127.0.0.1:8080")
-                .header("x-forwarded-host", "sourcejump.test")
-                .body(Body::empty())
-                .unwrap(),
-        )
-        .await;
-        assert_eq!(response.status, 303);
-        assert!(
-            response.headers[header::LOCATION]
-                .to_str()
-                .unwrap()
-                .starts_with(state.steam.openid_endpoint.as_str())
-        );
-        assert!(set_cookie(&response, SIGN_IN_COOKIE).is_some());
+        assert_eq!(again.status, 303);
+        assert_eq!(again.headers[header::LOCATION], "/maps");
     }
 
     #[sqlx::test]

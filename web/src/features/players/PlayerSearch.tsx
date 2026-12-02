@@ -1,56 +1,65 @@
-// The Players page's board: the search beside the title, and under it recently active players, or for staff who
-// hold manage_bans a Banned tab. Loads what the first view shows; PlayerFinder answers searches as they're typed.
-import type { ReactNode } from "react";
+// The Players page's search and results: players matching a name or SteamID, or recently active players. Staff
+// who hold manage_bans also get a Banned tab, and staff who act on players can open a SteamID nobody has seen.
+import { Search } from "lucide-react";
+import Form from "next/form";
 import { api } from "@/api/client";
 import { signedInPlayer } from "@/features/auth/signedInPlayer";
+import { currentStyles } from "@/features/ruleset/styles";
 import { BannedPlayers } from "@/features/staff/players/BannedPlayers";
+import { Button, ButtonLink } from "@/ui/Button";
+import { Card } from "@/ui/Card";
+import { Input } from "@/ui/Input";
 import { LinkTabs } from "@/ui/LinkTabs";
 import { managesPlayers } from "./PlayerHeader";
-import { PlayerFinder } from "./PlayerFinder";
-import { PlayerRows, SEARCH_LIMIT } from "./PlayerRows";
+import { PlayerList } from "./PlayerList";
+import { STEAMID } from "./steamId";
 
-export async function PlayersBoard({
-  q: search,
+export async function PlayerSearch({
+  q,
   banned,
-  heading,
 }: {
-  /** The search in the address, trimmed; empty for recently active players. */
   q: string;
   /** The Banned tab, for staff who hold manage_bans. */
   banned: boolean;
-  heading: ReactNode;
 }) {
-  const recentPlayers = () =>
+  const search = q.trim();
+  const [result, me, styles] = await Promise.all([
     api
-      .GET("/v1/players", { params: { query: { limit: SEARCH_LIMIT } } })
-      .then((result) => result.data?.players)
-      .catch(() => undefined);
-  const [recent, found, me] = await Promise.all([
-    recentPlayers(),
-    search
-      ? api
-          .GET("/v1/players", {
-            params: { query: { q: search, limit: SEARCH_LIMIT } },
-          })
-          .then((result) => result.data?.players)
-          .catch(() => undefined)
-      : undefined,
+      .GET("/v1/players", { params: { query: search ? { q: search } : {} } })
+      .catch(() => undefined),
     signedInPlayer(),
+    currentStyles(),
   ]);
   const seesBans = me?.privileges.includes("manage_bans") ?? false;
-  const showBans = banned && seesBans;
-  const now = new Date();
+  const showBans = banned && seesBans && !search;
 
   return (
-    <PlayerFinder
-      heading={heading}
-      initialQuery={search}
-      initialPlayers={found}
-      initialNow={now.toISOString()}
-      canManage={managesPlayers(me?.privileges)}
-      defaultTitle={showBans ? "Banned" : "Recently active"}
-      defaultAside={
-        seesBans ? (
+    <div className="flex flex-col gap-6">
+      {/* The search and what the list below shows share one line, the tabs at its end. */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        {/* Prefetching stays off here too, as for links (docs/design-system.md). */}
+        <Form
+          action="/players"
+          prefetch={false}
+          className="flex max-w-xl min-w-0 flex-1 basis-80 gap-2"
+        >
+          <Input
+            icon={Search}
+            type="search"
+            name="q"
+            defaultValue={search}
+            placeholder="Player name"
+            aria-label="Search players"
+            className="flex-1"
+          />
+          <Button type="submit">Search</Button>
+        </Form>
+
+        {search ? (
+          <h2 className="text-text-muted text-sm">
+            Players matching “{search}”
+          </h2>
+        ) : seesBans ? (
           <LinkTabs
             label="Players"
             tabs={[
@@ -67,25 +76,42 @@ export async function PlayersBoard({
             ]}
           />
         ) : (
-          <p className="text-text-subtle text-sm">Latest finished run</p>
-        )
-      }
-    >
+          <h2 className="text-text-muted text-sm">Recently active</h2>
+        )}
+      </div>
       {showBans ? (
-        <div className="border-border border-t p-5">
-          <BannedPlayers />
-        </div>
-      ) : !recent ? (
-        <p className="border-border border-t px-5 py-6">
-          Players couldn&apos;t be loaded. Try again in a moment.
+        <BannedPlayers />
+      ) : !result ? (
+        <p>Players couldn&apos;t be loaded. Try again in a moment.</p>
+      ) : !result.data ? (
+        <p className="text-text-muted">
+          {result.error?.error ?? "That search didn't work."}
         </p>
-      ) : recent.length === 0 ? (
-        <p className="border-border text-text-muted border-t px-5 py-6">
-          Nobody has finished a run in the last 30 days.
-        </p>
+      ) : result.data.players.length === 0 ? (
+        <Card className="text-text-muted flex flex-col items-start gap-3">
+          {search
+            ? "No player has that name or SteamID."
+            : "Nobody has finished a run in the last 30 days."}
+          {STEAMID.test(search) && managesPlayers(me?.privileges) && (
+            <ButtonLink
+              href={`/players/${encodeURIComponent(search)}/manage`}
+              size="sm"
+            >
+              Manage {search} anyway
+            </ButtonLink>
+          )}
+        </Card>
       ) : (
-        <PlayerRows players={recent} now={now} />
+        // Keyed by the search, so every row fades in on a new search and paging starts again, as on the Maps page.
+        <PlayerList
+          key={search}
+          first={result.data}
+          q={search}
+          styleNames={Object.fromEntries(
+            styles.keys.map((key) => [key, styles.name(key)]),
+          )}
+        />
       )}
-    </PlayerFinder>
+    </div>
   );
 }

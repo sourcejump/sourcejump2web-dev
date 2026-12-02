@@ -15,12 +15,12 @@ export function SignInButton({ block = false }: { block?: boolean }) {
         "bg-text text-bg hover:bg-text/85 flex items-center justify-center gap-2.5 rounded-lg font-semibold whitespace-nowrap transition duration-(--duration-fast) active:scale-98",
         block
           ? "rail-collapsed:size-10 rail-collapsed:px-0 h-11 w-full px-4 text-sm"
-          : "max-xs:size-9 max-xs:px-0 h-9 px-3 text-sm",
+          : "h-9 px-3 text-sm",
       )}
-      title="Sign in with Steam"
+      title={block ? "Sign in with Steam" : undefined}
     >
       <SteamIcon className="size-4.5 shrink-0" />
-      <span className={block ? "rail-collapsed:sr-only" : "max-xs:sr-only"}>
+      <span className={block ? "rail-collapsed:sr-only" : undefined}>
         {block ? "Sign in with Steam" : "Sign in"}
       </span>
     </a>

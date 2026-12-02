@@ -15,7 +15,6 @@ import { Tooltip } from "@/ui/Tooltip";
 import { CommentForm } from "./CommentForm";
 import { RemoveComment } from "./RemoveComment";
 import { formatDateTime, formatSince } from "./time";
-import { avatarSrc } from "@/features/players/avatarSrc";
 
 type Comment = Schemas["RunComment"];
 
@@ -213,7 +212,7 @@ function CommentRow({
       >
         <Avatar
           name={author.name}
-          src={avatarSrc(author)}
+          src={author.avatar_url ?? undefined}
           size={small ? "sm" : "md"}
         />
       </Link>

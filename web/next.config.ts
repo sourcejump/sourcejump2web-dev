@@ -3,6 +3,9 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   // Self-contained server build for the VPS (ADR 0005).
   output: "standalone",
+  // Where players reach the site, for the whole addresses link previews need (`metadataBase` in the root
+  // layout). Fixed at build time, which `just deploy` does per environment from its SITE_ADDRESS.
+  env: { SJ_SITE_URL: process.env.SJ_SITE_URL ?? "http://localhost:3000" },
   cacheComponents: true,
   partialPrefetching: true,
   images: {
@@ -17,13 +20,7 @@ const nextConfig: NextConfig = {
   async rewrites() {
     if (process.env.NODE_ENV !== "development") return [];
     const api = process.env.SJ_API_URL ?? "http://127.0.0.1:8080";
-    return [
-      { source: "/v1/:path*", destination: `${api}/v1/:path*` },
-      {
-        source: "/_beta-files/:path*",
-        destination: "https://files.sourcejump.net/:path*",
-      },
-    ];
+    return [{ source: "/v1/:path*", destination: `${api}/v1/:path*` }];
   },
   experimental: {
     // That proxying buffers request bodies, cut off at 10 MB by default; a packed map can be up to the API's
@@ -35,8 +32,6 @@ const nextConfig: NextConfig = {
   turbopack: {
     rules: {
       "*.css": {
-        // CSS Modules use Next's native pipeline; rewriting their extension would lose the class exports.
-        condition: { not: { path: "*.module.css" } },
         loaders: ["@tailwindcss/turbopack"],
         as: "*.css",
       },

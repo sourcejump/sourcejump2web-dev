@@ -1,6 +1,5 @@
 // The top ten of the ranking. Rows stretch so the panel matches the records board beside it.
 import { Crown } from "lucide-react";
-import { avatarSrc } from "@/features/players/avatarSrc";
 import { Avatar } from "@/ui/Avatar";
 import { classNames } from "@/ui/classNames";
 import { Flag } from "@/ui/Flag";
@@ -53,7 +52,7 @@ export function HomeLadder({
                 </span>
                 <Avatar
                   name={entry.player.name}
-                  src={avatarSrc(entry.player)}
+                  src={entry.player.avatar_url ?? undefined}
                   size="md"
                 />
                 <span className="flex min-w-0 flex-1 items-center gap-1.5">
