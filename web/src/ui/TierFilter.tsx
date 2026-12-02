@@ -63,13 +63,13 @@ export function TierFilter({
                   : "hover:bg-text/5 focus-visible:bg-text/5",
               )}
             >
-              <span className="grid size-4 shrink-0 place-items-center">
+              <span className="grid min-w-7 shrink-0 place-items-center">
                 {tier != null ? (
                   <TierBadge tier={tier} tierCount={byTier.length} />
                 ) : checked ? (
-                  <Check aria-hidden className="text-text-muted!" />
+                  <Check aria-hidden className="text-accent!" />
                 ) : selected != null ? (
-                  <RotateCcw aria-hidden className="text-text-muted!" />
+                  <RotateCcw aria-hidden className="text-accent!" />
                 ) : null}
               </span>
               {label}
