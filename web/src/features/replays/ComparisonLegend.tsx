@@ -74,7 +74,7 @@ function Row({
       onClick={onClick}
       className={classNames(
         "flex items-center gap-2 rounded-sm px-1.5 py-1 text-left transition-colors duration-(--duration-fast)",
-        followed ? "bg-text/10 text-text" : "text-text-muted hover:bg-text/2",
+        followed ? "bg-text/10 text-text" : "text-text-muted hover:bg-text/1",
       )}
     >
       <span

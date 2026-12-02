@@ -45,7 +45,7 @@ export function MapHighlights({
           key={title}
           className="group border-border bg-surface relative max-w-full min-w-0 rounded-md border"
         >
-          <summary className="hover:bg-surface-raised flex h-9 cursor-pointer list-none items-center gap-1.5 rounded-md px-2 text-sm [&::-webkit-details-marker]:hidden">
+          <summary className="hover:bg-text/1 flex h-9 cursor-pointer list-none items-center gap-1.5 rounded-md px-2 text-sm [&::-webkit-details-marker]:hidden">
             <Icon aria-hidden className="text-accent size-4 shrink-0" />
             <span className="shrink-0 font-semibold">{title}</span>
             <span className="border-border text-text-muted max-w-28 min-w-0 truncate border-l pl-2 text-xs">
