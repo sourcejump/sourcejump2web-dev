@@ -45,7 +45,7 @@ export function MapHighlights({
           key={title}
           className="group border-border bg-surface relative max-w-full min-w-0 rounded-md border"
         >
-          <summary className="hover:border-border-strong hover:bg-surface-raised flex h-9 cursor-pointer list-none items-center gap-1.5 rounded-md px-2 text-sm transition-colors duration-(--duration-fast) [&::-webkit-details-marker]:hidden">
+          <summary className="hover:bg-surface-hover flex h-9 cursor-pointer list-none items-center gap-1.5 rounded-md px-2 text-sm transition-colors duration-(--duration-fast) [&::-webkit-details-marker]:hidden">
             <Icon aria-hidden className="text-accent size-4 shrink-0" />
             <span className="shrink-0 font-semibold">{title}</span>
             <span className="border-border text-text-muted max-w-28 min-w-0 truncate border-l pl-2 text-xs">
@@ -56,13 +56,13 @@ export function MapHighlights({
               className="text-text-muted size-3.5 shrink-0 group-open:rotate-180"
             />
           </summary>
-          <div className="border-border bg-surface absolute top-full left-0 z-20 mt-1 w-64 rounded-md border px-3 pt-1 pb-2 shadow-lg">
+          <div className="border-border bg-surface-raised shadow-popover absolute top-full left-0 z-20 mt-1 w-64 rounded-xl border px-3 pt-1 pb-2">
             <ol>
               {maps.slice(0, 5).map((map, i) => (
                 <li key={map.name}>
                   <Link
                     href={`/maps/${map.name}`}
-                    className="hover:bg-text/2 hover:text-accent flex items-center gap-2 rounded-sm px-1 py-1.5 text-sm"
+                    className="text-text-muted hover:bg-surface-overlay hover:text-text flex items-center gap-2 rounded-sm px-1 py-1.5 text-sm"
                   >
                     <span className="text-text-subtle w-3 text-xs">
                       {i + 1}

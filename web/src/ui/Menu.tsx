@@ -74,7 +74,7 @@ export function Menu({
         style={anchorStyle(id)}
         className={classNames(
           triggerClassName,
-          "hover:border-border-strong hover:bg-surface-raised",
+          "bg-surface hover:bg-surface-hover leading-none font-medium transition-colors duration-(--duration-base)",
         )}
       >
         {trigger}
@@ -101,7 +101,7 @@ export function Menu({
         }}
         // A long list (the Maps page's sorts) scrolls inside the menu rather than running off a short screen.
         className={classNames(
-          "border-border bg-bg text-text shadow-popover motion-pop m-0 mt-2 max-h-[min(28rem,70vh)] overflow-y-auto overscroll-contain rounded-md border p-1 text-sm",
+          "border-border bg-surface-raised text-text shadow-popover motion-pop m-0 mt-2 max-h-[min(28rem,70vh)] overflow-y-auto overscroll-contain rounded-xl border p-1.5 text-sm",
           compact ? "min-w-max" : "min-w-48",
           matchTriggerWidth && "max-sm:min-w-[anchor-size(width)]",
         )}
@@ -113,7 +113,7 @@ export function Menu({
 }
 
 const itemClasses =
-  "my-0.5 flex h-9 w-full items-center gap-2 rounded-sm px-3 text-left outline-none hover:bg-text/2 focus-visible:bg-text/2 aria-checked:bg-accent-soft aria-checked:font-semibold aria-checked:hover:bg-accent-soft aria-checked:focus-visible:bg-accent-soft [&_svg]:size-4 [&_svg]:text-text-muted";
+  "my-0.5 flex h-9 w-full items-center gap-2 rounded-md px-3 text-left text-text-muted outline-none hover:bg-surface-overlay hover:text-text focus-visible:bg-surface-overlay focus-visible:text-text aria-checked:bg-text/8 aria-checked:font-semibold aria-checked:text-text aria-checked:hover:bg-text/8 aria-checked:focus-visible:bg-text/8 [&_svg]:size-4 [&_svg]:text-text-muted";
 
 export function MenuItem({ className, ...props }: ComponentProps<"button">) {
   return (

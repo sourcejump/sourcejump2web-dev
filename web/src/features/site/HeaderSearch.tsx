@@ -306,7 +306,7 @@ export function HeaderSearch() {
             // Keeps the field focused while a result is clicked.
             onMouseDown={(event) => event.preventDefault()}
             className={classNames(
-              "border-border bg-surface shadow-popover absolute top-full mt-2 overflow-y-auto overscroll-contain rounded-md border p-1.5 text-sm",
+              "border-border bg-surface-raised shadow-popover absolute top-full mt-2 overflow-y-auto overscroll-contain rounded-xl border p-1.5 text-sm",
               "inset-x-0",
             )}
           >
@@ -463,7 +463,9 @@ function Option({
       onClick={onPick}
       className={classNames(
         "flex flex-col rounded-sm px-2.5 py-1.5 transition-colors duration-(--duration-fast)",
-        active ? "bg-text/8" : "hover:bg-text/6",
+        active
+          ? "bg-surface-overlay text-text"
+          : "text-text-muted hover:bg-surface-overlay hover:text-text",
       )}
     >
       <span className="flex min-w-0 flex-1 flex-col">

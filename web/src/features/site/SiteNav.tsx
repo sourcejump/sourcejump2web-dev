@@ -47,7 +47,7 @@ export function SiteNavLinks({ pathname }: { pathname: string | null }) {
         <Menu
           label="Sections"
           trigger={<MenuIcon aria-hidden className="size-5" />}
-          triggerClassName="flex size-10 items-center justify-center rounded-md text-text-muted transition-colors duration-(--duration-fast) hover:text-text"
+          triggerClassName="flex size-10 items-center justify-center rounded-md text-text-muted hover:text-text"
         >
           {sections.map(({ href, label }) => (
             <MenuLink
