@@ -241,7 +241,7 @@ function EntryRow({
         <span className="flex items-center gap-2">
           <Link
             href={`/players/${entry.player.steamid64}`}
-            className="hover:text-accent flex items-center gap-3"
+            className="flex items-center gap-3 transition-opacity hover:opacity-80"
           >
             <Avatar
               name={entry.player.name}
@@ -262,7 +262,7 @@ function EntryRow({
         <RunLink
           runId={entry.run_id}
           legacy={entry.legacy}
-          className="hover:text-accent font-bold underline-offset-4 hover:underline"
+          className="font-bold transition-opacity hover:opacity-80"
         >
           {formatTime(entry.time)}
         </RunLink>
