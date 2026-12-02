@@ -126,9 +126,9 @@ export function Pager({
           name={param}
           min={1}
           max={more ? undefined : pageCount}
-          placeholder={String(page)}
+          placeholder="Page"
           required
-          className="peer border-border bg-surface text-text placeholder:text-text-subtle hover:border-border-strong focus:border-border-strong h-8 w-16 [appearance:textfield] rounded-md border px-2 text-center text-sm tabular-nums transition-colors duration-(--duration-fast) outline-none [&::-webkit-inner-spin-button]:appearance-none"
+          className="peer border-border-strong bg-surface-raised text-text placeholder:text-text-muted hover:border-text-subtle focus:border-border-strong h-8 w-16 cursor-text [appearance:textfield] rounded-md border px-2 text-center text-sm tabular-nums transition-colors duration-(--duration-fast) outline-none [&::-webkit-inner-spin-button]:appearance-none"
         />
         {/* Lights up and takes clicks once the box holds a page it can go to; empty or out of range, it stays dim. */}
         <button

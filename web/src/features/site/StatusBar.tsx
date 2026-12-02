@@ -39,7 +39,12 @@ export function StatusBar() {
             title={label}
             className="hover:bg-surface-raised hover:text-text max-compact:size-7 flex size-8 items-center justify-center rounded-md transition-colors duration-(--duration-fast) [&_svg]:block [&_svg]:shrink-0"
           >
-            <Icon className={size} />
+            <Icon
+              className={classNames(
+                size,
+                label === "Instagram" && "translate-x-px",
+              )}
+            />
           </a>
         ))}
       </nav>
