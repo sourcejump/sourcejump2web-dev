@@ -29,7 +29,7 @@ function RunActions({
         className="group/time flex items-baseline gap-1 font-sans whitespace-nowrap tabular-nums"
       >
         <span
-          className={`group-hover/time:text-accent py-1 font-medium transition-colors ${run.place === 1 ? "text-gold" : "text-text"}`}
+          className={`group-hover/time:text-text-muted py-1 font-medium transition-colors ${run.place === 1 ? "text-gold" : "text-text"}`}
         >
           {time}
         </span>
@@ -47,7 +47,7 @@ function RunActions({
         href={`${href}#${REPLAY_ANCHOR}`}
         aria-label={`Watch replay: ${run.player.name}, ${time}`}
         title="Watch replay"
-        className="text-text-muted hover:text-accent hover:bg-surface-raised inline-flex size-6 items-center justify-center rounded"
+        className="text-text-muted hover:text-text hover:bg-surface-raised inline-flex size-6 items-center justify-center rounded-md transition-colors"
       >
         <Play aria-hidden className="size-3" fill="currentColor" />
       </Link>
@@ -126,7 +126,7 @@ export function MapTile({
               </span>
               <Link
                 href={`/players/${entry.player.steamid64}`}
-                className="hover:text-accent mr-auto min-w-0 truncate py-1 underline-offset-2 transition-colors hover:underline"
+                className="hover:text-text-muted mr-auto min-w-0 truncate py-1 transition-colors"
               >
                 {entry.player.steamid64 === mine?.player.steamid64
                   ? "You"
