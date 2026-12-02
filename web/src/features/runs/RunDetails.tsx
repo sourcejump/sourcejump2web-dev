@@ -212,7 +212,10 @@ function Stat({ term, children }: { term: string; children: ReactNode }) {
 /** Where the replay would be, so the page keeps its shape and says why there's nothing to play. */
 function NoReplay({ run }: { run: Schemas["RunDetail"] }) {
   return (
-    <div className="border-border bg-surface relative flex h-48 items-center justify-center overflow-hidden rounded-lg border sm:h-64">
+    <div
+      id={REPLAY_ANCHOR}
+      className="border-border bg-surface relative flex h-48 items-center justify-center overflow-hidden rounded-lg border sm:h-64"
+    >
       {run.map_image && (
         // The map's picture, dimmed, so the empty space still reads as this map. Decorative only.
         // eslint-disable-next-line @next/next/no-img-element

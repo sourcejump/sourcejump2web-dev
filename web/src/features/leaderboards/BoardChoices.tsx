@@ -3,8 +3,7 @@
 import type { Schemas } from "@/api/client";
 import type { currentStyles } from "@/features/ruleset/styles";
 import { ChoiceMenu } from "@/ui/ChoiceMenu";
-import { classNames } from "@/ui/classNames";
-import { Link } from "@/ui/Link";
+import { Segment } from "@/ui/Segment";
 
 export type Track = Schemas["LeaderboardTrack"];
 /** Players per page of a full list. */
@@ -115,42 +114,6 @@ export function BoardChoices({
         ]}
       />
     </div>
-  );
-}
-
-/** A pair of linked options in one pill, the chosen one raised with an accent dot. Sized to match ChoiceMenu. */
-function Segment({
-  label,
-  options,
-}: {
-  label: string;
-  options: { href: string; label: string; current: boolean }[];
-}) {
-  return (
-    <nav
-      aria-label={label}
-      className="border-border bg-surface flex h-9 items-stretch gap-0.5 rounded-md border p-0.5"
-    >
-      {options.map((option) => (
-        <Link
-          key={option.label}
-          href={option.href}
-          scroll={false}
-          aria-current={option.current ? "page" : undefined}
-          className={classNames(
-            "flex flex-1 items-center justify-center gap-1.5 rounded-sm px-3 text-sm whitespace-nowrap transition-colors duration-(--duration-fast)",
-            option.current
-              ? "bg-surface-overlay text-text ring-border-strong font-semibold ring-1 ring-inset"
-              : "text-text-muted hover:bg-surface-raised hover:text-text",
-          )}
-        >
-          {option.current && (
-            <span aria-hidden className="bg-accent size-1.5 rounded-full" />
-          )}
-          {option.label}
-        </Link>
-      ))}
-    </nav>
   );
 }
 
