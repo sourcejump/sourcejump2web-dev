@@ -26,7 +26,6 @@ import {
 import type { StandingsQuery } from "./standingsData";
 import type { Standing } from "./standingsOrder";
 import { useStandingsPages } from "./useStandingsPages";
-import { useLeaderboardSearch } from "./LeaderboardSearch";
 
 const numbers = new Intl.NumberFormat("en");
 const percent = new Intl.NumberFormat("en", {
@@ -76,7 +75,6 @@ export function StandingsTable({
   const sortHeaders = { sort, params };
   const mainRecords = !legacy && !bonuses;
   const bonusRecords = !legacy && bonuses;
-  const { query } = useLeaderboardSearch();
 
   if (!shown) {
     return (
@@ -87,14 +85,6 @@ export function StandingsTable({
       </p>
     );
   }
-
-  const matching = query.trim()
-    ? shown.filter((standing) =>
-        `${standing.player.name} ${standing.player.steamid64}`
-          .toLocaleLowerCase()
-          .includes(query.trim().toLocaleLowerCase()),
-      )
-    : shown;
 
   return (
     <>
@@ -138,7 +128,7 @@ export function StandingsTable({
           </tr>
         </TableHead>
         <TableBody>
-          {matching.map((standing) => (
+          {shown.map((standing) => (
             <TableRow key={standing.player.steamid64}>
               <TableCell className="text-center tabular-nums">
                 {standing.rank == null ? (
@@ -179,16 +169,6 @@ export function StandingsTable({
               />
             </TableRow>
           ))}
-          {matching.length === 0 && (
-            <TableRow>
-              <TableCell
-                colSpan={7}
-                className="text-text-muted py-6 text-center"
-              >
-                No players on this page match “{query.trim()}”.
-              </TableCell>
-            </TableRow>
-          )}
         </TableBody>
       </Table>
       <div

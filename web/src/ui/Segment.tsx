@@ -72,7 +72,7 @@ export function Segment({
               base,
               option.current
                 ? "bg-surface-overlay text-text ring-border-strong font-semibold ring-1 ring-inset"
-                : "text-text-muted hover:bg-text/1 hover:text-text",
+                : "text-text-muted hover:bg-text/6 hover:text-text",
             )}
           >
             {content}

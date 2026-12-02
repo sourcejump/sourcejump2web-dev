@@ -463,7 +463,7 @@ function Option({
       onClick={onPick}
       className={classNames(
         "flex flex-col rounded-sm px-2.5 py-1.5 transition-colors duration-(--duration-fast)",
-        active ? "bg-text/8" : "hover:bg-text/1",
+        active ? "bg-text/8" : "hover:bg-text/6",
       )}
     >
       <span className="flex min-w-0 flex-1 flex-col">
