@@ -6,7 +6,7 @@ import { ServerActivity } from "./ServerActivity";
 import { ServerRows } from "./ServerRows";
 
 export async function ServerList() {
-  // At request time, as `LiveNow`: the API isn't reachable while the site is built.
+  // At request time: the API isn't reachable while the site is built.
   await connection();
   const [result, day, week, month, year] = await Promise.all([
     api.GET("/v1/servers").catch(() => undefined),

@@ -8,7 +8,7 @@ Code is written mostly by AI agents, but future contributors will read it. Write
 - run locally (local S3 on :3900, API on :8080, web on :3000): `just dev`. First time: copy `.env.example` to `.env`, then `just setup` and `just db` (database, migrations, sample data). Server API keys: `cd api && cargo run -- keys issue "<name>"`
 - after changing API routes, types or queries: `just openapi` (spec, web types, sqlx query cache)
 - format everything: `just fmt`. Free build space: `just clean`. Ship: `just deploy <env>` (`docs/deploy.md`)
-- Prerequisites: rustup (the toolchain is pinned in `api/rust-toolchain.toml`), Node 24, `just`, PostgreSQL 18, `cargo install sqlx-cli --no-default-features --features postgres`, and [Garage](https://garagehq.deuxfleurs.fr/download/) on the PATH for local S3. Deploying also needs `musl-tools`.
+- Prerequisites: rustup (the toolchain is pinned in `api/rust-toolchain.toml`), Node 26 LTS, `just`, PostgreSQL 18, `cargo install sqlx-cli --no-default-features --features postgres`, and [Garage](https://garagehq.deuxfleurs.fr/download/) on the PATH for local S3. Deploying also needs `musl-tools`.
 
 ## Layout
 - `api/` — Cargo workspace. `crates/api` is the HTTP server and background jobs, organized by feature (`runs.rs`/`runs/`, `players/`, …), with tests next to code. `crates/api/migrations/` is the schema; `api/openapi.json` and `api/.sqlx/` are generated and committed.

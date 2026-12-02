@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# One-time setup of a fresh Debian or Ubuntu VPS: Postgres 18, Caddy, Node 24, cloudflared, the firewall, the
+# One-time setup of a fresh Debian or Ubuntu VPS: Postgres 18, Caddy, Node 26, cloudflared, the firewall, the
 # sourcejump user, its database and env files. Safe to run again. Run as root through `just provision <environment>`.
 # Connecting the tunnel takes its token from the Cloudflare dashboard, one time: docs/deploy.md.
 set -euo pipefail
@@ -14,8 +14,8 @@ curl -1sLf https://dl.cloudsmith.io/public/caddy/stable/gpg.key |
   gpg --dearmor --yes -o /usr/share/keyrings/caddy-stable-archive-keyring.gpg
 chmod o+r /usr/share/keyrings/caddy-stable-archive-keyring.gpg
 curl -1sLf https://dl.cloudsmith.io/public/caddy/stable/debian.deb.txt >/etc/apt/sources.list.d/caddy-stable.list
-# Node 24 from NodeSource: https://github.com/nodesource/distributions
-curl -fsSL https://deb.nodesource.com/setup_24.x | bash -
+# Node 26 LTS from NodeSource: https://github.com/nodesource/distributions
+curl -fsSL https://deb.nodesource.com/setup_26.x | bash -
 # cloudflared from Cloudflare's repository: https://pkg.cloudflare.com/index.html
 curl -fsSL https://pkg.cloudflare.com/cloudflare-main.gpg -o /usr/share/keyrings/cloudflare-main.gpg
 echo "deb [signed-by=/usr/share/keyrings/cloudflare-main.gpg] https://pkg.cloudflare.com/cloudflared any main" \
