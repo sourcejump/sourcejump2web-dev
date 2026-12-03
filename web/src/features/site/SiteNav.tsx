@@ -1,73 +1,70 @@
 "use client";
-// Header navigation: section links on wide screens, a menu on narrow ones. Marks the current section.
-import { Menu as MenuIcon } from "lucide-react";
-import { Link } from "@/ui/Link";
+
+import { Menu as MenuIcon, ScrollText } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { classNames } from "@/ui/classNames";
-import { Menu, MenuLink } from "@/ui/Menu";
-import { communityLinks } from "./community";
+import { Link } from "@/ui/Link";
+import { Menu, MenuSeparator } from "@/ui/Menu";
 import { isCurrent, sections } from "./navigation";
 
-/**
- * On pages with a dynamic address, such as a profile, the path is only known per request. SiteHeader shows
- * `SiteNavLinks` without a current section while it streams in, so every page's shell stays static.
- */
+const ruleset = { href: "/ruleset", label: "Ruleset", Icon: ScrollText };
+
 export function SiteNav() {
   return <SiteNavLinks pathname={usePathname()} />;
 }
 
 export function SiteNavLinks({ pathname }: { pathname: string | null }) {
   return (
-    <>
-      <nav aria-label="Main" className="hidden h-full lg:block">
-        <ul className="flex h-full items-stretch gap-6">
-          {sections.map(({ href, label }) => {
-            const current = isCurrent(href, pathname);
-            return (
-              <li key={href} className="flex">
-                <Link
-                  href={href}
-                  aria-current={current ? "page" : undefined}
-                  className={classNames(
-                    "flex items-center border-b-2 pt-0.5 text-sm transition-colors duration-(--duration-fast)",
-                    current
-                      ? "border-accent text-accent"
-                      : "text-text-muted hover:text-text border-transparent",
-                  )}
-                >
-                  {label}
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      </nav>
-      {/* Ordered before the wordmark, so on a phone the menu button sits on its left. */}
-      <div className="-order-1 -ml-2 lg:hidden">
-        <Menu
-          label="Sections"
-          trigger={<MenuIcon aria-hidden className="size-5" />}
-          triggerClassName="flex size-10 items-center justify-center rounded-md text-text-muted hover:text-text"
-        >
-          {sections.map(({ href, label }) => (
-            <MenuLink
-              key={href}
-              href={href}
-              aria-current={isCurrent(href, pathname) ? "page" : undefined}
-              className="aria-[current=page]:text-accent"
-            >
-              {label}
-            </MenuLink>
-          ))}
-          <MenuLink href="/ruleset">Ruleset</MenuLink>
-          {communityLinks.map(({ label, href, Icon, size }) => (
-            <MenuLink key={href} href={href} target="_blank" rel="noreferrer">
-              <Icon aria-hidden className={size} />
-              {label}
-            </MenuLink>
-          ))}
-        </Menu>
-      </div>
-    </>
+    <div className="[&:has(:popover-open)>button]:bg-surface-overlay [&:has(:popover-open)>button]:text-text shrink-0 [&_[role=menu]]:w-60">
+      <Menu
+        label="Sections"
+        trigger={<MenuIcon aria-hidden className="size-4.5" />}
+        triggerClassName="border-border text-text-muted hover:text-text flex size-9 items-center justify-center rounded-lg border"
+      >
+        {sections.map((item) => (
+          <SectionLink key={item.href} item={item} pathname={pathname} />
+        ))}
+        <MenuSeparator />
+        <SectionLink item={ruleset} pathname={pathname} />
+      </Menu>
+    </div>
+  );
+}
+
+function SectionLink({
+  item: { href, label, Icon },
+  pathname,
+}: {
+  item: (typeof sections)[number] | typeof ruleset;
+  pathname: string | null;
+}) {
+  const current = isCurrent(href, pathname);
+  return (
+    <Link
+      href={href}
+      role="menuitem"
+      tabIndex={-1}
+      aria-current={current ? "page" : undefined}
+      className={classNames(
+        "group focus-visible:bg-surface-overlay flex h-10 items-center gap-3 rounded-md px-3 transition-colors duration-(--duration-fast) outline-none",
+        current
+          ? "bg-accent-soft text-text font-semibold"
+          : "text-text-muted hover:bg-surface-overlay hover:text-text focus-visible:text-text",
+      )}
+    >
+      <Icon
+        aria-hidden
+        className={classNames(
+          "size-4.5 shrink-0",
+          current
+            ? "text-accent"
+            : "text-text-subtle group-hover:text-text-muted",
+        )}
+      />
+      {label}
+      {current && (
+        <span aria-hidden className="bg-accent ml-auto size-1.5 rounded-full" />
+      )}
+    </Link>
   );
 }

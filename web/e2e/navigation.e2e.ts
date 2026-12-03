@@ -1,5 +1,7 @@
 // Moving between pages swaps the content in place: no full page load, and the header stays.
 import { expect, test } from "@playwright/test";
+import type { Schemas } from "../src/api/client";
+import { latestPerMap } from "../src/features/home/homeFormat";
 import { formatTime } from "../src/features/runs/time";
 
 test("following a link doesn't reload the page", async ({ page }) => {
@@ -142,4 +144,63 @@ test("map tier choices stay named and selected after filtering", async ({
   );
   await allTiers.click();
   await expect(page).not.toHaveURL(/tier=/);
+});
+
+test("all style dropdowns place Autosync immediately after Normal", async ({
+  page,
+  request,
+}) => {
+  const ruleset = await request.get("/v1/ruleset");
+  expect(ruleset.ok()).toBeTruthy();
+  const { styles }: Schemas["Ruleset"] = await ruleset.json();
+  test.skip(
+    !styles.some(({ key }) => key === "autosync"),
+    "The fixture has no Autosync style.",
+  );
+  const result = await request.get("/v1/runs?limit=1");
+  expect(result.ok()).toBeTruthy();
+  const { runs } = await result.json();
+  const [{ map, player }] = runs;
+  for (const path of [
+    "/activity",
+    "/leaderboards",
+    "/maps",
+    `/maps/${encodeURIComponent(map)}`,
+    `/players/${player.steamid64}`,
+  ]) {
+    await page.goto(path);
+    await page.getByRole("button", { name: /^Style / }).click();
+    const options = page.getByRole("menu").getByRole("menuitemradio");
+    const labels = (await options.allTextContents()).map((text) => text.trim());
+    const normal = labels.indexOf("Normal");
+    expect(normal, path).toBeGreaterThanOrEqual(0);
+    expect(labels[normal + 1], path).toBe("Autosync");
+  }
+});
+
+test("replay icon links share a rounded hover background", async ({
+  page,
+  request,
+}) => {
+  const [recent, records] = await Promise.all([
+    request.get("/v1/runs?limit=25"),
+    request.get("/v1/runs?records=true&limit=60"),
+  ]);
+  expect(recent.ok()).toBeTruthy();
+  expect(records.ok()).toBeTruthy();
+  const activityRuns: Schemas["RecentRuns"] = await recent.json();
+  const homeRuns: Schemas["RecentRuns"] = await records.json();
+  const paths = ["/maps"];
+  if (activityRuns.runs.some(({ has_replay }) => has_replay))
+    paths.push("/activity");
+  if (latestPerMap(homeRuns.runs, 10).some(({ has_replay }) => has_replay))
+    paths.push("/");
+  for (const path of paths) {
+    await page.goto(path);
+    const replay = page.getByTitle("Watch replay", { exact: true }).first();
+    await expect(replay).toHaveCSS("border-top-left-radius", "6px");
+    await expect(replay).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    await replay.hover();
+    await expect(replay).toHaveCSS("background-color", "rgb(46, 48, 54)");
+  }
 });

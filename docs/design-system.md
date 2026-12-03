@@ -77,7 +77,7 @@ Pages swap in place with no full page load. The old page fades out quickly and t
 Links never prefetch, whether in view or hovered (lead's choice, 2026-10-19). A page loads only once it's opened, and the fade covers the wait. `e2e/navigation.e2e.ts` checks that following a link doesn't reload the page.
 
 ## Layout shell (`web/src/features/site/`)
-Desktop uses a collapsible rail. Use `/` to focus search. Focus brightens the border and turns the icon blue. Live results put blue player names before lavender map names. Arrow keys select and Escape closes the dropdown. Mobile uses a sticky header. The status bar shows live counts, the ruleset and community links.
+Desktop uses a collapsible rail. Use `/` to focus search. Focus brightens the border and turns the icon blue. Live results put blue player names before lavender map names. Arrow keys select and Escape closes the dropdown. Phones and tablets use a sticky header with centered community links. The status bar shows live counts, with the ruleset and community links on desktop.
 
 ## Screenshot tests
 `npm run test:ui` (part of `just check`) screenshots `/dev/ui` wide, on a phone, with the menu open and with the dialog open, and fails on any pixel change. After an intended visual change:

@@ -13,6 +13,7 @@ import {
   viewFrom,
 } from "@/features/legacy/views";
 import { formatTime, trackName } from "@/features/runs/time";
+import { displayStyleOrder } from "@/features/ruleset/styleOrder";
 import { Card, Label } from "@/ui/Card";
 import { ChoiceBar } from "@/ui/ChoiceBar";
 import { ChoiceMenu } from "@/ui/ChoiceMenu";
@@ -28,7 +29,7 @@ export function MapBoards({
   me,
 }: {
   map: Schemas["MapDetail"];
-  /** Style keys in the ruleset's order. */
+  /** Ranked style keys in display order. */
   styleOrder: string[];
   styleNames: Record<string, string>;
   me: string | undefined;
@@ -54,7 +55,9 @@ export function MapBoards({
   const retired = map.tracks.flatMap((t) =>
     t.styles.map((s) => s.style).filter((key) => !styleOrder.includes(key)),
   );
-  const styleKeys = [...new Set([...styleOrder, ...retired])];
+  const styleKeys = displayStyleOrder([
+    ...new Set([...styleOrder, ...retired]),
+  ]);
   const hasRuns = (key: string) =>
     (track?.styles.some((s) => s.style === key) ?? false) ||
     (key === LEGACY_STYLE && trackNumber === 0 && hasLegacy);
@@ -240,7 +243,7 @@ function WorldRecordCard({ record }: { record: Schemas["WorldRecord"] }) {
       <p className="mt-1 text-3xl font-bold tabular-nums">
         <RunLink
           runId={record.run_id}
-          className="font-bold tabular-nums decoration-current underline-offset-4 hover:underline"
+          className="font-bold tabular-nums decoration-white underline-offset-4 hover:underline focus-visible:underline"
         >
           {formatTime(record.time)}
         </RunLink>

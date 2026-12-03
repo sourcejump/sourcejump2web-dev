@@ -34,6 +34,8 @@ pub struct RecentRunsQuery {
     records: Option<bool>,
     /// 1 to 100. Default 50.
     limit: Option<i64>,
+    /// Skip this many matching runs. Cannot be combined with a cursor.
+    offset: Option<i64>,
     /// Continue after this point: a `next_cursor` from an earlier page with the same filters.
     cursor: Option<String>,
 }
@@ -56,6 +58,9 @@ pub struct RecentRuns {
     /// How many runs match the filters. Only on the first page (no `cursor`): counting reads every matching
     /// run, which a list that loads a page at a time shouldn't pay for again on each page.
     pub total: Option<i64>,
+    /// The requested offset, when supplied.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub offset: Option<i64>,
     /// Number of tiers in force; None while the community hasn't set tiers, and runs then have no tier.
     pub tier_count: Option<i16>,
 }
@@ -79,6 +84,10 @@ pub struct RecentRun {
     pub placement: Option<i64>,
     /// Faster than every valid run before it on the board. Equalling the record doesn't count.
     pub world_record: bool,
+    /// The run that currently holds the record for this map, style and track.
+    pub current_record_id: Option<i64>,
+    /// The current board record in seconds.
+    pub current_record_time: Option<f64>,
     /// Seconds against the board's record when the run finished: negative for a new world record, positive
     /// when slower. None for the board's first run.
     pub gap: Option<f64>,
@@ -95,7 +104,7 @@ pub struct RecentRun {
     params(RecentRunsQuery),
     responses(
         (status = OK, body = RecentRuns),
-        (status = UNPROCESSABLE_ENTITY, description = "Not a valid tier, limit or cursor", body = ErrorBody),
+        (status = UNPROCESSABLE_ENTITY, description = "Not a valid tier, limit, offset or cursor", body = ErrorBody),
     ),
 )]
 pub async fn recent_runs(
@@ -103,7 +112,13 @@ pub async fn recent_runs(
     Query(query): Query<RecentRunsQuery>,
 ) -> Result<Json<RecentRuns>, ApiError> {
     let limit = query.limit.unwrap_or(DEFAULT_LIMIT);
-    check_page(limit, 0, MAX_LIMIT).map_err(ApiError::Invalid)?;
+    let offset = query.offset.unwrap_or(0);
+    check_page(limit, offset, MAX_LIMIT).map_err(ApiError::Invalid)?;
+    if query.offset.is_some() && query.cursor.is_some() {
+        return Err(ApiError::Invalid(
+            "offset and cursor cannot be combined".to_owned(),
+        ));
+    }
     if query.min_tier.is_some_and(|tier| tier < 1) {
         return Err(ApiError::Invalid("min_tier must be 1 or more".to_owned()));
     }
@@ -118,6 +133,7 @@ pub async fn recent_runs(
             runs: Vec::new(),
             next_cursor: None,
             total: after.is_none().then_some(0),
+            offset: query.offset,
             tier_count,
         }));
     }
@@ -126,7 +142,11 @@ pub async fn recent_runs(
         None => Some(total(&state.db, &query, tier_count.is_some()).await?),
         Some(_) => None,
     };
-    let mut runs = page(&state.db, &query, after, limit + 1, tier_count.is_some()).await?;
+    let mut runs = if total.is_some_and(|total| offset >= total) {
+        Vec::new()
+    } else {
+        page(&state.db, &query, after, limit + 1, tier_count.is_some()).await?
+    };
     let limit = usize::try_from(limit).expect("checked to be positive");
     let next_cursor = (runs.len() > limit).then(|| {
         runs.truncate(limit);
@@ -136,6 +156,7 @@ pub async fn recent_runs(
         runs,
         next_cursor: next_cursor.flatten(),
         total,
+        offset: query.offset,
         tier_count,
     }))
 }
@@ -196,7 +217,6 @@ async fn page(
     limit: i64,
     tiers_in_force: bool,
 ) -> Result<Vec<RecentRun>, sqlx::Error> {
-    let track = track_kind(query);
     // "Before" a run means earlier on its board in WR history's order: finish time, then ID. Whether a run
     // was a record is the stored `was_record` (`leaderboards/world_records.rs`), which the records filter reads
     // through its own index. `prior`, the
@@ -224,10 +244,11 @@ async fn page(
               AND ($3::smallint IS NULL OR tier.tier >= $3)
               AND ($5::timestamptz IS NULL OR (r.finished_at, r.id) < ($5, $6::bigint))
             ORDER BY r.finished_at DESC, r.id DESC
-            LIMIT $8
+            LIMIT $8 OFFSET $9
         )
         SELECT l.id, l.style, l.track, l.time, l.finished_at, l.was_record, l.tier AS "tier?", prior.best AS "best?",
                m.name AS map, place.placement AS "placement?",
+               current_record.run_id AS "current_record_id?", current_record.time AS "current_record_time?",
                EXISTS (SELECT 1 FROM replays rp WHERE rp.run_id = l.id AND rp.stored_key IS NOT NULL)
                    AS "stored!",
                p.steamid64::text AS "steamid64!", p.name, p.avatar_url, p.country_code
@@ -237,6 +258,12 @@ async fn page(
             WHERE e.map_id = l.map_id AND e.style = l.style AND e.track = l.track
               AND e.invalidated_at IS NULL AND (e.finished_at, e.id) < (l.finished_at, l.id)
         ) prior
+        LEFT JOIN LATERAL (
+            SELECT pb.run_id, pb.time FROM personal_bests pb
+            WHERE pb.map_id = l.map_id AND pb.style = l.style AND pb.track = l.track
+            ORDER BY pb.time, pb.finished_at, pb.run_id
+            LIMIT 1
+        ) current_record ON true
         JOIN maps m ON m.id = l.map_id
         JOIN players p ON p.steamid64 = l.player_steamid64
         LEFT JOIN LATERAL (
@@ -257,13 +284,14 @@ async fn page(
         ORDER BY l.finished_at DESC, l.id DESC
         "#,
         query.style,
-        track,
+        track_kind(query),
         query.min_tier,
         query.records.unwrap_or(false),
         after.map(|(finished_at, _)| finished_at),
         after.map(|(_, run_id)| run_id),
         tiers_in_force,
-        limit
+        limit,
+        query.offset.unwrap_or(0)
     )
     .fetch_all(db)
     .await?;
@@ -289,6 +317,8 @@ async fn page(
                 finished_at: row.finished_at,
                 placement: row.placement,
                 world_record: row.was_record,
+                current_record_id: row.current_record_id,
+                current_record_time: row.current_record_time,
                 // Rounded to the millisecond, as in WR history.
                 gap: row
                     .best
@@ -404,6 +434,12 @@ mod tests {
         );
         let records = list(&db, "?records=true&track=main").await;
         assert_eq!(records.len(), 2);
+        assert!(
+            main.runs
+                .iter()
+                .all(|run| run.current_record_time == Some(28.0)
+                    && run.current_record_id == Some(main.runs[1].run_id))
+        );
         // The total counts what the filters match, whatever the page size.
         let total = async |query: &str| {
             let page: RecentRuns = test_client::get(&db, &format!("/v1/runs{query}"))
@@ -432,6 +468,25 @@ mod tests {
         );
         assert_eq!(test_client::get(&db, "/v1/runs?cursor=x").await.status, 422);
         assert_eq!(test_client::get(&db, "/v1/runs?limit=0").await.status, 422);
+        let second: RecentRuns = test_client::get(&db, "/v1/runs?track=main&limit=1&offset=1")
+            .await
+            .json();
+        assert_eq!(second.offset, Some(1));
+        assert_eq!(second.total, Some(4));
+        assert_eq!(second.runs[0].time, 28.0);
+        let past_end: RecentRuns = test_client::get(&db, "/v1/runs?offset=5").await.json();
+        assert!(past_end.runs.is_empty());
+        assert!(past_end.next_cursor.is_none());
+        assert_eq!(
+            test_client::get(&db, "/v1/runs?offset=-1").await.status,
+            422
+        );
+        assert_eq!(
+            test_client::get(&db, &format!("/v1/runs?offset=0&cursor={cursor}"))
+                .await
+                .status,
+            422
+        );
 
         // An invalidated record leaves the list, and the record it had beaten is the board's best again.
         let run_id: i64 = sqlx::query_scalar("SELECT id FROM runs WHERE server_run_id = 'c'")
@@ -441,6 +496,12 @@ mod tests {
         staff::runs::invalidate_run(&db, None, run_id, None)
             .await
             .unwrap();
+        let promoted: RecentRuns = test_client::get(&db, "/v1/runs?track=main").await.json();
+        assert_eq!(
+            promoted.runs[0].current_record_id,
+            Some(promoted.runs[2].run_id)
+        );
+        assert_eq!(promoted.runs[0].current_record_time, Some(30.0));
         assert_eq!(
             list(&db, "?track=main").await,
             [

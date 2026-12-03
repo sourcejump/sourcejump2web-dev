@@ -1,6 +1,7 @@
 "use client";
 import type { Schemas } from "@/api/client";
 import { MapImage } from "@/features/maps/MapImage";
+import { runMapHref } from "@/features/runs/runMapHref";
 import { RunLink } from "@/features/runs/RunLink";
 import {
   formatDateTime,
@@ -49,7 +50,7 @@ export function PlayerList({
               <span className="hidden @3xl:inline">Time</span>
             </span>
           </TableHeaderCell>
-          <TableHeaderCell className="hidden h-8 w-44 px-3 @2xl:table-cell">
+          <TableHeaderCell className="hidden h-8 w-48 px-3 @2xl:table-cell">
             Last 30 days
           </TableHeaderCell>
           <TableHeaderCell
@@ -65,10 +66,7 @@ export function PlayerList({
           const run = player.latest_run;
           const lastActive = run?.finished_at;
           return (
-            <TableRow
-              key={player.steamid64}
-              className="relative hover:has-[[data-run-link]:hover]:bg-transparent"
-            >
+            <TableRow key={player.steamid64} className="relative">
               <TableCell className="h-13 px-3 py-1">
                 <Link
                   href={`/players/${player.steamid64}`}
@@ -101,59 +99,66 @@ export function PlayerList({
               </TableCell>
               <TableCell className="px-2 py-1">
                 {run ? (
-                  <span data-run-link className="contents">
-                    <RunLink
-                      runId={run.run_id}
-                      className="group/run hover:bg-surface-overlay relative z-10 flex min-w-0 items-center gap-2 rounded-md px-1 py-1 transition-colors duration-(--duration-fast) @xl:px-2"
-                    >
-                      {run.map_image && (
-                        <MapImage
-                          image={run.map_image}
-                          size="thumb"
-                          className="hidden @xl:block"
-                        />
-                      )}
-                      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                        <span className="flex min-w-0 items-center gap-1.5">
-                          <span
-                            className="group-hover/run:text-accent truncate font-semibold"
-                            title={run.map}
-                          >
+                  <div className="flex min-w-0 items-center gap-2 px-1 @xl:px-2">
+                    {run.map_image && (
+                      <MapImage
+                        image={run.map_image}
+                        size="thumb"
+                        className="hidden @xl:block"
+                      />
+                    )}
+                    <div className="grid-cols-fill-auto grid min-w-0 flex-1 items-center gap-x-2 gap-y-0.5">
+                      <div className="col-span-2 flex min-w-0 items-center gap-1.5 @3xl:col-span-1">
+                        <Link
+                          href={runMapHref(run)}
+                          className="hover:text-accent focus-visible:text-accent relative z-10 -mx-1 -my-1 flex min-w-0 px-1 py-1 text-sm font-semibold"
+                          title={run.map}
+                        >
+                          <span className="wrap-anywhere whitespace-normal @xl:truncate">
                             {run.map}
                           </span>
-                          {run.tier != null && tierCount != null && (
-                            <span className="hidden @md:contents">
-                              <TierBadge
-                                tier={run.tier}
-                                tierCount={tierCount}
-                              />
-                            </span>
+                        </Link>
+                        {run.tier != null && tierCount != null && (
+                          <span className="-order-1 shrink-0 @xl:order-none">
+                            <TierBadge tier={run.tier} tierCount={tierCount} />
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-text-muted flex min-w-0 items-baseline gap-x-1 text-xs whitespace-nowrap tabular-nums @3xl:contents">
+                        {run.placement != null && (
+                          <span className="@3xl:hidden">
+                            #{run.placement} ·
+                          </span>
+                        )}
+                        <RunLink
+                          runId={run.run_id}
+                          className="text-text relative z-10 -mx-1 -my-1 w-fit px-1 py-1 font-semibold whitespace-nowrap tabular-nums decoration-white underline-offset-4 hover:underline focus-visible:underline @3xl:justify-self-end @3xl:text-xs"
+                        >
+                          {formatTime(run.time)}
+                        </RunLink>
+                        <span
+                          className="text-text-muted truncate @3xl:text-xs"
+                          title={styleNames[run.style] ?? run.style}
+                        >
+                          <span aria-hidden className="@3xl:hidden">
+                            ·{" "}
+                          </span>
+                          {[
+                            styleNames[run.style] ?? run.style,
+                            run.track > 0 && trackName(run.track),
+                          ]
+                            .filter(Boolean)
+                            .join(" · ")}
+                          {run.placement != null && (
+                            <span className="hidden @3xl:inline">{` · #${run.placement}`}</span>
                           )}
                         </span>
-                        <span className="@3xl:hidden">
-                          <LatestTime run={run} />
-                        </span>
-                        <span className="text-text-muted flex min-w-0 items-center gap-1.5 text-xs">
-                          <span className="truncate">
-                            {[
-                              styleNames[run.style] ?? run.style,
-                              run.track > 0 && trackName(run.track),
-                              run.placement != null && `#${run.placement}`,
-                            ]
-                              .filter(Boolean)
-                              .join(" · ")}
-                          </span>
-                          <span className="ml-auto shrink-0 @3xl:hidden">
-                            <Highlight run={run} compact />
-                          </span>
-                        </span>
-                      </span>
-                      <span className="hidden shrink-0 flex-col items-end gap-0.5 @3xl:flex">
-                        <LatestTime run={run} />
+                      </div>
+                      <span className="justify-self-end">
                         <Highlight run={run} />
                       </span>
-                    </RunLink>
-                  </span>
+                    </div>
+                  </div>
                 ) : (
                   <span className="text-text-muted px-1 text-xs">
                     No 2.0 runs
@@ -177,14 +182,6 @@ export function PlayerList({
   );
 }
 
-function LatestTime({ run }: { run: LatestRun }) {
-  return (
-    <span className="text-text text-xs font-semibold tabular-nums">
-      {formatTime(run.time)}
-    </span>
-  );
-}
-
 /** How long ago the run finished. Counted from now, which differs between the server's render and the browser's. */
 function Since({ iso }: { iso: string }) {
   return (
@@ -198,13 +195,7 @@ function Since({ iso }: { iso: string }) {
  * What the run did, when it did something: a world record, a new personal best (by how much), or the player's
  * first finish on that board. A run that didn't beat their best shows nothing.
  */
-function Highlight({
-  run,
-  compact = false,
-}: {
-  run: LatestRun;
-  compact?: boolean;
-}) {
+function Highlight({ run }: { run: LatestRun }) {
   const className = "h-4 px-1 font-medium normal-case tracking-normal";
   if (run.world_record) {
     const lead = (run.runner_up_time ?? run.time) - run.time;
@@ -223,7 +214,8 @@ function Highlight({
   if (run.previous_best == null) {
     return (
       <Badge className={className} title="First finish">
-        {compact ? "First" : "First finish"}
+        <span className="@3xl:hidden">First</span>
+        <span className="hidden @3xl:inline">First finish</span>
       </Badge>
     );
   }

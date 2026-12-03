@@ -1,14 +1,15 @@
 // The newest world records, one per map: the player, the map with its tier, then the time (which opens the
 // run's stats), how much it took off the previous record, and a button straight to the replay.
 import { Timer } from "lucide-react";
-import { REPLAY_ANCHOR } from "@/features/replays/anchor";
+import { ReplayIconLink } from "@/features/replays/ReplayLink";
 import { RunLink } from "@/features/runs/RunLink";
 import { formatSince, formatTime, trackName } from "@/features/runs/time";
 import { Avatar } from "@/ui/Avatar";
 import { Flag } from "@/ui/Flag";
 import { Link } from "@/ui/Link";
 import { TierBadge } from "@/ui/TierBadge";
-import { type RecentRun, runMapHref } from "./homeFormat";
+import type { RecentRun } from "./homeFormat";
+import { runMapHref } from "@/features/runs/runMapHref";
 import { Empty, Panel } from "./HomePanel";
 
 // Each row borrows the list's columns (a subgrid), so the map column starts at the same place on every row
@@ -119,7 +120,7 @@ function RecordRow({
           <span className="flex items-baseline gap-1.5">
             <RunLink
               runId={run.run_id}
-              className="hover:text-accent text-sm font-bold tabular-nums transition-colors duration-(--duration-fast)"
+              className="text-sm font-bold tabular-nums decoration-white underline-offset-4 hover:underline focus-visible:underline"
             >
               {formatTime(run.time)}
             </RunLink>
@@ -142,32 +143,14 @@ function RecordRow({
           </time>
         </div>
         {run.has_replay ? (
-          <Link
-            href={`/runs/${run.run_id}#${REPLAY_ANCHOR}`}
-            aria-label={`Watch ${run.player.name}'s replay on ${run.map}`}
-            title="Watch replay"
-            className="border-border bg-surface-raised text-text-muted hover:border-accent/40 hover:bg-accent-soft hover:text-accent grid size-8 shrink-0 place-items-center rounded-lg border transition-colors duration-(--duration-fast)"
-          >
-            <PlayGlyph />
-          </Link>
+          <ReplayIconLink
+            runId={run.run_id}
+            label={`Watch ${run.player.name}'s replay on ${run.map}`}
+          />
         ) : (
-          <span className="size-8 shrink-0" aria-hidden />
+          <span className="size-6 shrink-0" aria-hidden />
         )}
       </div>
     </li>
-  );
-}
-
-/** A play triangle drawn to sit in the middle of its box: lucide's leans right of centre at this size. */
-function PlayGlyph() {
-  return (
-    <svg
-      aria-hidden
-      viewBox="0 0 24 24"
-      className="size-3.5"
-      fill="currentColor"
-    >
-      <path d="M6.5 5.6v12.8a1 1 0 0 0 1.52.85l10.2-6.4a1 1 0 0 0 0-1.7L8.02 4.75A1 1 0 0 0 6.5 5.6Z" />
-    </svg>
   );
 }
