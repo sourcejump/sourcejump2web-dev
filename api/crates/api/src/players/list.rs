@@ -174,13 +174,12 @@ pub async fn list_players(
             let listed = recently_active(&state.db, after, limit + 1).await?;
             (listed, recently_active_count(&state.db).await?, None)
         }
-        Some(q) => match SteamId64::parse_any(q) {
-            Some(steamid64) => {
+        Some(q) => {
+            if let Some(steamid64) = SteamId64::parse_any(q) {
                 let listed = by_steamid(&state.db, steamid64).await?;
                 let total = i64::try_from(listed.len()).expect("at most one player");
                 (listed, total, None)
-            }
-            None => {
+            } else {
                 let offset = match cursor {
                     None => 0,
                     Some(cursor) => cursor
@@ -192,7 +191,7 @@ pub async fn list_players(
                 let (listed, total) = by_name(&state.db, q, offset, limit + 1).await?;
                 (listed, total, Some(offset))
             }
-        },
+        }
     };
     let page_size = usize::try_from(limit).expect("checked to be positive");
     let more = listed.len() > page_size;
