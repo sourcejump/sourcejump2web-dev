@@ -30,9 +30,8 @@ const ACTIVITY_DAYS: i32 = 30;
 
 #[derive(Debug, Deserialize, IntoParams)]
 pub struct PlayersQuery {
-    /// Part of a name, or a Steam ID in any form. Leave out for recently active players. Names that are
-    /// exactly the search come first, then names starting with it, then names containing it; near misses
-    /// for a typo come last, closest first.
+    /// A case-insensitive name substring, or a Steam ID in any form. Leave out for recently active players.
+    /// Exact names come first, then names starting with the search, then names containing it.
     q: Option<String>,
     /// 1 to 100. Default 20.
     limit: Option<i64>,
@@ -78,6 +77,8 @@ pub struct LatestRun {
     pub tier: Option<i16>,
     /// Seconds.
     pub time: f64,
+    /// The second leaderboard entry's time when this run still holds the record.
+    pub runner_up_time: Option<f64>,
     /// By the game server's clock.
     pub finished_at: DateTime<Utc>,
     /// Where the run placed on its board when it finished, as on the Activity page. None when it didn't beat
@@ -108,6 +109,7 @@ struct RunRow {
     track: Option<i16>,
     tier: Option<i16>,
     time: Option<f64>,
+    runner_up_time: Option<f64>,
     finished_at: Option<DateTime<Utc>>,
     world_record: Option<bool>,
     previous_best: Option<f64>,
@@ -127,6 +129,7 @@ impl RunRow {
             track: self.track?,
             tier: self.tier,
             time: self.time?,
+            runner_up_time: self.runner_up_time,
             finished_at: self.finished_at?,
             placement: self.placement,
             world_record: self.world_record.unwrap_or(false),
@@ -144,7 +147,7 @@ impl RunRow {
     params(PlayersQuery),
     responses(
         (status = OK, body = PlayerList),
-        (status = UNPROCESSABLE_ENTITY, description = "Search too short, or limit or cursor not valid", body = ErrorBody),
+        (status = UNPROCESSABLE_ENTITY, description = "Limit or cursor not valid", body = ErrorBody),
     ),
 )]
 pub async fn list_players(
@@ -171,18 +174,12 @@ pub async fn list_players(
             let listed = recently_active(&state.db, after, limit + 1).await?;
             (listed, recently_active_count(&state.db).await?, None)
         }
-        Some(q) => match SteamId64::parse_any(q) {
-            Some(steamid64) => {
+        Some(q) => {
+            if let Some(steamid64) = SteamId64::parse_any(q) {
                 let listed = by_steamid(&state.db, steamid64).await?;
                 let total = i64::try_from(listed.len()).expect("at most one player");
                 (listed, total, None)
-            }
-            None if q.chars().count() < 2 => {
-                return Err(ApiError::Invalid(
-                    "search for at least 2 characters".to_owned(),
-                ));
-            }
-            None => {
+            } else {
                 let offset = match cursor {
                     None => 0,
                     Some(cursor) => cursor
@@ -194,7 +191,7 @@ pub async fn list_players(
                 let (listed, total) = by_name(&state.db, q, offset, limit + 1).await?;
                 (listed, total, Some(offset))
             }
-        },
+        }
     };
     let page_size = usize::try_from(limit).expect("checked to be positive");
     let more = listed.len() > page_size;
@@ -306,7 +303,6 @@ async fn by_name(
     limit: i64,
 ) -> Result<(Vec<Listed>, i64), sqlx::Error> {
     let pattern = name_search::contains_pattern(q);
-    let mut tx = name_search::begin(db).await?;
     // Every match is found and ordered to take a page, so counting them alongside costs nothing more.
     let rows = sqlx::query!(
         r#"
@@ -315,30 +311,25 @@ async fn by_name(
         FROM (
             SELECT p.steamid64, p.name, p.avatar_url, p.country_code, (SELECT max(finished_at) FROM runs
                           WHERE player_steamid64 = p.steamid64 AND invalidated_at IS NULL) AS last_run_at
-            FROM players p WHERE p.name ILIKE $1 ESCAPE '\' OR $4 <% p.name
+            FROM players p WHERE p.name ILIKE $1 ESCAPE '\'
             UNION ALL
             SELECT lp.steamid64, lp.name, lp.avatar_url, lp.country_code, NULL
             FROM legacy_players lp
-            WHERE (lp.name ILIKE $1 ESCAPE '\' OR $4 <% lp.name)
+            WHERE lp.name ILIKE $1 ESCAPE '\'
               AND NOT EXISTS (SELECT 1 FROM players WHERE steamid64 = lp.steamid64)
         ) matches
-        -- The closest names first: exactly the search, then starting with it, then containing it, then near
-        -- misses by closeness; within each, whoever played last, then by ID so pages never overlap.
         ORDER BY CASE WHEN lower(name) = lower($3) THEN 0 WHEN starts_with(lower(name), lower($3)) THEN 1
-                      WHEN name ILIKE $1 ESCAPE '\' THEN 2 ELSE 3 END,
-                 CASE WHEN name NOT ILIKE $1 ESCAPE '\' THEN word_similarity($4, name) END DESC NULLS LAST,
+                      ELSE 2 END,
                  last_run_at DESC NULLS LAST, name, steamid64
-        LIMIT $2 OFFSET $5
+        LIMIT $2 OFFSET $4
         "#,
         pattern,
         limit,
         q,
-        name_search::near_miss_term(q),
         offset
     )
-    .fetch_all(&mut *tx)
+    .fetch_all(db)
     .await?;
-    tx.commit().await?;
     let total = rows.first().map_or(0, |row| row.total);
     let players = rows
         .into_iter()
@@ -352,7 +343,7 @@ async fn by_name(
     Ok((players, total))
 }
 
-/// Adds each listed player's latest valid run and their runs per day over the last 30 days (`activity.rs`),
+/// Adds each listed player's latest valid run and runs per day over the last 30 days,
 /// in one query each for the whole page. The run's placement and `previous_best` count only the valid runs before it on its board
 /// (finish time, then ID), the order `runs/recent.rs` uses for the Activity page.
 async fn with_runs(
@@ -370,6 +361,7 @@ async fn with_runs(
         r#"
         SELECT p.id AS "steamid64!", latest.id AS "run_id?", m.name AS "map?", latest.style AS "style?",
                latest.track AS "track?", tier.tier AS "tier?", latest.time AS "time?",
+               board.runner_up_time AS "runner_up_time?",
                latest.finished_at AS "finished_at?", latest.was_record AS "world_record?",
                mine.best AS "previous_best?", place.placement AS "placement?",
                ci.id AS "image_id?", ci.key AS "image_key?", ci.focus AS "image_focus?"
@@ -383,6 +375,15 @@ async fn with_runs(
         LEFT JOIN maps m ON m.id = latest.map_id
         LEFT JOIN map_images ci ON ci.map_id = latest.map_id AND ci.position = 0
         LEFT JOIN current_map_tiers tier ON $2 AND tier.map_id = latest.map_id AND tier.track = latest.track
+        LEFT JOIN LATERAL (
+            SELECT CASE WHEN count(*) = 2 AND min(time) = latest.time
+                             AND bool_or(run_id = latest.id) THEN max(time) END AS runner_up_time
+            FROM (
+                SELECT run_id, time FROM personal_bests
+                WHERE map_id = latest.map_id AND style = latest.style AND track = latest.track
+                ORDER BY time LIMIT 2
+            ) fastest
+        ) board ON latest.was_record
         LEFT JOIN LATERAL (
             SELECT min(e.time) AS best FROM runs e
             WHERE e.map_id = latest.map_id AND e.style = latest.style AND e.track = latest.track
@@ -463,7 +464,7 @@ mod tests {
         assert_eq!(names(&db, "/v1/players?q=%25_").await, ["50%_off"]);
         assert_eq!(names(&db, "/v1/players?q=__").await, Vec::<String>::new());
         assert_eq!(names(&db, "/v1/players?q=%5BU:1:22202%5D").await, ["gabe"]);
-        assert_eq!(test_client::get(&db, "/v1/players?q=g").await.status, 422);
+        assert_eq!(names(&db, "/v1/players?q=g").await, ["gabe"]);
     }
 
     #[sqlx::test]
@@ -477,11 +478,10 @@ mod tests {
         }
 
         assert_eq!(names(&db, "/v1/players?q=Gabe").await, ["gabe", "xgabe"]);
-        // A near miss comes last, and only when it's close.
-        let mut cat = run("c", 25.0);
-        cat["player"] = json!({ "steamid64": "76561197960287932", "name": "strafe_cat" });
-        test_client::post(&db, "/v1/runs", Some(&key), &cat).await;
-        assert_eq!(names(&db, "/v1/players?q=strafecat").await, ["strafe_cat"]);
+        let mut near = run("c", 25.0);
+        near["player"] = json!({ "steamid64": "76561197960287932", "name": "gab" });
+        test_client::post(&db, "/v1/runs", Some(&key), &near).await;
+        assert_eq!(names(&db, "/v1/players?q=Gabe").await, ["gabe", "xgabe"]);
         assert_eq!(names(&db, "/v1/players?q=zzz").await, Vec::<String>::new());
     }
 
@@ -507,6 +507,7 @@ mod tests {
             run_by("a", 1, "bhop_badges", 30.0, 50),
             run_by("b", 0, "bhop_badges", 32.0, 40),
             run_by("c", 0, "bhop_badges", 29.5, 30),
+            run_by("e", 0, "bhop_badges", 31.0, 25),
             run_by("d", 1, "bhop_arcane", 12.0, 20),
         ] {
             test_client::post(&db, "/v1/runs", Some(&key), &body).await;
@@ -526,15 +527,23 @@ mod tests {
             (run.placement, run.world_record, run.previous_best),
             (Some(1), true, None)
         );
-        // Beating their own 32 s made gabe's 29.5 s the new record, ahead of player1's 30 s.
-        let run = gabe.latest_run.as_ref().unwrap();
-        assert_eq!(
-            (run.placement, run.world_record, run.previous_best),
-            (Some(1), true, Some(32.0))
-        );
+        assert_eq!(run.runner_up_time, None);
+
+        let latest = gabe.latest_run.as_ref().unwrap();
+        assert_eq!(latest.time, 31.0);
+        assert_eq!(latest.placement, None);
+        assert_eq!(latest.previous_best, Some(29.5));
+        assert_eq!(latest.runner_up_time, None);
         assert_eq!(gabe.activity.len(), 30);
-        assert_eq!(gabe.activity.iter().sum::<i32>(), 2);
+        assert_eq!(gabe.activity.iter().sum::<i32>(), 3);
         assert!(page.next_cursor.is_none());
+
+        let body = run_by("f", 0, "bhop_badges", 29.0, 10);
+        test_client::post(&db, "/v1/runs", Some(&key), &body).await;
+        let page = list(&db, "/v1/players").await;
+        let record = page.players[0].latest_run.as_ref().unwrap();
+        assert!(record.world_record);
+        assert_eq!(record.runner_up_time, Some(30.0));
     }
 
     #[sqlx::test]

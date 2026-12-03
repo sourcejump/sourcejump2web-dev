@@ -6,7 +6,7 @@ import { Suspense } from "react";
 import { monthRunTotals, onlineSummary } from "@/features/home/homeData";
 import { classNames } from "@/ui/classNames";
 import { Link } from "@/ui/Link";
-import { communityLinks } from "./community";
+import { CommunityLinks } from "./CommunityLinks";
 
 const number = new Intl.NumberFormat("en");
 
@@ -25,29 +25,10 @@ export function StatusBar() {
         <ScrollText aria-hidden className="size-4" />
         Ruleset
       </Link>
-      <nav
-        aria-label="Community"
+      <CommunityLinks
         className="hidden flex-1 items-center justify-end gap-0.5 lg:flex"
-      >
-        {communityLinks.map(({ label, href, Icon, size }) => (
-          <a
-            key={href}
-            href={href}
-            target="_blank"
-            rel="noreferrer"
-            aria-label={label}
-            title={label}
-            className="hover:bg-surface-raised hover:text-text max-compact:size-7 flex size-8 items-center justify-center rounded-md transition-colors duration-(--duration-fast) [&_svg]:block [&_svg]:shrink-0"
-          >
-            <Icon
-              className={classNames(
-                size,
-                label === "Instagram" && "-translate-x-px translate-y-px",
-              )}
-            />
-          </a>
-        ))}
-      </nav>
+        linkClassName="size-8 max-compact:size-7"
+      />
     </footer>
   );
 }
@@ -105,7 +86,7 @@ async function Figures() {
         </li>
       )}
       {runs != null && (
-        <li className="lg:px-4" title="Runs this month">
+        <li className="lg:px-4" data-tooltip="Runs this month">
           <span className="text-text max-lg:text-sm max-lg:font-semibold">
             {number.format(runs)}
           </span>{" "}
@@ -114,7 +95,7 @@ async function Figures() {
         </li>
       )}
       {records != null && (
-        <li className="lg:hidden" title="World records this month">
+        <li className="lg:hidden" data-tooltip="World records this month">
           <span className="text-text text-sm font-semibold">
             {number.format(records)}
           </span>

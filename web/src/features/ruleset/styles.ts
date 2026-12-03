@@ -1,8 +1,9 @@
 // The ranked styles' display names and order, from the current ruleset.
 import { currentRuleset } from "./currentRuleset";
+import { displayStyleOrder } from "./styleOrder";
 
 export interface Styles {
-  /** Style keys in the ruleset's order. */
+  /** Style keys in display order. */
   keys: string[];
   /** The style's name, or its key for a style the current ruleset no longer ranks. */
   name: (key: string) => string;
@@ -16,7 +17,7 @@ export async function currentStyles(): Promise<Styles> {
   if (autosync > 1) styles.splice(1, 0, ...styles.splice(autosync, 1));
   const names = new Map(styles.map((style) => [style.key, style.name]));
   return {
-    keys: styles.map((style) => style.key),
+    keys: displayStyleOrder(styles.map((style) => style.key)),
     name: (key) => names.get(key) ?? key,
   };
 }

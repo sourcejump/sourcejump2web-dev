@@ -325,7 +325,7 @@ export function ImagesCard({ map, images }: { map: string; images: Image[] }) {
                       size="sm"
                       variant="ghost"
                       aria-label="Make cover"
-                      title="Make cover"
+                      data-tooltip="Make cover"
                       disabled={action.busy}
                       onClick={() => move(index, -index)}
                       className="px-1.5"
@@ -337,7 +337,7 @@ export function ImagesCard({ map, images }: { map: string; images: Image[] }) {
                     size="sm"
                     variant="ghost"
                     aria-label="Remove"
-                    title="Remove"
+                    data-tooltip="Remove"
                     onClick={() => setRemoving(image)}
                     className="px-1.5"
                   >

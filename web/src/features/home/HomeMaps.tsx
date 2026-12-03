@@ -75,7 +75,7 @@ function MapCard({
             <Trophy aria-hidden className="text-gold size-3.5 shrink-0" />
             <RunLink
               runId={record.run_id}
-              className="text-text hover:text-accent shrink-0 text-xs font-bold tabular-nums transition-colors duration-(--duration-fast)"
+              className="text-text shrink-0 text-xs font-bold tabular-nums decoration-white underline-offset-4 hover:underline focus-visible:underline"
             >
               {formatTime(record.time)}
             </RunLink>

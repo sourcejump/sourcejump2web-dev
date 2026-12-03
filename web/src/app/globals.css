@@ -2,6 +2,8 @@
 @import "tailwindcss";
 @import "../ui/tokens.css";
 @import "../ui/motion.css";
+@import "../ui/controls.css";
+@import "../features/home/HomeBeginnerGuide.css";
 
 /* Styles for when the side panel is collapsed: `<html data-rail="collapsed">`, set by RailToggle. */
 @custom-variant rail-collapsed (&:where([data-rail="collapsed"], [data-rail="collapsed"] *));

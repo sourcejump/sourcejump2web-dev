@@ -7,6 +7,7 @@ const countryNames = new Intl.DisplayNames(["en"], { type: "region" });
 
 // The 4:3 drawings lose a pixel top and bottom, so stripes stay on whole pixels.
 const sizes = {
+  sm: "h-3 w-4.5 rounded-[2px]",
   md: "h-4 w-6 rounded-[2px]",
   lg: "h-5.5 w-8 rounded-[3px]",
 };
@@ -37,7 +38,7 @@ export function Flag({
     <span
       role="img"
       aria-label={label}
-      title={hint ? undefined : label}
+      data-tooltip={hint ? undefined : label}
       tabIndex={hint ? 0 : undefined}
       className={classNames(
         `fi-${valid.toLowerCase()} inline-block shrink-0 bg-cover bg-center align-middle`,
@@ -51,7 +52,7 @@ export function Flag({
     <span
       role="img"
       aria-label={label}
-      title={hint ? undefined : label}
+      data-tooltip={hint ? undefined : label}
       tabIndex={hint ? 0 : undefined}
       className={classNames(
         "bg-surface-raised text-text-subtle inline-flex shrink-0 items-center justify-center align-middle",

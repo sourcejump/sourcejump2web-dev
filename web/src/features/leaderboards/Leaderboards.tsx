@@ -18,7 +18,7 @@ import {
 import { PointsNote } from "./PointsNote";
 import { loadStandings } from "./standingsData";
 import { StandingsTable } from "./StandingsTable";
-import { LeaderboardSearchBox } from "./LeaderboardSearch";
+import { LiveSearch } from "@/features/site/LiveSearch";
 
 export async function Leaderboards({
   sort: requestedSort,
@@ -54,7 +54,10 @@ export async function Leaderboards({
         className="border-border bg-surface min-w-0 overflow-hidden rounded-xl border"
       >
         <div className="border-border flex flex-col gap-2 border-b p-3 sm:flex-row sm:items-center sm:justify-between">
-          <LeaderboardSearchBox
+          <LiveSearch
+            action="/leaderboards"
+            placeholder="Search players"
+            maxLength={80}
             q={filters.q ?? ""}
             keep={Object.fromEntries(searchKeep.entries())}
           />

@@ -468,7 +468,7 @@ export function ZoneEditor({
                   variant="ghost"
                   size="sm"
                   aria-label={fullscreen ? "Exit fullscreen" : "Fullscreen"}
-                  title={fullscreen ? "Exit fullscreen" : "Fullscreen"}
+                  data-tooltip={fullscreen ? "Exit fullscreen" : "Fullscreen"}
                   onClick={toggleFullscreen}
                   className="px-1.5"
                 >

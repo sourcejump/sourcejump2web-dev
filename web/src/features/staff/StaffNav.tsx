@@ -60,7 +60,6 @@ export function StaffNav({
               key={href}
               href={href}
               aria-current={current?.href === href ? "page" : undefined}
-              className="aria-[current=page]:text-accent"
             >
               <Icon aria-hidden />
               {label}

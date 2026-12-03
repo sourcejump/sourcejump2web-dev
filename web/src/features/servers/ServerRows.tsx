@@ -1,151 +1,141 @@
 "use client";
-// The Servers page's list. Everyone gets the listed servers rendered on the server; staff who hold
-// manage_servers then get every server from the browser, unlisted ones included, with their tools. A
-// Public / Whitelist switch shows whitelist servers apart, filtered here so the page's
-// server render is the same whichever is picked. Nothing caches that render yet; it is built per request.
+
 import { useSearchParams } from "next/navigation";
-import type { CSSProperties, ReactNode } from "react";
 import type { Schemas } from "@/api/client";
+import type { ServerPlayersPreview } from "@/features/home/ServerPlayers";
 import { StaffServerRow } from "@/features/staff/servers/StaffServerRow";
 import { useStaffServers } from "@/features/staff/servers/useStaffServers";
-import { Card } from "@/ui/Card";
-import { ChoiceBar } from "@/ui/ChoiceBar";
 import { classNames } from "@/ui/classNames";
 import { LinkTabs } from "@/ui/LinkTabs";
 import { ServerRow } from "./ServerRow";
+import { serverAddress } from "./serverAddressFormat";
+
+type Server = Schemas["ListedServer"];
+type StaffServer = Schemas["StaffServer"];
+type View = "public" | "whitelist" | "staff";
+export interface ServerPreview {
+  rosters: Record<string, ServerPlayersPreview>;
+  staffCases: StaffServer[];
+}
 
 export function ServerRows({
   servers,
+  preview,
 }: {
-  servers: Schemas["ListedServer"][];
+  servers: Server[];
+  preview?: ServerPreview;
 }) {
+  return preview ? (
+    <ServerDirectory servers={servers} preview={preview} />
+  ) : (
+    <LiveDirectory servers={servers} />
+  );
+}
+
+function LiveDirectory({ servers }: { servers: Server[] }) {
   const staff = useStaffServers();
-  const whitelist = useSearchParams().get("view") === "whitelist";
-
-  if (staff) {
-    if (staff.servers.length === 0) {
-      return (
-        <Card className="text-text-muted">
-          No server has sent a heartbeat or been listed yet.
-        </Card>
-      );
-    }
-    // A server listed before it was ever heard from has no mark to read, so it stays under Public.
-    const marked = (server: Schemas["StaffServer"]) =>
-      server.server?.whitelist ?? false;
-    const shown = staff.servers.filter(
-      (server) => marked(server) === whitelist,
-    );
-    return (
-      <View
-        whitelist={whitelist}
-        hasWhitelist={staff.servers.some(marked)}
-        pairs={false}
-        rows={shown.map((server) => ({
-          address: server.address,
-          row: <StaffServerRow server={server} onChanged={staff.reload} />,
-        }))}
-      />
-    );
-  }
-
-  if (servers.length === 0) {
-    return (
-      <Card className="text-text-muted">
-        No listed server has been online in the last day.
-      </Card>
-    );
-  }
-  const shown = servers.filter((server) => server.whitelist === whitelist);
-  return (
-    <View
-      whitelist={whitelist}
-      hasWhitelist={servers.some((server) => server.whitelist)}
-      rows={shown.map((server, index) => ({
-        address: `${server.ip}:${server.port}`,
-        row: <ServerRow server={server} eager={index < 2} />,
-      }))}
-    />
-  );
+  return <ServerDirectory servers={servers} staff={staff} />;
 }
 
-/**
- * The switch, when there's a whitelist server to switch to (or the Whitelist view is open, so there's a way
- * back), then the rows or a note that the view is empty.
- */
-function View({
-  whitelist,
-  hasWhitelist,
-  pairs = true,
-  rows,
+function ServerDirectory({
+  servers,
+  preview,
+  staff,
 }: {
-  whitelist: boolean;
-  hasWhitelist: boolean;
-  /** Staff rows need the whole width for their tools. */
-  pairs?: boolean;
-  rows: { address: string; row: ReactNode }[];
+  servers: Server[];
+  preview?: ServerPreview;
+  staff?: ReturnType<typeof useStaffServers>;
 }) {
+  const params = useSearchParams();
+  const requested = params.get("view");
+  const view: View =
+    requested === "whitelist" || (requested === "staff" && preview)
+      ? requested
+      : "public";
+  const whitelist = view === "whitelist";
+  const staffRows = view === "staff" ? preview?.staffCases : staff?.servers;
+  const hasWhitelist = staff
+    ? staff.servers.some(({ server }) => server?.whitelist)
+    : servers.some(({ whitelist }) => whitelist);
+  const shown = staffRows
+    ? staffRows.filter(
+        ({ server }) =>
+          view === "staff" || (server?.whitelist ?? false) === whitelist,
+      )
+    : servers.filter((server) => server.whitelist === whitelist);
+
+  const tabs = [
+    { value: "public", label: "Public" },
+    { value: "whitelist", label: "Whitelist" },
+  ];
+  if (preview) tabs.push({ value: "staff", label: "Staff cases" });
+
   return (
-    <div className="flex flex-col gap-4">
-      {(hasWhitelist || whitelist) && (
-        <ChoiceBar>
+    <section
+      aria-labelledby="servers"
+      className="border-border bg-surface @container min-w-0 rounded-xl border"
+    >
+      <header className="border-border flex flex-wrap items-center justify-between gap-2 border-b px-3 py-2.5">
+        <div className="flex items-center gap-2">
+          <h2 id="servers" className="text-sm font-semibold">
+            Servers
+          </h2>
+          {preview && (
+            <span className="text-text-muted text-xs">Sample data</span>
+          )}
+        </div>
+        {(hasWhitelist || whitelist || preview) && (
           <LinkTabs
-            label="Servers"
-            className="ml-auto"
-            tabs={[
-              { href: "/servers", label: "Public", current: !whitelist },
-              {
-                href: "/servers?view=whitelist",
-                label: "Whitelist",
-                current: whitelist,
-              },
-            ]}
+            label="Server lists"
+            tabs={tabs.map(({ value, label }) => {
+              const query = new URLSearchParams();
+              if (preview) query.set("preview", "mock");
+              if (value !== "public") query.set("view", value);
+              return {
+                href: query.size ? `/servers?${query}` : "/servers",
+                label,
+                current: view === value,
+              };
+            })}
           />
-        </ChoiceBar>
-      )}
-      {rows.length > 0 ? (
-        <Rows rows={rows} pairs={pairs} />
-      ) : (
-        <Card className="text-text-muted">
-          {whitelist
-            ? "No whitelist server has been online in the last day."
-            : "No public server has been online in the last day."}
-        </Card>
-      )}
-    </div>
-  );
-}
-
-/** Keyed by address, so a row the public list already showed stays put when the staff list replaces it. */
-function Rows({
-  rows,
-  pairs,
-}: {
-  rows: { address: string; row: ReactNode }[];
-  pairs: boolean;
-}) {
-  return (
-    <div className="@container">
-      <ul
-        className={classNames(
-          "grid gap-2",
-          pairs && "lg:grid-cols-2 @lg:max-sm:grid-cols-2",
         )}
-      >
-        {rows.map(({ address, row }, index) => (
-          <li
-            key={address}
-            className="motion-enter"
-            style={
-              {
-                "--motion-delay": `${Math.min(index, 12) * 25}ms`,
-              } as CSSProperties
-            }
-          >
-            {row}
-          </li>
-        ))}
-      </ul>
-    </div>
+      </header>
+      {shown.length ? (
+        <ul
+          className={classNames("grid gap-3 p-3", !staff && "@xl:grid-cols-2")}
+        >
+          {shown.map((row, index) => {
+            if ("address" in row)
+              return (
+                <li key={row.address} className="min-w-0">
+                  <StaffServerRow
+                    server={row}
+                    onChanged={staff?.reload}
+                    previewPlayers={preview?.rosters[row.address]}
+                  />
+                </li>
+              );
+            const address = serverAddress(row);
+            return (
+              <li key={address} className="min-w-0">
+                <ServerRow
+                  server={row}
+                  eager={index < 2}
+                  previewPlayers={preview?.rosters[address]}
+                />
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        <p className="text-text-muted p-4 text-sm">
+          {whitelist
+            ? "No whitelist server has checked in during the last day."
+            : staff && staff.servers.length === 0
+              ? "No server has sent a heartbeat or been listed yet."
+              : "No public server has checked in during the last day."}
+        </p>
+      )}
+    </section>
   );
 }

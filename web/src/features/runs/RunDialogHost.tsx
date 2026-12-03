@@ -12,12 +12,13 @@ import { Button, ButtonLink } from "@/ui/Button";
 import { Dialog } from "@/ui/Dialog";
 import { Tooltip } from "@/ui/Tooltip";
 import { RunDetailList } from "./RunDetailList";
+import { recordRunnerUp } from "./recordRunnerUp";
 import { closeRun, PRE_RUN_PARAM, RUN_PARAM } from "./runDialog";
 
 type Run =
   | { legacy: false; run: Schemas["RunDetail"] }
   | { legacy: true; run: Schemas["LegacyRunDetail"] };
-type Loaded = { key: string } & (Run | { error: string });
+type Loaded = { key: string; runnerUp?: number } & (Run | { error: string });
 
 /** Style names change rarely, so the browser asks for the ruleset once per visit. */
 let styleNames: Promise<Map<string, string>> | undefined;
@@ -72,6 +73,12 @@ export function RunDialogHost() {
             ? { key, error: result }
             : { key, ...result },
         );
+        if (typeof result === "string") return;
+        void recordRunnerUp(result.run).then((runnerUp) => {
+          if (current && runnerUp !== undefined) {
+            setLoaded({ key, ...result, runnerUp });
+          }
+        });
       });
     return () => {
       current = false;
@@ -88,39 +95,41 @@ export function RunDialogHost() {
       onClose={closeRun}
       title={run ? `${run.run.player.name} on ${run.run.map}` : "Run"}
       footer={
-        <>
+        <div className="flex w-full flex-wrap items-center justify-between gap-2">
           {run && (
             <ButtonLink href={mapHref(run)} size="sm" variant="ghost">
               <MapIcon aria-hidden />
               View map
             </ButtonLink>
           )}
-          {run && !run.legacy && run.run.replay && (
-            <ButtonLink
-              href={`/runs/${id}#${REPLAY_ANCHOR}`}
-              size="sm"
-              variant="secondary"
-            >
-              <Play aria-hidden />
-              Watch replay
-            </ButtonLink>
-          )}
-          {legacy ? (
-            <Tooltip content="Pre-2.0 runs have no run page.">
-              <span tabIndex={0}>
-                <Button size="sm" variant="ghost" disabled>
-                  Run page
-                  <ArrowRight aria-hidden />
-                </Button>
-              </span>
-            </Tooltip>
-          ) : (
-            <ButtonLink href={`/runs/${id}`} size="sm" variant="ghost">
-              Run page
-              <ArrowRight aria-hidden />
-            </ButtonLink>
-          )}
-        </>
+          <div className="ml-auto flex flex-wrap justify-end gap-2">
+            {run && !run.legacy && run.run.replay && (
+              <ButtonLink
+                href={`/runs/${id}#${REPLAY_ANCHOR}`}
+                size="sm"
+                variant="secondary"
+              >
+                <Play aria-hidden />
+                Watch replay
+              </ButtonLink>
+            )}
+            {legacy ? (
+              <Tooltip content="Pre-2.0 runs have no run page.">
+                <span tabIndex={0}>
+                  <Button size="sm" variant="ghost" disabled>
+                    Run page
+                    <ArrowRight aria-hidden />
+                  </Button>
+                </span>
+              </Tooltip>
+            ) : (
+              <ButtonLink href={`/runs/${id}`} size="sm" variant="ghost">
+                Run page
+                <ArrowRight aria-hidden />
+              </ButtonLink>
+            )}
+          </div>
+        </div>
       }
     >
       {!shown ? null : run ? (
@@ -128,11 +137,13 @@ export function RunDialogHost() {
           <LegacyRunDetailList
             run={run.run}
             styleName={names.get("normal") ?? "Normal"}
+            runnerUp={run.runnerUp}
           />
         ) : (
           <RunDetailList
             run={run.run}
             styleName={names.get(run.run.style) ?? run.run.style}
+            runnerUp={run.runnerUp}
           />
         )
       ) : (

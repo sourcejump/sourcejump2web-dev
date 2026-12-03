@@ -156,7 +156,7 @@ export function ViewerFileCard({
                     size="sm"
                     variant="ghost"
                     aria-label="Stop packing"
-                    title="Stop"
+                    data-tooltip="Stop"
                     onClick={() => work.stop.abort()}
                     className="px-1.5"
                   >

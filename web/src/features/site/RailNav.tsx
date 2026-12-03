@@ -1,31 +1,12 @@
 "use client";
 // The side panel's section list. The current section reads in full white with its icon in the accent.
-import {
-  Activity,
-  CircleHelp,
-  House,
-  type LucideIcon,
-  Map as MapIcon,
-  Server,
-  Trophy,
-  Users,
-} from "lucide-react";
+import { House, type LucideIcon } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { classNames } from "@/ui/classNames";
 import { Link } from "@/ui/Link";
 import { isCurrent, sections } from "./navigation";
 
-const icons: Record<string, LucideIcon> = {
-  "/": House,
-  "/leaderboards": Trophy,
-  "/maps": MapIcon,
-  "/players": Users,
-  "/activity": Activity,
-  "/servers": Server,
-  "/help": CircleHelp,
-};
-
-const items = [{ href: "/", label: "Home" }, ...sections];
+const items = [{ href: "/", label: "Home", Icon: House }, ...sections];
 
 export function RailNav({ pathname }: { pathname?: string | null }) {
   const livePathname = usePathname();
@@ -33,11 +14,12 @@ export function RailNav({ pathname }: { pathname?: string | null }) {
   return (
     <nav aria-label="Main">
       <ul className="flex flex-col gap-0.5 px-3">
-        {items.map(({ href, label }) => (
+        {items.map(({ href, label, Icon }) => (
           <Item
             key={href}
             href={href}
             label={label}
+            Icon={Icon}
             active={isCurrent(href, current)}
           />
         ))}
@@ -49,19 +31,21 @@ export function RailNav({ pathname }: { pathname?: string | null }) {
 function Item({
   href,
   label,
+  Icon,
   active,
 }: {
   href: string;
   label: string;
+  Icon: LucideIcon;
   active: boolean;
 }) {
-  const Icon = icons[href] ?? House;
   return (
     <li>
       <Link
         href={href}
         aria-current={active ? "page" : undefined}
-        title={label}
+        data-tooltip={label}
+        data-tooltip-side="right"
         className={classNames(
           "group rail-collapsed:justify-center rail-collapsed:px-0 flex h-10 items-center gap-3 rounded-lg px-3 text-sm transition-colors duration-(--duration-fast)",
           active

@@ -17,7 +17,7 @@ export function SignInButton({ block = false }: { block?: boolean }) {
           ? "rail-collapsed:size-10 rail-collapsed:px-0 h-11 w-full px-4 text-sm"
           : "h-9 px-3 text-sm",
       )}
-      title={block ? "Sign in with Steam" : undefined}
+      data-tooltip={block ? "Sign in with Steam" : undefined}
     >
       <SteamIcon className="size-4.5 shrink-0" />
       <span className={block ? "rail-collapsed:sr-only" : undefined}>

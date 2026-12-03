@@ -9,6 +9,7 @@ import { SITE_CARD } from "@/features/site/linkPreview";
 import { SiteHeader } from "@/features/site/SiteHeader";
 import { StatusBar } from "@/features/site/StatusBar";
 import { NavigationProgress } from "@/ui/NavigationProgress";
+import { SiteTooltips } from "@/ui/SiteTooltips";
 import "./globals.css";
 
 const manrope = Manrope({
@@ -67,6 +68,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           {children}
         </div>
         <StatusBar />
+        <Suspense>
+          <SiteTooltips />
+        </Suspense>
         {/* The run dialog, over whichever page opened it (`?run=` in the address). */}
         <Suspense>
           <RunDialogHost />

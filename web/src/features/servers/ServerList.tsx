@@ -1,13 +1,25 @@
-// The Servers page: activity over time, then the listed servers running the SourceJump plugin, online ones
-// first. Staff with manage_servers also see unlisted servers there, and list or unlist them in place.
 import { connection } from "next/server";
 import { api } from "@/api/client";
 import { ServerActivity } from "./ServerActivity";
+import { serverPreview } from "./serverPreview";
 import { ServerRows } from "./ServerRows";
 
-export async function ServerList() {
-  // At request time: the API isn't reachable while the site is built.
+export async function ServerList({ mock }: { mock: boolean }) {
   await connection();
+  if (mock) {
+    const { servers, activity, preview } = serverPreview();
+    return (
+      <>
+        <ServerActivity
+          activity={activity}
+          servers={servers}
+          snapshotLabel="Sample snapshot"
+        />
+        <ServerRows servers={servers} preview={preview} />
+      </>
+    );
+  }
+
   const [result, day, week, month, year] = await Promise.all([
     api.GET("/v1/servers").catch(() => undefined),
     ...(["day", "week", "month", "year"] as const).map((range) =>
@@ -18,12 +30,15 @@ export async function ServerList() {
   ]);
   const servers = result?.data?.servers;
   if (!servers) {
-    return <p>Servers couldn&apos;t be loaded. Try again in a moment.</p>;
+    return (
+      <p className="text-text-muted p-4 text-sm">
+        Servers couldn&apos;t be loaded. Try again in a moment.
+      </p>
+    );
   }
-  if (servers.length === 0) return <ServerRows servers={servers} />;
 
   return (
-    <div className="flex flex-col gap-4">
+    <>
       <ServerActivity
         activity={{
           day: day?.data,
@@ -31,8 +46,9 @@ export async function ServerList() {
           month: month?.data,
           year: year?.data,
         }}
+        servers={servers}
       />
       <ServerRows servers={servers} />
-    </div>
+    </>
   );
 }

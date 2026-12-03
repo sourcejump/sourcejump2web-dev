@@ -7,12 +7,18 @@ import { Input } from "@/ui/Input";
 
 const PAUSE_MS = 180;
 
-export function LeaderboardSearchBox({
+export function LiveSearch({
+  action,
+  placeholder,
+  maxLength,
   q,
-  keep,
+  keep = {},
 }: {
+  action: string;
+  placeholder: string;
+  maxLength?: number;
   q: string;
-  keep: Record<string, string>;
+  keep?: Record<string, string>;
 }) {
   const router = useRouter();
   const [value, setValue] = useState(q);
@@ -29,19 +35,19 @@ export function LeaderboardSearchBox({
   useEffect(() => () => clearTimeout(timer.current), []);
 
   function search(text: string) {
-    const typed = text.trim().slice(0, 80);
+    const typed = text.trim();
     if (typed === sent) return;
     setSent(typed);
     const params = new URLSearchParams(keep);
     if (typed) params.set("q", typed);
-    router.replace(params.size ? `/leaderboards?${params}` : "/leaderboards", {
+    router.replace(params.size ? `${action}?${params}` : action, {
       scroll: false,
     });
   }
 
   return (
     <Form
-      action="/leaderboards"
+      action={action}
       prefetch={false}
       role="search"
       className="w-full sm:w-56 md:w-64"
@@ -64,9 +70,9 @@ export function LeaderboardSearchBox({
           clearTimeout(timer.current);
           timer.current = setTimeout(() => search(text), PAUSE_MS);
         }}
-        placeholder="Search players"
+        placeholder={placeholder}
         aria-label="Search players"
-        maxLength={80}
+        maxLength={maxLength}
         size="sm"
       />
     </Form>
