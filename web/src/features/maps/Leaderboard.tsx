@@ -262,7 +262,7 @@ function EntryRow({
         <RunLink
           runId={entry.run_id}
           legacy={entry.legacy}
-          className="font-bold decoration-current underline-offset-4 hover:underline"
+          className="font-bold decoration-white underline-offset-4 hover:underline focus-visible:underline"
         >
           {formatTime(entry.time)}
         </RunLink>

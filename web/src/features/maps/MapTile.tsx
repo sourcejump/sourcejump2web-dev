@@ -1,7 +1,7 @@
 // Map photography, identity and run results are separate regions with independent link targets.
-import { Clock3, Flag, Play, Trophy, Users } from "lucide-react";
+import { Clock3, Flag, Trophy, Users } from "lucide-react";
 import type { Schemas } from "@/api/client";
-import { REPLAY_ANCHOR } from "@/features/replays/anchor";
+import { ReplayIconLink } from "@/features/replays/ReplayLink";
 import { formatGap, formatTime } from "@/features/runs/time";
 import { Link } from "@/ui/Link";
 import { RunLink } from "@/features/runs/RunLink";
@@ -16,7 +16,6 @@ function RunActions({
   record?: number;
 }) {
   const gap = record != null ? run.time - record : undefined;
-  const href = `/runs/${run.run_id}`;
   const time = formatTime(run.time);
   const delta = gap != null && gap > 0 ? formatGap(gap) : undefined;
   return (
@@ -27,7 +26,7 @@ function RunActions({
         className="group/time flex items-baseline gap-1 font-sans whitespace-nowrap tabular-nums"
       >
         <span
-          className={`py-1 font-medium decoration-current underline-offset-2 group-hover/time:underline ${run.place === 1 ? "text-gold" : "text-text"}`}
+          className={`py-1 font-medium decoration-white underline-offset-2 group-hover/time:underline group-focus-visible/time:underline ${run.place === 1 ? "text-gold" : "text-text"}`}
         >
           {time}
         </span>
@@ -41,14 +40,10 @@ function RunActions({
           </span>
         )}
       </RunLink>
-      <Link
-        href={`${href}#${REPLAY_ANCHOR}`}
-        aria-label={`Watch replay: ${run.player.name}, ${time}`}
-        title="Watch replay"
-        className="text-text-muted hover:text-accent hover:bg-surface-raised inline-flex size-6 items-center justify-center rounded"
-      >
-        <Play aria-hidden className="size-3" fill="currentColor" />
-      </Link>
+      <ReplayIconLink
+        runId={run.run_id}
+        label={`Watch replay: ${run.player.name}, ${time}`}
+      />
     </div>
   );
 }

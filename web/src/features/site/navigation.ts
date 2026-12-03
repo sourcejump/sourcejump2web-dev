@@ -1,12 +1,14 @@
 // The site's main sections, shown in the header. Each section's page arrives with its roadmap slice. Community
 // posts (`/community`) are left out of the header for now (lead, 2026-10-28); the pages and API remain.
+import { Activity, CircleHelp, Map, Server, Trophy, Users } from "lucide-react";
+
 export const sections = [
-  { href: "/leaderboards", label: "Leaderboards" },
-  { href: "/maps", label: "Maps" },
-  { href: "/players", label: "Players" },
-  { href: "/activity", label: "Activity" },
-  { href: "/servers", label: "Servers" },
-  { href: "/help", label: "Help" },
+  { href: "/leaderboards", label: "Leaderboards", Icon: Trophy },
+  { href: "/maps", label: "Maps", Icon: Map },
+  { href: "/players", label: "Players", Icon: Users },
+  { href: "/activity", label: "Activity", Icon: Activity },
+  { href: "/servers", label: "Servers", Icon: Server },
+  { href: "/help", label: "Help", Icon: CircleHelp },
 ] as const;
 
 /** A section is current on its own page and on every page below it. */

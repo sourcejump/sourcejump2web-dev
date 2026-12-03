@@ -1,7 +1,6 @@
 // Run Next against the public beta without forwarding credentials or allowing writes.
 import { spawn } from "node:child_process";
 import { createServer } from "node:http";
-import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 
 const beta = "https://beta.sourcejump.net";
@@ -37,7 +36,7 @@ const upstream = createServer(async (req, res) => {
       if (value) res.setHeader(key, value);
     }
     res.statusCode = result.status;
-    if (result.body) await pipeline(Readable.fromWeb(result.body), res);
+    if (result.body) await pipeline(result.body, res);
     else res.end();
   } catch {
     if (!res.headersSent) res.writeHead(502);

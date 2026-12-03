@@ -2876,6 +2876,16 @@ export interface components {
         Ranking: "points" | "completed";
         RecentRun: {
             /**
+             * Format: int64
+             * @description The run that currently holds the record for this map, style and track.
+             */
+            current_record_id?: number | null;
+            /**
+             * Format: double
+             * @description The current board record in seconds.
+             */
+            current_record_time?: number | null;
+            /**
              * Format: date-time
              * @description By the game server's clock.
              */
@@ -2923,6 +2933,11 @@ export interface components {
         RecentRuns: {
             /** @description Pass as `cursor` for the runs before these. None at the end. */
             next_cursor?: string | null;
+            /**
+             * Format: int64
+             * @description The requested offset, when supplied.
+             */
+            offset?: number | null;
             /** @description Newest first. */
             runs: components["schemas"]["RecentRun"][];
             /**
@@ -5091,6 +5106,8 @@ export interface operations {
                 records?: boolean | null;
                 /** @description 1 to 100. Default 50. */
                 limit?: number | null;
+                /** @description Skip this many matching runs. Cannot be combined with a cursor. */
+                offset?: number | null;
                 /** @description Continue after this point: a `next_cursor` from an earlier page with the same filters. */
                 cursor?: string | null;
             };
@@ -5108,7 +5125,7 @@ export interface operations {
                     "application/json": components["schemas"]["RecentRuns"];
                 };
             };
-            /** @description Not a valid tier, limit or cursor */
+            /** @description Not a valid tier, limit, offset or cursor */
             422: {
                 headers: {
                     [name: string]: unknown;

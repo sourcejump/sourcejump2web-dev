@@ -45,7 +45,10 @@ function What({ entry }: { entry: Invalidation }) {
     const run = entry.run;
     return (
       <>
-        <RunLink runId={run.id} className="hover:text-accent">
+        <RunLink
+          runId={run.id}
+          className="decoration-white underline-offset-4 hover:underline focus-visible:underline"
+        >
           {formatTime(run.time)} on {run.map}
         </RunLink>{" "}
         <span className="text-text-muted">

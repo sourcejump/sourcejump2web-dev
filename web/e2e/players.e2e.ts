@@ -2,6 +2,31 @@ import { expect, test } from "@playwright/test";
 import type { Schemas } from "../src/api/client";
 import { formatTime } from "../src/features/runs/time";
 
+test("latest map and time have independent hover targets", async ({ page }) => {
+  await page.goto("/players");
+  const table = page.getByRole("table", {
+    name: "Players and their latest runs",
+  });
+  const row = table.getByRole("row").nth(1);
+  const profile = row.locator('a[href^="/players/"]');
+  const map = row.locator('a[href^="/maps/"]');
+  const time = row.locator('a[href^="/runs/"]');
+  const base = await profile.evaluate((el) => getComputedStyle(el).color);
+  await profile.hover();
+  await expect(profile).toHaveCSS("color", "rgb(61, 139, 255)");
+  const highlight = await row.evaluate(
+    (el) => getComputedStyle(el).backgroundColor,
+  );
+  await map.hover({ position: { x: 1, y: 6 } });
+  await expect(map).toHaveCSS("color", "rgb(61, 139, 255)");
+  await expect(profile).toHaveCSS("color", base);
+  await expect(row).toHaveCSS("background-color", highlight);
+  await time.hover({ position: { x: 1, y: 6 } });
+  await expect(time).toHaveCSS("text-decoration-line", "underline");
+  await expect(profile).toHaveCSS("color", base);
+  await expect(row).toHaveCSS("background-color", highlight);
+});
+
 test("the directory fits its desktop columns without horizontal scrolling", async ({
   page,
 }) => {
@@ -10,6 +35,7 @@ test("the directory fits its desktop columns without horizontal scrolling", asyn
     name: "Players and their latest runs",
   });
   const scroller = table.locator("..");
+  const counts = table.getByText(/^\d+ runs?$/, { exact: true });
   for (const width of [768, 1042, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await expect(
@@ -18,7 +44,23 @@ test("the directory fits its desktop columns without horizontal scrolling", asyn
     await expect
       .poll(() => scroller.evaluate((el) => el.scrollWidth - el.clientWidth))
       .toBe(0);
+    await expect(counts.first()).toBeVisible();
+    expect(
+      await counts.evaluateAll((nodes) =>
+        nodes.every(
+          (node) =>
+            node.scrollWidth <= node.clientWidth &&
+            node.getBoundingClientRect().right <=
+              node.closest("td")!.getBoundingClientRect().right,
+        ),
+      ),
+    ).toBeTruthy();
   }
+  const history = page.getByRole("region", { name: "Player history" });
+  const directory = page.getByRole("region", { name: "Player directory" });
+  expect((await history.boundingBox())?.width).toBe(
+    (await directory.boundingBox())?.width,
+  );
 });
 
 test("player history is visible on a phone and the directory fits beside the latest runs", async ({
@@ -65,6 +107,40 @@ test("player history is visible on a phone and the directory fits beside the lat
   await expect(page).toHaveURL(/\/players\?run=\d+/);
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toBeHidden();
+});
+
+test("mobile latest runs put the map over a single line of run details", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 466, height: 900 });
+  await page.goto("/players");
+  const table = page.getByRole("table", {
+    name: "Players and their latest runs",
+  });
+  const row = table.getByRole("row").nth(1);
+  const map = row.locator('a[href^="/maps/"]');
+  const time = row.locator('a[href^="/runs/"]');
+  const details = time.locator("..");
+  const style = details.locator(":scope > span").last();
+  await expect(style).toBeVisible();
+  const [mapBox, timeBox, styleBox] = await Promise.all([
+    map.boundingBox(),
+    time.boundingBox(),
+    style.boundingBox(),
+  ]);
+  expect(timeBox!.y).toBeGreaterThan(mapBox!.y);
+  expect(styleBox!.x).toBeGreaterThan(timeBox!.x);
+  expect(
+    Math.abs(
+      styleBox!.y + styleBox!.height / 2 - timeBox!.y - timeBox!.height / 2,
+    ),
+  ).toBeLessThan(3);
+  const tier = row.locator('[title^="Tier "]');
+  if (await tier.count()) {
+    await expect(tier).toBeVisible();
+    const tierBox = (await tier.boundingBox())!;
+    expect(tierBox.x).toBeLessThan(mapBox!.x);
+  }
 });
 
 test("short and longer searches return literal name matches", async ({

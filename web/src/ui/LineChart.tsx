@@ -27,6 +27,7 @@ export function LineChart({
   formatValue,
   label,
   size = "md",
+  smooth = size === "xs",
 }: {
   /** Oldest first, evenly spaced. */
   points: LinePoint[];
@@ -37,6 +38,7 @@ export function LineChart({
   label: string;
   /** Small charts show only the top value on phones. The extra-small history chart uses both bounds. */
   size?: "xs" | "sm" | "md";
+  smooth?: boolean;
 }) {
   if (points.length < 2) return null;
   const values = points.map((point) => point.y);
@@ -64,7 +66,7 @@ export function LineChart({
         const coordinate = `${x(index)},${y(value(point))}`;
         const previous = points[index - 1];
         if (!previous) return `M${coordinate}`;
-        if (size !== "xs") return `L${coordinate}`;
+        if (!smooth) return `L${coordinate}`;
         const midpoint = (x(index - 1) + x(index)) / 2;
         return `C${midpoint},${y(value(previous))} ${midpoint},${y(value(point))} ${coordinate}`;
       })
@@ -166,10 +168,10 @@ export function LineChart({
             strokeLinejoin="round"
             strokeLinecap="round"
             vectorEffect="non-scaling-stroke"
-            pathLength={size === "xs" ? 1 : undefined}
+            pathLength={smooth ? 1 : undefined}
             className={classNames(
               "stroke-accent",
-              size === "xs" && "motion-safe:motion-chart-draw",
+              smooth && "motion-safe:motion-chart-draw",
             )}
           />
           {second && (
@@ -180,7 +182,11 @@ export function LineChart({
               strokeLinejoin="round"
               strokeLinecap="round"
               vectorEffect="non-scaling-stroke"
-              className="stroke-gold"
+              pathLength={smooth ? 1 : undefined}
+              className={classNames(
+                "stroke-gold",
+                smooth && "motion-safe:motion-chart-draw",
+              )}
             />
           )}
         </svg>

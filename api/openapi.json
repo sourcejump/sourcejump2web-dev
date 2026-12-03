@@ -2270,6 +2270,19 @@
             }
           },
           {
+            "name": "offset",
+            "in": "query",
+            "description": "Skip this many matching runs. Cannot be combined with a cursor.",
+            "required": false,
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int64"
+            }
+          },
+          {
             "name": "cursor",
             "in": "query",
             "description": "Continue after this point: a `next_cursor` from an earlier page with the same filters.",
@@ -2293,7 +2306,7 @@
             }
           },
           "422": {
-            "description": "Not a valid tier, limit or cursor",
+            "description": "Not a valid tier, limit, offset or cursor",
             "content": {
               "application/json": {
                 "schema": {
@@ -9417,6 +9430,22 @@
           "has_replay"
         ],
         "properties": {
+          "current_record_id": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "The run that currently holds the record for this map, style and track."
+          },
+          "current_record_time": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "The current board record in seconds."
+          },
           "finished_at": {
             "type": "string",
             "format": "date-time",
@@ -9491,6 +9520,14 @@
               "null"
             ],
             "description": "Pass as `cursor` for the runs before these. None at the end."
+          },
+          "offset": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "The requested offset, when supplied."
           },
           "runs": {
             "type": "array",
