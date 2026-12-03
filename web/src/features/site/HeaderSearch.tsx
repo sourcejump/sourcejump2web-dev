@@ -1,7 +1,7 @@
 "use client";
 // Live player and map search. A brief debounce limits requests during typing, and
 // cached answers make backspacing to a previous query immediate.
-import { Map as MapIcon, Search, Users, X } from "lucide-react";
+import { ChevronRight, Map as MapIcon, Search, Users, X } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import {
   type KeyboardEvent,
@@ -13,7 +13,9 @@ import {
 } from "react";
 import { api, type Schemas } from "@/api/client";
 import { formatSince } from "@/features/runs/time";
+import { Avatar } from "@/ui/Avatar";
 import { classNames } from "@/ui/classNames";
+import { dropdownPanel } from "@/ui/controlStyles";
 import { Flag } from "@/ui/Flag";
 import { Link } from "@/ui/Link";
 
@@ -40,6 +42,7 @@ export function HeaderSearch() {
   const router = useRouter();
   const pathname = usePathname();
   const listId = useId();
+  const fieldId = useId();
   const root = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -229,22 +232,26 @@ export function HeaderSearch() {
         ref={trigger}
         type="button"
         aria-label="Search players and maps"
+        aria-expanded={expanded}
+        aria-controls={fieldId}
         onClick={() => {
           setExpanded(true);
           requestAnimationFrame(() => input.current?.focus());
         }}
         className={classNames(
-          "text-text-muted hover:text-text hover:bg-surface-raised items-center justify-center rounded-md transition-colors duration-(--duration-fast)",
+          "text-text-muted hover:text-text hover:bg-surface-raised aria-expanded:bg-text/5 aria-expanded:text-text items-center justify-center rounded-md transition-colors duration-(--duration-fast)",
           "rail-collapsed:flex hidden h-10 w-full",
         )}
       >
         <Search aria-hidden className="size-4.5" />
       </button>
       <div
+        id={fieldId}
         role="search"
         className={classNames(
           "bg-gutter z-20 items-center",
-          "rail-collapsed:absolute rail-collapsed:top-0 rail-collapsed:left-full rail-collapsed:ml-3 rail-collapsed:w-54 relative flex w-full",
+          "rail-collapsed:absolute rail-collapsed:top-0 rail-collapsed:left-full rail-collapsed:ml-2 rail-collapsed:w-54 rail-collapsed:rounded-md rail-collapsed:shadow-popover relative flex w-full",
+          expanded && "motion-safe:rail-collapsed:motion-search-reveal",
           !expanded && "rail-collapsed:hidden",
         )}
       >
@@ -306,7 +313,8 @@ export function HeaderSearch() {
             // Keeps the field focused while a result is clicked.
             onMouseDown={(event) => event.preventDefault()}
             className={classNames(
-              "border-border bg-surface-raised shadow-popover absolute top-full mt-2 overflow-y-auto overscroll-contain rounded-xl border p-1.5 text-sm",
+              dropdownPanel,
+              "motion-safe:motion-tooltip-enter absolute top-full mt-1.5 origin-top overflow-y-auto overscroll-contain p-1",
               "inset-x-0",
             )}
           >
@@ -327,7 +335,13 @@ export function HeaderSearch() {
                       {found.players.map((player, index) => (
                         <Option
                           key={player.steamid64}
-                          category="Players"
+                          visual={
+                            <Avatar
+                              name={player.name}
+                              src={player.avatar_url ?? undefined}
+                              size="sm"
+                            />
+                          }
                           id={optionId(index)}
                           href={targets[index]!}
                           active={active === index}
@@ -336,16 +350,16 @@ export function HeaderSearch() {
                             <>
                               <span className="truncate">{player.name}</span>
                               {player.country_code && (
-                                <Flag code={player.country_code} />
+                                <Flag code={player.country_code} size="sm" />
                               )}
                             </>
                           }
-                          figure={
+                          detail={
                             player.latest_run?.finished_at
-                              ? formatSince(
+                              ? `Last run · ${formatSince(
                                   player.latest_run?.finished_at,
                                   found.at,
-                                )
+                                )}`
                               : "No 2.0 runs"
                           }
                         />
@@ -359,29 +373,28 @@ export function HeaderSearch() {
                         return (
                           <Option
                             key={map.name}
-                            category="Maps"
+                            visual={
+                              <span className="border-border bg-surface-raised text-text-muted grid size-6 shrink-0 place-items-center rounded-md border">
+                                <MapIcon aria-hidden className="size-3.5" />
+                              </span>
+                            }
                             id={optionId(index)}
                             href={targets[index]!}
                             active={active === index}
                             onPick={leave}
-                            kind={
-                              map.tier != null
-                                ? `Map · Tier ${map.tier}`
-                                : "Map"
-                            }
                             name={<span className="truncate">{map.name}</span>}
-                            figure={`${map.players} ${map.players === 1 ? "player" : "players"}`}
+                            detail={`${map.tier == null ? "" : `Tier ${map.tier} · `}${map.players} ${map.players === 1 ? "player" : "players"}`}
                           />
                         );
                       })}
                     </Group>
                   )}
-                  <div className="border-border mt-1.5 flex items-center justify-between gap-3 border-t px-2.5 pt-2.5 pb-1.5">
+                  <div className="border-border mt-1 flex items-center justify-between gap-2 border-t p-1">
                     <Link
                       href={`/players?q=${encodeURIComponent(found.query)}`}
                       tabIndex={-1}
                       onClick={close}
-                      className="text-accent hover:text-accent-hover truncate"
+                      className="text-text-muted hover:bg-text/5 hover:text-text truncate rounded-md px-1.5 py-1 text-xs font-medium"
                     >
                       All players
                     </Link>
@@ -389,7 +402,7 @@ export function HeaderSearch() {
                       href={`/maps?q=${encodeURIComponent(found.query)}`}
                       tabIndex={-1}
                       onClick={close}
-                      className="text-accent hover:text-accent-hover shrink-0"
+                      className="text-text-muted hover:bg-text/5 hover:text-text shrink-0 rounded-md px-1.5 py-1 text-xs font-medium"
                     >
                       All maps
                     </Link>
@@ -419,10 +432,14 @@ function Group({
 }) {
   const { Icon, color } = categories[label];
   return (
-    <div role="group" aria-label={label}>
+    <div
+      role="group"
+      aria-label={label}
+      className="border-border not-first:mt-1 not-first:border-t"
+    >
       <div
         className={classNames(
-          "flex items-center gap-1.5 px-2.5 pt-2 pb-1.5 text-xs font-semibold",
+          "flex items-center gap-1.5 px-2 pt-2 pb-1 text-xs font-semibold",
           color,
         )}
       >
@@ -435,23 +452,21 @@ function Group({
 }
 
 function Option({
-  category,
+  visual,
   id,
   href,
   active,
   onPick,
-  kind,
   name,
-  figure,
+  detail,
 }: {
-  category: SearchCategory;
+  visual: ReactNode;
   id: string;
   href: string;
   active: boolean;
   onPick: () => void;
-  kind?: string;
   name: ReactNode;
-  figure: string;
+  detail: string;
 }) {
   return (
     <Link
@@ -462,28 +477,23 @@ function Option({
       tabIndex={-1}
       onClick={onPick}
       className={classNames(
-        "flex flex-col rounded-sm px-2.5 py-1.5 transition-colors duration-(--duration-fast)",
-        active
-          ? "bg-surface-overlay text-text"
-          : "text-text-muted hover:bg-surface-overlay hover:text-text",
+        "group/result flex min-w-0 items-center gap-2 rounded-md px-2 py-1.5 transition-colors duration-(--duration-fast)",
+        active ? "bg-text/10" : "hover:bg-text/5",
       )}
     >
+      {visual}
       <span className="flex min-w-0 flex-1 flex-col">
-        {kind && (
-          <span className="text-text-subtle text-xs leading-4">{kind}</span>
-        )}
-        <span
-          className={classNames(
-            "flex min-w-0 items-center gap-1.5 font-bold",
-            categories[category].color,
-          )}
-        >
+        <span className="text-text flex min-w-0 items-center gap-1.5 font-semibold">
           {name}
         </span>
+        <span className="text-text-muted truncate text-xs tabular-nums">
+          {detail}
+        </span>
       </span>
-      <span className="text-text-muted shrink-0 truncate text-xs tabular-nums">
-        {figure}
-      </span>
+      <ChevronRight
+        aria-hidden
+        className="text-text-muted size-3.5 shrink-0 opacity-0 group-hover/result:opacity-100 group-aria-selected/result:opacity-100 motion-safe:transition-opacity"
+      />
     </Link>
   );
 }

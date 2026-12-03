@@ -1,9 +1,8 @@
-//! Searching by name, shared by the map and player lists: what counts as a match, and how close a near miss
-//! must be.
+//! Literal name matching for maps and players, plus near-miss matching for maps.
 //!
-//! A name matches when it contains the search, or when it nearly does: `pg_trgm`'s word similarity, which
+//! Map search also uses `pg_trgm`'s word similarity, which
 //! forgives a missing, extra or wrong letter (`monstr_jam`, "strafecat"). It doesn't forgive swapped letters
-//! in a short word ("cnady"); trigrams can't see those. Lists rank near misses after real matches.
+//! in a short word ("cnady"); trigrams can't see those. Maps rank near misses after real matches.
 
 use sqlx::{PgPool, Postgres, Transaction};
 

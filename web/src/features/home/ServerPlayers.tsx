@@ -5,11 +5,12 @@
 import { ChevronRight, Users } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Avatar } from "@/ui/Avatar";
+import { classNames } from "@/ui/classNames";
 import { Dialog } from "@/ui/Dialog";
 import { Flag } from "@/ui/Flag";
 import { Link } from "@/ui/Link";
 
-interface ServerPlayer {
+export interface ServerPlayer {
   steamid64: string;
   name: string;
   avatar_url?: string | null;
@@ -24,20 +25,24 @@ type Listing =
   | { state: "unavailable" }
   | { state: "failed" };
 
+export type ServerPlayersPreview = Exclude<Listing, { state: "loading" }>;
+
 export function ServerPlayers({
   ip,
   port,
   hostname,
   players,
   maxSlots,
-  online,
+  preview,
+  compact = false,
 }: {
   ip: string;
   port: number;
   hostname: string;
   players: number;
   maxSlots: number;
-  online: boolean;
+  preview?: ServerPlayersPreview;
+  compact?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [listing, setListing] = useState<Listing>({ state: "loading" });
@@ -46,9 +51,13 @@ export function ServerPlayers({
 
   async function show() {
     request.current?.abort();
+    setOpen(true);
+    if (preview) {
+      setListing(preview);
+      return;
+    }
     const controller = new AbortController();
     request.current = controller;
-    setOpen(true);
     setListing({ state: "loading" });
     try {
       const response = await fetch(
@@ -67,9 +76,15 @@ export function ServerPlayers({
         setListing({ state: "failed" });
         return;
       }
-      const body = (await response.json()) as { players: ServerPlayer[] };
+      const body: unknown = await response.json();
       if (controller.signal.aborted) return;
-      if (!Array.isArray(body.players)) {
+      if (
+        !body ||
+        typeof body !== "object" ||
+        !("players" in body) ||
+        !Array.isArray(body.players) ||
+        !body.players.every(isServerPlayer)
+      ) {
         setListing({ state: "failed" });
         return;
       }
@@ -79,25 +94,21 @@ export function ServerPlayers({
     }
   }
 
-  if (!online) {
-    return (
-      <span className="text-text-muted flex items-center gap-1.5 text-xs font-semibold">
-        <StatusSquare online={false} />
-        Offline
-      </span>
-    );
-  }
-
   return (
     <>
       <button
         type="button"
         onClick={show}
         aria-haspopup="dialog"
-        title="See who's playing"
-        className="group/players border-border-strong bg-surface/80 text-text-muted hover:border-accent/40 hover:bg-accent-soft hover:text-accent focus-visible:ring-accent pointer-events-auto mt-1 flex h-6 w-fit cursor-pointer items-center gap-1.5 rounded-full border pr-1.5 pl-2 text-xs font-semibold tabular-nums backdrop-blur-sm transition-colors duration-(--duration-fast) focus-visible:ring-2 focus-visible:outline-none"
+        data-tooltip="See who's playing"
+        className={classNames(
+          "group/players border-border-strong bg-surface/80 text-text-muted hover:border-accent/40 hover:bg-accent-soft hover:text-accent focus-visible:ring-accent pointer-events-auto flex h-6 w-fit cursor-pointer items-center rounded-full border text-xs font-semibold tabular-nums backdrop-blur-sm transition-colors duration-(--duration-fast) focus-visible:ring-2 focus-visible:outline-none",
+          compact ? "gap-1 pr-1 pl-1.5" : "gap-1.5 pr-1.5 pl-2",
+        )}
       >
-        <StatusSquare online />
+        {!compact && (
+          <span aria-hidden className="bg-success size-2 shrink-0 rounded-sm" />
+        )}
         <span>
           <span className={players > 0 ? "text-success" : "text-danger"}>
             {players}
@@ -107,7 +118,10 @@ export function ServerPlayers({
         <Users aria-hidden className="size-3.5" />
         <ChevronRight
           aria-hidden
-          className="-ml-0.5 size-3.5 transition-transform duration-(--duration-fast) motion-safe:group-hover/players:translate-x-0.5"
+          className={classNames(
+            "-ml-0.5 transition-transform duration-(--duration-fast) motion-safe:group-hover/players:translate-x-0.5",
+            compact ? "size-3" : "size-3.5",
+          )}
         />
         <span className="sr-only">players, see who&apos;s playing</span>
       </button>
@@ -125,13 +139,19 @@ export function ServerPlayers({
   );
 }
 
-function StatusSquare({ online }: { online: boolean }) {
+function isServerPlayer(value: unknown): value is ServerPlayer {
+  if (!value || typeof value !== "object") return false;
+  const player = value as Partial<Record<keyof ServerPlayer, unknown>>;
   return (
-    <span
-      aria-hidden
-      title={online ? "Online" : "Offline"}
-      className={`size-2 shrink-0 rounded-sm ${online ? "bg-success" : "bg-danger"}`}
-    />
+    typeof player.steamid64 === "string" &&
+    /^\d{17}$/.test(player.steamid64) &&
+    typeof player.name === "string" &&
+    (player.avatar_url == null || typeof player.avatar_url === "string") &&
+    (player.country_code == null || typeof player.country_code === "string") &&
+    (player.connected_seconds == null ||
+      (typeof player.connected_seconds === "number" &&
+        Number.isFinite(player.connected_seconds) &&
+        player.connected_seconds >= 0))
   );
 }
 

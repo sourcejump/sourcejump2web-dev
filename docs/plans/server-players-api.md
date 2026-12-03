@@ -1,8 +1,10 @@
 # Server player lists
 
-The home page's server cards turn the `x/y players` count into a button that opens a dialog listing who's on
+The Home and Servers cards turn the `x/y players` count into a button that opens a dialog listing who's on
 that server (`web/src/features/home/ServerPlayers.tsx`). The API doesn't expose this yet. Until it does, the
 dialog shows "Player lists aren't available for servers yet" (on a 404 or 405) and nothing else breaks.
+
+During local development, `/servers?preview=mock` shows sample server, activity, and roster states without the server API.
 
 ## What the site asks for
 

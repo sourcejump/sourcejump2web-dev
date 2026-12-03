@@ -32,7 +32,7 @@ export function RailToggle() {
       onClick={toggle}
       aria-label="Toggle side panel"
       aria-controls="side-rail"
-      title="Toggle side panel"
+      data-tooltip="Toggle side panel"
       className="border-border bg-bg text-text-subtle hover:border-border-strong hover:bg-surface hover:text-text focus-visible:ring-accent absolute top-10 -right-3 z-10 flex size-6 -translate-y-1/2 items-center justify-center rounded-full border shadow-sm transition-colors duration-(--duration-fast) focus-visible:ring-2 focus-visible:outline-none"
     >
       <ChevronLeft

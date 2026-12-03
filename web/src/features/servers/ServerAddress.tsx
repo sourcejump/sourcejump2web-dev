@@ -21,17 +21,19 @@ export function ServerAddress({ address }: { address: string }) {
       type="button"
       onClick={copy}
       aria-label={`Copy ${address}`}
-      className="text-text-muted hover:text-text inline-flex items-center gap-2.5 text-sm tabular-nums transition-colors duration-(--duration-fast)"
+      className="group/address text-text-muted hover:text-text focus-visible:ring-accent pointer-events-auto inline-flex max-w-full min-w-0 cursor-pointer items-center gap-1.5 rounded-md px-1 py-1 text-xs tabular-nums transition-colors duration-(--duration-fast) focus-visible:ring-2 focus-visible:outline-none"
     >
-      {address}
+      <span className="min-w-0 text-left wrap-anywhere underline-offset-2 group-hover/address:underline">
+        {address}
+      </span>
       {copied ? (
-        <Check
-          aria-hidden
-          className="text-success mt-0.75 size-3.25 self-start"
-        />
+        <Check aria-hidden className="text-success size-3.5 shrink-0" />
       ) : (
-        <Copy aria-hidden className="mt-0.75 size-3.25 self-start" />
+        <Copy aria-hidden className="size-3.5 shrink-0" />
       )}
+      <span role="status" className="sr-only">
+        {copied ? "Address copied" : ""}
+      </span>
     </button>
   );
 }

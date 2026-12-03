@@ -16,14 +16,10 @@ import { Card, Label } from "@/ui/Card";
 import { Flag } from "@/ui/Flag";
 import { Link } from "@/ui/Link";
 import { TierBadge } from "@/ui/TierBadge";
-import {
-  formatAge,
-  formatDate,
-  formatGap,
-  formatTime,
-  trackName,
-} from "./time";
+import { formatAge, formatDate, formatTime, trackName } from "./time";
 import { RunComments } from "./RunComments";
+import { RunDelta } from "./RunDelta";
+import { recordRunnerUp } from "./recordRunnerUp";
 
 /** One request per run, however many components on the page show it. */
 export const getRun = cache(async (id: string) => {
@@ -119,9 +115,14 @@ function RunHeader({
 }
 
 /** The time, large, with how far it is behind the record, and what has happened to the run since. */
-function RunTime({ run, board }: { run: Schemas["RunDetail"]; board: string }) {
-  const gap =
-    run.world_record_time == null ? 0 : run.time - run.world_record_time;
+async function RunTime({
+  run,
+  board,
+}: {
+  run: Schemas["RunDetail"];
+  board: string;
+}) {
+  const runnerUp = await recordRunnerUp(run);
   return (
     <div className="flex flex-wrap items-end justify-between gap-4">
       <div className="flex flex-col gap-1">
@@ -129,11 +130,11 @@ function RunTime({ run, board }: { run: Schemas["RunDetail"]; board: string }) {
           <span className="text-4xl font-bold tabular-nums">
             {formatTime(run.time)}
           </span>
-          {gap > 0 && (
-            <span className="text-text-subtle tabular-nums">
-              {formatGap(gap)}
-            </span>
-          )}
+          <RunDelta
+            time={run.time}
+            record={run.world_record_time}
+            runnerUp={runnerUp}
+          />
           {/* Badges sit centred on the time; the gap above stays on its baseline, read as part of the time. */}
           {run.rank === 1 && (
             <Badge tone="accent" className="self-center">
@@ -153,8 +154,7 @@ function RunTime({ run, board }: { run: Schemas["RunDetail"]; board: string }) {
         ) : (
           !run.personal_best && (
             <p className="text-text-muted text-sm">
-              A faster run has replaced this one as {run.player.name}&apos;s
-              personal best.
+              This run is not {run.player.name}&apos;s current personal best.
             </p>
           )
         )}

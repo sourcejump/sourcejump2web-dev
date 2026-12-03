@@ -1,0 +1,31 @@
+@supports (appearance: base-select) and selector(select::picker(select)) {
+  .form-select,
+  .form-select::picker(select) {
+    appearance: base-select;
+  }
+
+  .form-select::picker(select) {
+    @apply border-border-strong bg-bg text-text shadow-popover mt-1 overflow-y-auto rounded-lg border p-1 text-sm;
+  }
+
+  .form-select::picker-icon {
+    display: none;
+  }
+
+  .form-select option {
+    @apply text-text-muted rounded-md px-2.5 py-1.5;
+  }
+
+  .form-select option:hover,
+  .form-select option:focus-visible {
+    @apply bg-text/5 text-text ring-border-strong ring-1 outline-hidden ring-inset;
+  }
+
+  .form-select option:checked {
+    @apply bg-text/10 text-text font-semibold;
+  }
+
+  .form-select option::checkmark {
+    @apply text-text;
+  }
+}

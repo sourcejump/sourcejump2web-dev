@@ -11,6 +11,7 @@ import { Card, Label } from "@/ui/Card";
 import { DividedList, DividedSection } from "@/ui/Divided";
 import { Flag } from "@/ui/Flag";
 import { Input } from "@/ui/Input";
+import { Select } from "@/ui/Select";
 import { LinkTabs } from "@/ui/LinkTabs";
 import { Medal } from "@/ui/Medal";
 import { Menu, MenuItem, MenuSeparator } from "@/ui/Menu";
@@ -410,10 +411,7 @@ export default function StyleGuidePage() {
           <Tooltip content="12 October 2026, 21:04 UTC">
             <Button variant="ghost">Hover or focus me</Button>
           </Tooltip>
-          <Menu
-            trigger="Account"
-            triggerClassName="h-10 rounded-md border border-border bg-bg px-4 text-sm font-bold transition-colors hover:bg-text/1"
-          >
+          <Menu trigger="Account">
             <MenuItem>Profile</MenuItem>
             <MenuItem>Settings</MenuItem>
             <MenuSeparator />
@@ -427,6 +425,12 @@ export default function StyleGuidePage() {
         <div className="grid gap-6 lg:grid-cols-3">
           <div className="flex flex-col gap-3">
             <Input placeholder="bhop_forest" aria-label="Map name" />
+            <Select aria-label="Country">
+              <option value="">Choose a country</option>
+              <option value="au">Australia</option>
+              <option value="de">Germany</option>
+              <option value="us">United States</option>
+            </Select>
             <Textarea
               placeholder="A post's text, in Markdown"
               aria-label="Post text"

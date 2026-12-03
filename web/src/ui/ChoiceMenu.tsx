@@ -1,7 +1,7 @@
 "use client";
 // A compact choice of one option from a list, shown as "Label  Value ▾": a board's style, track or view. Opens a
 // Menu of radio items; picking one changes the view in place, or follows the option's link when it has one.
-import { Check, ChevronDown } from "lucide-react";
+import { ArrowDownUp, Check, ChevronDown, ListFilter } from "lucide-react";
 import { Fragment } from "react";
 import { classNames } from "./classNames";
 import { Menu, MenuItem, MenuLink, MenuSeparator } from "./Menu";
@@ -36,19 +36,48 @@ export function ChoiceMenu({
   // Nothing to choose, e.g. styles before any ruleset is published: an empty menu would only open to nothing.
   if (options.length === 0) return null;
   const chosen = options.find((option) => option.value === value);
+  const TriggerIcon =
+    label === "Style" ? ListFilter : label === "Sort" ? ArrowDownUp : undefined;
   return (
     <Menu
       matchTriggerWidth
       trigger={
         <>
-          <span className="text-text-subtle">{label}</span>
-          <span className="ml-auto sm:ml-0">{chosen?.label ?? value}</span>
-          <ChevronDown aria-hidden className="text-text-subtle size-4" />
+          <span className={TriggerIcon ? "sr-only" : "text-text-subtle"}>
+            {label}
+          </span>
+          {TriggerIcon && (
+            <TriggerIcon
+              aria-hidden
+              className="text-text-muted size-4 shrink-0"
+            />
+          )}
+          <span
+            className={
+              TriggerIcon
+                ? "min-w-0 truncate font-semibold"
+                : "ml-auto font-semibold sm:ml-0"
+            }
+          >
+            {chosen?.label ?? value}
+          </span>
+          <ChevronDown
+            aria-hidden
+            className={classNames(
+              "text-text-subtle size-4 shrink-0",
+              Boolean(TriggerIcon) && "ml-auto",
+            )}
+          />
         </>
       }
       // On a phone each menu takes a full row, label on the left and value on the right, so menus of different
       // widths line up as one column instead of wrapping unevenly.
-      triggerClassName="border-border flex h-9 w-full items-center gap-2 rounded-md border px-3 text-sm whitespace-nowrap sm:inline-flex sm:w-auto"
+      triggerClassName={classNames(
+        "border-border flex h-9 w-full items-center rounded-md border text-sm whitespace-nowrap sm:inline-flex sm:w-auto",
+        TriggerIcon
+          ? "min-w-0 gap-1.5 px-2 sm:min-w-28 sm:gap-2 sm:px-3"
+          : "gap-2 px-3",
+      )}
     >
       {options.map((option) => {
         const className = classNames(

@@ -21,6 +21,7 @@ import {
 } from "@/features/replays/ReplayLink";
 import { RunLink } from "@/features/runs/RunLink";
 import { formatDate, formatGap, formatTime } from "@/features/runs/time";
+import { displayStyleOrder } from "@/features/ruleset/styleOrder";
 import { ActivityCalendar } from "./ActivityCalendar";
 import { loadRuns, RunsDialog, type RunsDialogBoard } from "./RunsDialog";
 import { StyleOverview } from "./StyleOverview";
@@ -78,7 +79,7 @@ export function PlayerStyles({
   const retired = player.styles
     .map((s) => s.style)
     .filter((key) => !styleOrder.includes(key));
-  const styleKeys = [...styleOrder, ...retired];
+  const styleKeys = displayStyleOrder([...styleOrder, ...retired]);
   const summary = (key: string) => player.styles.find((s) => s.style === key);
   const hasTimes = (key: string) =>
     summary(key) !== undefined || (key === LEGACY_STYLE && hasLegacy);
@@ -671,7 +672,7 @@ function PersonalBests({
                 ) : (
                   <RunLink
                     runId={pb.run_id}
-                    className="hover:text-accent underline-offset-4 hover:underline"
+                    className="decoration-white underline-offset-4 hover:underline focus-visible:underline"
                   >
                     {formatTime(pb.time)}
                   </RunLink>

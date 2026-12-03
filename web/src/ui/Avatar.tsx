@@ -1,9 +1,10 @@
 // A player's picture, or their initials when there is none.
 import { classNames } from "./classNames";
 
-type Size = "sm" | "md" | "lg" | "xl";
+type Size = "xs" | "sm" | "md" | "lg" | "xl";
 
 const sizes: Record<Size, string> = {
+  xs: "size-5 text-2xs",
   sm: "size-6 text-xs",
   md: "size-8 text-xs",
   lg: "size-12 text-base",

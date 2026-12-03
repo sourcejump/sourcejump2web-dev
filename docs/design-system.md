@@ -36,22 +36,25 @@ One visual language that every page is built from, so pages can't drift apart. S
 | `Tabs` | Panels on one page; `underline` or `segmented` |
 | `LinkTabs` | Looks like `Tabs`, but each tab is a link: a view the server renders, such as the Maps page's sort |
 | `Segmented` | Looks like segmented `Tabs`, for a choice that changes the view in place (a server's activity range, a post's kind). The chosen option is in the accent |
-| `ChoiceMenu` | "Label  Value ▾": one choice from a list, in a `Menu` of radio items, changing the view in place, or following each option's `href` on a server page. Boards, profiles and the Maps page use a row of them (lead, 2026-10-26); quiet options are dimmed but choosable, disabled ones dimmed and kept in place. On a phone each takes a full row |
+| `ChoiceMenu` | One choice from a list of radio items, with the label and current value in the trigger. Style and sort choices show an icon and current value, with the label available to assistive technology. A choice changes the view in place or follows its `href`. Quiet options are dimmed and disabled options stay visible |
 | `ChoiceBar` | The row those menus sit in, with any tabs beside them. Every page uses it, so the spacing between choices stays the same everywhere |
 | `Pager`, `ListFooter` | Under a list: previous and next pages, or the count and "Show more" for one that loads in place |
 | `DividedList`, `DividedSection` | Rows with lines between them, and a part set off by a line above, inside a `Card` or `Dialog`. The lines run to the surface's edges |
 | `StepChart` | A value that changes in steps over time (WR history). Hover snaps a crosshair to the nearest point; points take focus and open their link |
 | `LineChart` | One count over time from zero (players online). Hover, tap or arrow keys pick a point; the parent shows its values. An optional second line (`y2`, gold) shows a part of the first on the same scale (world records among runs). Never two scales on one chart |
 | `Donut` | Ring of linked slices, the chosen one thick and the rest dimmed, a figure inside (profile styles) |
-| `Tooltip` | Hint on hover and focus; the child must be focusable |
+| `Tooltip`, `data-tooltip` | Rounded hints shown on hover and keyboard focus. Use `data-tooltip` for plain text or `Tooltip` for rich content. Keep native `title` for iframe labels |
 | `Menu`, `MenuItem`, `MenuLink`, `MenuSeparator` | Menu button (account, mobile sections) |
 | `Dialog` | Controlled modal (`open`, `onClose`). A field marked `data-autofocus` takes focus on each opening. Closes itself, without calling `onClose`, when its page is hidden for Back |
-| `Input`, `Textarea`, `CountUp` | Text or search field; multi-line field; animated number |
+| `Input`, `Textarea`, `Select` | Text and search fields, multiline fields, and native form dropdowns |
+| `CountUp` | Animated number |
 | `Prose` | Long-form HTML (a post's body) in the site's type. Only for HTML the API made safe |
 
 The run dialog opens in place: `RunLink` adds `?run=<id>` to the address with `history.pushState`, and `RunDialogHost` (in the root layout) opens at once and loads the run inside. Back or Escape closes it, and the address can be shared. A run link's `href` is `/runs/{id}`, the run's own page, for new tabs. A map page's style and track work the same way, with `replaceState`.
 
 A `className` passed to a primitive is for placement (margin, width, grid), not restyling. Domain components (`RunRow`, `RunDialog`, …) live in `src/features/<feature>/` and are built from these.
+
+Build new fields and dropdowns with the shared controls so they use the Leaderboards background and subdued hover. Selected dropdown rows use a stronger neutral highlight than hover, with a light checkmark when present. The sidepanel search field has its own treatment.
 
 Overlays use the platform: `<dialog>` for Dialog, the `popover` attribute with CSS anchor positioning for Menu and Tooltip. The browser handles focus trapping, Escape, outside clicks and stacking; our code adds WAI-ARIA keyboard movement.
 
@@ -77,7 +80,7 @@ Pages swap in place with no full page load. The old page fades out quickly and t
 Links never prefetch, whether in view or hovered (lead's choice, 2026-10-19). A page loads only once it's opened, and the fade covers the wait. `e2e/navigation.e2e.ts` checks that following a link doesn't reload the page.
 
 ## Layout shell (`web/src/features/site/`)
-Desktop uses a collapsible rail. Use `/` to focus search. Focus brightens the border and turns the icon blue. Live results put blue player names before lavender map names. Arrow keys select and Escape closes the dropdown. Mobile uses a sticky header. The status bar shows live counts, the ruleset and community links.
+Desktop uses a collapsible rail. Use `/` to focus search. Focus brightens the border and turns the icon blue. Live results put blue player names before lavender map names. Arrow keys select and Escape closes the dropdown. Phones and tablets use a sticky header with centered community links. The status bar shows live counts, with the ruleset and community links on desktop.
 
 ## Screenshot tests
 `npm run test:ui` (part of `just check`) screenshots `/dev/ui` wide, on a phone, with the menu open and with the dialog open, and fails on any pixel change. After an intended visual change:

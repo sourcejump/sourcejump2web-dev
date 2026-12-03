@@ -19,7 +19,7 @@ export interface LinePoint {
 const W = 1000;
 const H = 100;
 
-/** The y axis starts at zero, so the line's height reads as an amount. */
+/** The compact history chart scales to the selected range. Other charts start at zero. */
 export function LineChart({
   points,
   active,
@@ -27,6 +27,7 @@ export function LineChart({
   formatValue,
   label,
   size = "md",
+  smooth = size === "xs",
 }: {
   /** Oldest first, evenly spaced. */
   points: LinePoint[];
@@ -35,21 +36,40 @@ export function LineChart({
   formatValue: (value: number) => string;
   /** Read out for the chart, since it's a picture. */
   label: string;
-  /** `sm` is shorter, and on a phone shows only the top value so the line spans the card. */
-  size?: "sm" | "md";
+  /** Small charts show only the top value on phones. The extra-small history chart uses both bounds. */
+  size?: "xs" | "sm" | "md";
+  smooth?: boolean;
 }) {
   if (points.length < 2) return null;
-  const top = niceMax(Math.max(...points.map((point) => point.y)));
+  const values = points.map((point) => point.y);
+  const peak = Math.max(...values);
+  const minimum = Math.min(...values);
+  const step = niceMax((peak - minimum) / 2);
+  const padding = peak === minimum ? 1 : 0;
+  const bottom =
+    size === "xs"
+      ? Math.max(0, Math.floor((minimum - padding) / step) * step)
+      : 0;
+  const top =
+    size === "xs" ? Math.ceil((peak + padding) / step) * step : niceMax(peak);
   // The middle gridline only when it's a whole number: counts don't come in halves.
-  const ticks = Number.isInteger(top / 2) ? [top, top / 2, 0] : [top, 0];
+  const ticks =
+    size !== "xs" && Number.isInteger(top / 2)
+      ? [top, top / 2, 0]
+      : [top, bottom];
   const x = (index: number) => (index / (points.length - 1)) * W;
-  const y = (value: number) => (1 - value / top) * H;
+  const y = (value: number) => ((top - value) / (top - bottom)) * H;
 
   const path = (value: (point: LinePoint) => number) =>
     points
-      .map(
-        (point, index) => `${index ? "L" : "M"}${x(index)},${y(value(point))}`,
-      )
+      .map((point, index) => {
+        const coordinate = `${x(index)},${y(value(point))}`;
+        const previous = points[index - 1];
+        if (!previous) return `M${coordinate}`;
+        if (!smooth) return `L${coordinate}`;
+        const midpoint = (x(index - 1) + x(index)) / 2;
+        return `C${midpoint},${y(value(previous))} ${midpoint},${y(value(point))} ${coordinate}`;
+      })
       .join(" ");
   const line = path((point) => point.y);
   const area = `${line} L${W},${H} L0,${H} Z`;
@@ -81,12 +101,16 @@ export function LineChart({
   // Vertical padding leaves room for the top and bottom value labels, which center on their gridlines.
   return (
     <div
-      className={classNames("flex gap-2 py-2", size === "sm" ? "h-28" : "h-40")}
+      className={classNames(
+        "flex gap-2 py-2",
+        size === "xs" ? "h-20" : size === "sm" ? "h-28" : "h-40",
+      )}
     >
       <div
         aria-hidden
         className={classNames(
-          "text-text-subtle relative w-8 shrink-0 text-right text-xs tabular-nums",
+          "text-text-subtle relative shrink-0 text-right text-xs tabular-nums",
+          size === "xs" ? "w-10" : "w-8",
           size === "sm" && "max-sm:hidden",
         )}
       >
@@ -136,7 +160,7 @@ export function LineChart({
               className="stroke-border"
             />
           ))}
-          <path d={area} className="fill-accent-soft" />
+          {size !== "xs" && <path d={area} className="fill-accent-soft" />}
           <path
             d={line}
             fill="none"
@@ -144,7 +168,11 @@ export function LineChart({
             strokeLinejoin="round"
             strokeLinecap="round"
             vectorEffect="non-scaling-stroke"
-            className="stroke-accent"
+            pathLength={smooth ? 1 : undefined}
+            className={classNames(
+              "stroke-accent",
+              smooth && "motion-safe:motion-chart-draw",
+            )}
           />
           {second && (
             <path
@@ -154,7 +182,11 @@ export function LineChart({
               strokeLinejoin="round"
               strokeLinecap="round"
               vectorEffect="non-scaling-stroke"
-              className="stroke-gold"
+              pathLength={smooth ? 1 : undefined}
+              className={classNames(
+                "stroke-gold",
+                smooth && "motion-safe:motion-chart-draw",
+              )}
             />
           )}
         </svg>

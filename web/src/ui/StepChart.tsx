@@ -4,11 +4,13 @@ import {
   type KeyboardEvent,
   type MouseEvent,
   type ReactNode,
+  useEffect,
   useLayoutEffect,
   useRef,
   useState,
 } from "react";
 import { classNames } from "./classNames";
+import { tooltipDelay, tooltipSurface } from "./controlStyles";
 
 export interface StepPoint {
   /** Milliseconds since the epoch. */
@@ -50,6 +52,21 @@ export function StepChart({
   const box = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(800);
   const [active, setActive] = useState<number | null>(null);
+  const [tipVisible, setTipVisible] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
+
+  function selectPoint(index: number) {
+    setActive(index);
+    timer.current ??= setTimeout(() => setTipVisible(true), tooltipDelay);
+  }
+
+  function clearPoint() {
+    clearTimeout(timer.current);
+    timer.current = undefined;
+    setActive(null);
+    setTipVisible(false);
+  }
 
   // Measured before the first paint: a frame at the default width overflows a phone screen, which makes mobile
   // browsers zoom the viewport out and abort the page fade ("Viewport size changed").
@@ -134,8 +151,8 @@ export function StepChart({
         height={height}
         // The cap covers the server-rendered frame, drawn before anything can be measured.
         className="block max-w-full cursor-pointer overflow-visible"
-        onPointerMove={(event) => setActive(nearest(event))}
-        onPointerLeave={() => setActive(null)}
+        onPointerMove={(event) => selectPoint(nearest(event))}
+        onPointerLeave={clearPoint}
         onClick={(event) => open(nearest(event))}
       >
         {ticks.map((tick) => (
@@ -192,8 +209,8 @@ export function StepChart({
             role="link"
             tabIndex={0}
             aria-label={point.label}
-            onFocus={() => setActive(index)}
-            onBlur={() => setActive(null)}
+            onFocus={() => selectPoint(index)}
+            onBlur={clearPoint}
             onKeyDown={(event) => onKeyDown(event, index)}
             className="outline-none"
           >
@@ -222,7 +239,7 @@ export function StepChart({
           </g>
         ))}
       </svg>
-      {shown && (
+      {shown && tipVisible && (
         // The wrapper centers the tooltip above the point; the box inside runs the enter motion, which
         // also animates `translate` and would undo the centering if both were on one element.
         <div
@@ -236,7 +253,12 @@ export function StepChart({
             !below && "-translate-y-full",
           )}
         >
-          <div className="border-border-strong bg-surface-overlay shadow-popover motion-enter rounded-md border px-3 py-2 text-xs whitespace-nowrap">
+          <div
+            className={classNames(
+              tooltipSurface,
+              "motion-safe:motion-tooltip-enter whitespace-nowrap",
+            )}
+          >
             <p className="text-text text-sm font-bold tabular-nums">
               {formatValue(shown.y)}
             </p>

@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import Form from "next/form";
 import { type ReactNode, useId } from "react";
 import { classNames } from "./classNames";
+import { fieldInteraction, fieldSurface } from "./controlStyles";
 import { Link } from "./Link";
 
 const cell =
@@ -129,7 +130,11 @@ export function Pager({
           placeholder="#"
           aria-label="Page number"
           required
-          className="peer border-border-strong bg-surface text-text placeholder:text-text-subtle hover:border-text-subtle focus:border-text-subtle h-8 w-10 cursor-text [appearance:textfield] rounded-md border px-1 text-center text-sm tabular-nums transition-colors duration-(--duration-fast) outline-none [&::-webkit-inner-spin-button]:appearance-none"
+          className={classNames(
+            fieldSurface,
+            fieldInteraction,
+            "peer h-8 w-10 cursor-text [appearance:textfield] px-1 text-center tabular-nums [&::-webkit-inner-spin-button]:appearance-none",
+          )}
         />
         {/* Lights up and takes clicks once the box holds a page it can go to; empty or out of range, it stays dim. */}
         <button
