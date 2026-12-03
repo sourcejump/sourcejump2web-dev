@@ -1,5 +1,6 @@
 // Moving between pages swaps the content in place: no full page load, and the header stays.
 import { expect, test } from "@playwright/test";
+import { formatTime } from "../src/features/runs/time";
 
 test("following a link doesn't reload the page", async ({ page }) => {
   await page.goto("/");
@@ -19,6 +20,64 @@ test("following a link doesn't reload the page", async ({ page }) => {
 
 // The development seed has Sideways runs on bhop_forest. Point at an equivalent map when using another API.
 const fixtureMap = process.env.SJ_E2E_MAP ?? "bhop_forest";
+
+test("run dialogs and pages show signed record gaps with View map on the left", async ({
+  page,
+  request,
+}) => {
+  const records = await request.get(
+    `/v1/maps/${encodeURIComponent(fixtureMap)}/records?style=normal&track=0&limit=2`,
+  );
+  expect(records.ok()).toBeTruthy();
+  const { records: standings } = await records.json();
+  const [first, second] = standings;
+
+  await page.goto(`/maps?run=${first.run_id}`);
+  const dialog = page.getByRole("dialog");
+  await expect(
+    dialog.getByText(formatTime(first.time), { exact: true }),
+  ).toHaveClass("text-accent");
+  await expect(dialog.getByTitle("Lead over second place")).toHaveClass(
+    /text-success/,
+  );
+  await expect(dialog.getByTitle("Lead over second place")).toHaveText(
+    /^\(−.*\)$/,
+  );
+  const map = dialog.getByRole("link", { name: "View map" });
+  const run = dialog.getByRole("link", { name: "Run page" });
+  expect((await map.boundingBox())!.x).toBeLessThan(
+    (await run.boundingBox())!.x,
+  );
+  await run.click();
+  await expect(page.getByTitle("Lead over second place")).toHaveClass(
+    /text-success/,
+  );
+
+  await page.goto(`/maps?run=${second.run_id}`);
+  await expect(
+    dialog.getByText(formatTime(second.time), { exact: true }),
+  ).toHaveClass("text-text");
+  await expect(dialog.getByTitle("Gap to world record")).toHaveClass(
+    /text-danger/,
+  );
+  await expect(dialog.getByTitle("Gap to world record")).toHaveText(
+    /^\(\+.*\)$/,
+  );
+});
+
+test("map cards give fastest-run names room by omitting world-record gaps", async ({
+  page,
+}) => {
+  await page.goto(`/maps?q=${encodeURIComponent(fixtureMap)}`);
+  const tile = page.getByRole("article").filter({
+    has: page.getByRole("heading", { name: fixtureMap, exact: true }),
+  });
+  const runs = tile.getByRole("list", { name: "Fastest runs" });
+  await expect(runs.getByRole("listitem").nth(1)).toBeVisible();
+  await expect(runs.getByTitle("Gap to world record")).toHaveCount(0);
+  await expect(tile.getByText("Your PB", { exact: true })).toBeVisible();
+});
+
 test("styles switch in place, and a run opens in a dialog without leaving the page", async ({
   page,
 }) => {

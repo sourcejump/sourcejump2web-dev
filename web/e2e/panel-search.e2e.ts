@@ -171,7 +171,7 @@ test("player search uses the same focus styling and can be cleared", async ({
     name: "Search players",
     exact: true,
   });
-  await expect(input).toHaveAttribute("placeholder", "Player name");
+  await expect(input).toHaveAttribute("placeholder", "Name or SteamID");
   const icon = input.locator("..").locator("svg");
   const iconColor = await icon.evaluate(
     (element) => getComputedStyle(element).color,

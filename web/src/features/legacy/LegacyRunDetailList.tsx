@@ -2,12 +2,8 @@
 // opened from a board's Pre-2.0 view or its record history.
 import type { ReactNode } from "react";
 import type { Schemas } from "@/api/client";
-import {
-  formatDate,
-  formatGap,
-  formatTime,
-  trackName,
-} from "@/features/runs/time";
+import { formatDate, formatTime, trackName } from "@/features/runs/time";
+import { RunDelta } from "@/features/runs/RunDelta";
 import { Avatar } from "@/ui/Avatar";
 import { DividedList } from "@/ui/Divided";
 import { Flag } from "@/ui/Flag";
@@ -17,11 +13,12 @@ import { LegacyBadge } from "./LegacyBadge";
 export function LegacyRunDetailList({
   run,
   styleName,
+  runnerUp,
 }: {
   run: Schemas["LegacyRunDetail"];
   styleName: string;
+  runnerUp?: number;
 }) {
-  const gap = run.time - run.record_time;
   const number = new Intl.NumberFormat("en", { maximumFractionDigits: 1 });
 
   return (
@@ -33,15 +30,20 @@ export function LegacyRunDetailList({
       {/* The first and last rows lose their outer padding, which the dialog around them already has. */}
       <DividedList as="dl" className="text-sm *:first:pt-0 *:last:pb-0">
         <Row term="Time">
-          <span className="text-accent flex items-center justify-end gap-2 font-bold tabular-nums">
+          <span className="flex items-center justify-end gap-2 font-bold tabular-nums">
             <LegacyBadge />
-            {/* Behind the pre-2.0 record, put before the time as for 2.0 runs. */}
-            {gap > 0 && (
-              <span className="text-text-subtle text-xs font-normal">
-                {formatGap(gap)}
-              </span>
-            )}
-            {formatTime(run.time)}
+            <span
+              className={
+                run.time === run.record_time ? "text-accent" : "text-text"
+              }
+            >
+              {formatTime(run.time)}
+            </span>
+            <RunDelta
+              time={run.time}
+              record={run.record_time}
+              runnerUp={runnerUp}
+            />
           </span>
         </Row>
         <Row term="Player">

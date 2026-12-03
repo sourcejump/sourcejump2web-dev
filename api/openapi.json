@@ -1203,7 +1203,7 @@
           {
             "name": "q",
             "in": "query",
-            "description": "Part of a name, or a Steam ID in any form. Leave out for recently active players. Names that are\nexactly the search come first, then names starting with it, then names containing it; near misses\nfor a typo come last, closest first.",
+            "description": "A case-insensitive name substring, or a Steam ID in any form. Leave out for recently active players.\nExact names come first, then names starting with the search, then names containing it.",
             "required": false,
             "schema": {
               "type": [
@@ -1249,7 +1249,7 @@
             }
           },
           "422": {
-            "description": "Search too short, or limit or cursor not valid",
+            "description": "Limit or cursor not valid",
             "content": {
               "application/json": {
                 "schema": {
@@ -7208,6 +7208,14 @@
           "run_id": {
             "type": "integer",
             "format": "int64"
+          },
+          "runner_up_time": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "The second leaderboard entry's time when this run still holds the record."
           },
           "style": {
             "type": "string"

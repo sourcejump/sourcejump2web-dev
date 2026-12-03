@@ -6,17 +6,18 @@ import { Badge } from "@/ui/Badge";
 import { DividedList } from "@/ui/Divided";
 import { Flag } from "@/ui/Flag";
 import { Link } from "@/ui/Link";
-import { formatDate, formatGap, formatTime, trackName } from "./time";
+import { RunDelta } from "./RunDelta";
+import { formatDate, formatTime, trackName } from "./time";
 
 export function RunDetailList({
   run,
   styleName,
+  runnerUp,
 }: {
   run: Schemas["RunDetail"];
   styleName: string;
+  runnerUp?: number;
 }) {
-  const gap =
-    run.world_record_time == null ? 0 : run.time - run.world_record_time;
   const number = new Intl.NumberFormat("en", { maximumFractionDigits: 1 });
   const speed = new Intl.NumberFormat("en", { maximumFractionDigits: 0 });
 
@@ -29,24 +30,24 @@ export function RunDetailList({
       ) : (
         !run.personal_best && (
           <p className="text-text-muted text-sm">
-            A faster run has replaced this one as {run.player.name}&apos;s
-            personal best.
+            This run is not {run.player.name}&apos;s current personal best.
           </p>
         )
       )}
       {/* The first and last rows lose their outer padding, which the dialog or card around them already has. */}
       <DividedList as="dl" className="text-sm *:first:pt-0 *:last:pb-0">
         <Row term="Time">
-          <span className="text-accent flex items-center justify-end gap-2 font-bold tabular-nums">
+          <span className="flex items-center justify-end gap-2 font-bold tabular-nums">
             {run.invalidated && <Badge tone="danger">Invalidated</Badge>}
             {run.rank === 1 && <Badge tone="accent">WR</Badge>}
-            {/* Behind the record, put before the time as the Activity page does. */}
-            {gap > 0 && (
-              <span className="text-text-subtle text-xs font-normal">
-                {formatGap(gap)}
-              </span>
-            )}
-            {formatTime(run.time)}
+            <span className={run.rank === 1 ? "text-accent" : "text-text"}>
+              {formatTime(run.time)}
+            </span>
+            <RunDelta
+              time={run.time}
+              record={run.world_record_time}
+              runnerUp={runnerUp}
+            />
           </span>
         </Row>
         <Row term="Place">
