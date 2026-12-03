@@ -30,6 +30,11 @@
   animation: sj-draw 2.2s var(--ease-out) both;
 }
 
+@utility motion-chart-draw {
+  stroke-dasharray: 1;
+  animation: sj-draw var(--duration-slow) var(--ease-out) both;
+}
+
 /* A ring spreading out and fading from where something landed: the home page's bhop demo. */
 @utility motion-ripple {
   transform-box: fill-box;

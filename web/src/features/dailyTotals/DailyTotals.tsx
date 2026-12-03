@@ -2,6 +2,7 @@
 // world records for the Activity page. Nothing shows if they can't be loaded; the page works without it.
 import { connection } from "next/server";
 import { api } from "@/api/client";
+import { PlayerHistory } from "@/features/players/PlayerHistory";
 import {
   DailyTotalsChart,
   type DailyTotalsData,
@@ -31,12 +32,9 @@ export async function DailyTotals({ kind }: { kind: DailyTotalsData["kind"] }) {
       ),
     ),
   };
-  // Players are a running total, which reads best over all time; runs are counted per day, best seen by
-  // the month.
-  return (
-    <DailyTotalsChart
-      data={data}
-      initialRange={kind === "players" ? "all" : "month"}
-    />
+  return data.kind === "players" ? (
+    <PlayerHistory totals={data.ranges} />
+  ) : (
+    <DailyTotalsChart data={data} initialRange="month" />
   );
 }

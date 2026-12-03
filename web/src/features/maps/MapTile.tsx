@@ -1,5 +1,5 @@
 // Map photography, identity and run results are separate regions with independent link targets.
-import { Flag, Play, Trophy, Users } from "lucide-react";
+import { Clock3, Flag, Play, Trophy, Users } from "lucide-react";
 import type { Schemas } from "@/api/client";
 import { REPLAY_ANCHOR } from "@/features/replays/anchor";
 import { formatGap, formatTime } from "@/features/runs/time";
@@ -68,7 +68,7 @@ export function MapTile({
   const record = top.find((entry) => entry.place === 1)?.time;
   const mine = map.viewer_time;
   return (
-    <article className="group/card border-border bg-surface flex h-full min-w-0 flex-col overflow-hidden rounded-xl border transition duration-300 focus-within:border-sky-200/70 hover:border-sky-200/70 hover:shadow-md hover:shadow-sky-200/10">
+    <article className="group/card border-border bg-surface focus-within:border-text/30 hover:border-text/30 flex h-full min-w-0 flex-col overflow-hidden rounded-xl border transition-colors duration-(--duration-fast)">
       <Link href={href} className="group block" aria-label={`Open ${map.name}`}>
         <div className="overflow-hidden">
           <MapImage
@@ -85,12 +85,14 @@ export function MapTile({
             {map.name}
           </h2>
           <div className="text-text-muted mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-            {map.tier != null && tierCount != null && (
-              <TierBadge tier={map.tier} tierCount={tierCount} />
-            )}
-            <span className="inline-flex items-center gap-1">
-              <Users aria-hidden className="size-3" />
-              {map.players} {map.players === 1 ? "player" : "players"}
+            <span className="inline-flex items-center gap-2">
+              {map.tier != null && tierCount != null && (
+                <TierBadge tier={map.tier} tierCount={tierCount} />
+              )}
+              <span className="inline-flex items-center gap-1">
+                <Users aria-hidden className="size-3" />
+                {map.players} {map.players === 1 ? "player" : "players"}
+              </span>
             </span>
             {map.bonuses > 0 && (
               <span className="inline-flex items-center gap-1">
@@ -101,45 +103,51 @@ export function MapTile({
           </div>
         </div>
       </Link>
-      <div className="border-border mx-4 flex-1 border-t py-2">
-        <div className="text-text-muted mb-1 flex items-center justify-between pr-7 text-xs font-medium">
-          <span>Fastest runs</span>
-          <span>Time</span>
+      {top.length ? (
+        <div className="border-border mx-4 flex-1 border-t py-2">
+          <div className="text-text-muted mb-1 flex items-center justify-between pr-7 text-xs font-medium">
+            <span>Fastest runs</span>
+            <span>Time</span>
+          </div>
+          <ol aria-label="Fastest runs">
+            {top.map((entry) => (
+              <li
+                key={entry.run_id}
+                className="flex min-h-7 items-center gap-2 text-sm"
+              >
+                <span
+                  aria-label={`Rank ${entry.place}`}
+                  className="text-text-muted w-4 shrink-0 text-center text-xs tabular-nums"
+                >
+                  {entry.place === 1 ? (
+                    <Trophy
+                      aria-hidden
+                      className="text-gold mx-auto size-3.5"
+                    />
+                  ) : (
+                    entry.place
+                  )}
+                </span>
+                <Link
+                  href={`/players/${entry.player.steamid64}`}
+                  title={entry.player.name}
+                  className="hover:text-accent mr-auto min-w-0 truncate py-1 transition-colors"
+                >
+                  {entry.player.steamid64 === mine?.player.steamid64
+                    ? "You"
+                    : entry.player.name}
+                </Link>
+                <RunActions run={entry} />
+              </li>
+            ))}
+          </ol>
         </div>
-        <ol aria-label="Fastest runs">
-          {top.map((entry) => (
-            <li
-              key={entry.run_id}
-              className="flex min-h-7 items-center gap-2 text-sm"
-            >
-              <span
-                aria-label={`Rank ${entry.place}`}
-                className="text-text-muted w-4 shrink-0 text-center text-xs tabular-nums"
-              >
-                {entry.place === 1 ? (
-                  <Trophy aria-hidden className="text-gold mx-auto size-3.5" />
-                ) : (
-                  entry.place
-                )}
-              </span>
-              <Link
-                href={`/players/${entry.player.steamid64}`}
-                className="hover:text-accent mr-auto min-w-0 truncate py-1 transition-colors"
-              >
-                {entry.player.steamid64 === mine?.player.steamid64
-                  ? "You"
-                  : entry.player.name}
-              </Link>
-              <RunActions run={entry} record={record} />
-            </li>
-          ))}
-        </ol>
-        {!top.length && (
-          <p className="text-text-muted py-2 text-sm">
-            No times in this style yet.
-          </p>
-        )}
-      </div>
+      ) : (
+        <div className="border-border text-text-muted mx-4 flex min-h-14 flex-1 items-center gap-2 border-t py-3 text-xs">
+          <Clock3 aria-hidden className="size-4 shrink-0" />
+          No times in this style
+        </div>
+      )}
       <div className="border-border bg-surface-raised/40 text-text-muted flex min-h-10 items-center gap-2 border-t px-4 text-xs">
         <span className="text-text font-medium">Your PB</span>
         {mine ? (

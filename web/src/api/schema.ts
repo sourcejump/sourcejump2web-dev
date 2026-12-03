@@ -1909,6 +1909,11 @@ export interface components {
             previous_best?: number | null;
             /** Format: int64 */
             run_id: number;
+            /**
+             * Format: double
+             * @description The second leaderboard entry's time when this run still holds the record.
+             */
+            runner_up_time?: number | null;
             style: string;
             /**
              * Format: int32
@@ -4417,9 +4422,8 @@ export interface operations {
         parameters: {
             query?: {
                 /**
-                 * @description Part of a name, or a Steam ID in any form. Leave out for recently active players. Names that are
-                 *     exactly the search come first, then names starting with it, then names containing it; near misses
-                 *     for a typo come last, closest first.
+                 * @description A case-insensitive name substring, or a Steam ID in any form. Leave out for recently active players.
+                 *     Exact names come first, then names starting with the search, then names containing it.
                  */
                 q?: string | null;
                 /** @description 1 to 100. Default 20. */
@@ -4441,7 +4445,7 @@ export interface operations {
                     "application/json": components["schemas"]["PlayerList"];
                 };
             };
-            /** @description Search too short, or limit or cursor not valid */
+            /** @description Limit or cursor not valid */
             422: {
                 headers: {
                     [name: string]: unknown;

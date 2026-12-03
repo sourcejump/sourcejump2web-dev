@@ -1,7 +1,5 @@
 "use client";
-// A chart of the site's daily totals over a month, a year or all time: players with a recorded time on the
-// Players page, runs and world records per day on the Activity page. Hovering, tapping or arrow keys read a
-// point. Every range arrives with the page, so switching is instant.
+// Runs and world records per day on the Activity page.
 import { useState } from "react";
 import type { Schemas } from "@/api/client";
 import { Card, Label } from "@/ui/Card";
@@ -53,23 +51,17 @@ export function DailyTotalsChart({
   data,
   initialRange,
 }: {
-  data: DailyTotalsData;
+  data: Extract<DailyTotalsData, { kind: "runs" }>;
   initialRange: TotalsRange;
 }) {
   const [range, setRange] = useState<TotalsRange>(initialRange);
   const [active, setActive] = useState<number | null>(null);
   const current = data.ranges[range];
-  const points: Point[] =
-    data.kind === "players"
-      ? (data.ranges[range]?.points ?? []).map((p) => ({
-          day: p.day,
-          y: p.players,
-        }))
-      : (data.ranges[range]?.points ?? []).map((p) => ({
-          day: p.day,
-          y: p.runs,
-          y2: p.world_records,
-        }));
+  const points: Point[] = (current?.points ?? []).map((p) => ({
+    day: p.day,
+    y: p.runs,
+    y2: p.world_records,
+  }));
   const shown = points[active ?? points.length - 1];
   // Hidden only when nothing loaded: a range too short to draw (all time on a fresh site is one day) keeps the
   // card, so the other ranges can still be picked.
@@ -80,9 +72,7 @@ export function DailyTotalsChart({
   return (
     <Card className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <Label>
-          {data.kind === "players" ? "Players with a recorded time" : "Runs"}
-        </Label>
+        <Label>Runs</Label>
         <Segmented
           label="Range"
           options={ranges}
@@ -99,18 +89,8 @@ export function DailyTotalsChart({
           aria-live="polite"
           className="flex flex-wrap items-baseline gap-x-4 gap-y-1"
         >
-          {data.kind === "players" ? (
-            <Amount value={shown.y} unit="player" />
-          ) : (
-            <>
-              <Amount value={shown.y} unit="run" swatch="bg-accent" />
-              <Amount
-                value={shown.y2 ?? 0}
-                unit="world record"
-                swatch="bg-gold"
-              />
-            </>
-          )}
+          <Amount value={shown.y} unit="run" swatch="bg-accent" />
+          <Amount value={shown.y2 ?? 0} unit="world record" swatch="bg-gold" />
           <span className="text-text-subtle text-sm tabular-nums">
             {active === null ? "Latest: " : ""}
             {when(shown.day, bucketDays)}
@@ -127,11 +107,7 @@ export function DailyTotalsChart({
       ) : (
         <div className="flex flex-col gap-1">
           <LineChart
-            label={
-              data.kind === "players"
-                ? `Players with a recorded time, ${rangeLabel.toLowerCase()}. Use the arrow keys to read each point.`
-                : `Runs and world records per ${bucketDays === 1 ? "day" : `${bucketDays} days`}, ${rangeLabel.toLowerCase()}. Use the arrow keys to read each point.`
-            }
+            label={`Runs and world records per ${bucketDays === 1 ? "day" : `${bucketDays} days`}, ${rangeLabel.toLowerCase()}. Use the arrow keys to read each point.`}
             points={points.map((p) => ({
               x: Date.parse(p.day),
               y: p.y,
