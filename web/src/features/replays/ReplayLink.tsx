@@ -1,6 +1,7 @@
 // A small play button in its own narrow column right after a table's times: a shortcut to the run's page with its
 // replay starting. Its own column, so the times keep their right edge whether a run has a replay or not.
 import { Play } from "lucide-react";
+import { classNames } from "@/ui/classNames";
 import { Link } from "@/ui/Link";
 import { TableCell, TableHeaderCell } from "@/ui/Table";
 import { REPLAY_ANCHOR } from "./anchor";
@@ -11,16 +12,23 @@ export const TIME_BESIDE_REPLAY = "pr-1.5 sm:pr-1.5";
 export function ReplayIconLink({
   runId,
   label = "Watch replay",
+  subtle = false,
 }: {
   runId: number;
   label?: string;
+  subtle?: boolean;
 }) {
   return (
     <Link
       href={`/runs/${runId}#${REPLAY_ANCHOR}`}
       aria-label={label}
-      title="Watch replay"
-      className="text-text-muted hover:text-accent hover:bg-border-strong focus-visible:bg-border-strong inline-flex size-6 shrink-0 items-center justify-center rounded-md align-middle transition-colors duration-(--duration-fast)"
+      data-tooltip="Watch replay"
+      className={classNames(
+        "text-text-muted hover:text-accent inline-flex size-6 shrink-0 items-center justify-center rounded-md align-middle transition-colors duration-(--duration-fast)",
+        subtle
+          ? "hover:bg-border-strong/55 focus-visible:bg-border-strong/55"
+          : "hover:bg-border-strong focus-visible:bg-border-strong",
+      )}
     >
       <Play aria-hidden className="size-3" fill="currentColor" />
     </Link>

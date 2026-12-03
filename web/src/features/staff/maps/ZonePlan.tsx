@@ -110,8 +110,8 @@ function Box({
       strokeWidth={1.5}
       strokeDasharray={dashed ? "4 3" : undefined}
       vectorEffect="non-scaling-stroke"
-    >
-      <title>{`${zoneName(box.zone)}, id ${box.zone.id}`}</title>
-    </rect>
+      aria-label={`${zoneName(box.zone)}, id ${box.zone.id}`}
+      data-tooltip={`${zoneName(box.zone)}, id ${box.zone.id}`}
+    />
   );
 }

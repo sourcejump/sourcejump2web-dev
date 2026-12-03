@@ -1,13 +1,15 @@
 "use client";
 
-import { useState } from "react";
 import type { Schemas } from "@/api/client";
+import { ChartPanel } from "@/ui/ChartPanel";
 import { LineChart } from "@/ui/LineChart";
 import { Segmented } from "@/ui/Segmented";
+import { useChartRange } from "@/ui/useChartPreference";
 
 type Range = Schemas["TotalsRange"];
 type Totals = Partial<Record<Range, Schemas["PlayerTotals"]>>;
 
+const chartId = "player-history";
 const ranges = [
   { value: "month", label: "Month" },
   { value: "year", label: "Year" },
@@ -34,10 +36,11 @@ function endOfBucket(day: string, days: number) {
 
 export function PlayerHistory({ totals }: { totals: Totals }) {
   const options = ranges.filter(({ value }) => totals[value]);
-  const [range, setRange] = useState<Range>(
+  const { range, setRange, active, setActive } = useChartRange(
+    chartId,
+    options,
     totals.all ? "all" : (options[0]?.value ?? "all"),
   );
-  const [active, setActive] = useState<number | null>(null);
   if (!options.length) return null;
   const series = totals[range];
   const points = series?.points ?? [];
@@ -53,15 +56,22 @@ export function PlayerHistory({ totals }: { totals: Totals }) {
     : null;
 
   return (
-    <section
-      aria-labelledby="player-history"
-      className="border-border bg-surface @container overflow-hidden rounded-xl border"
+    <ChartPanel
+      id={chartId}
+      title="Player history"
+      collapsedSummary={
+        last && (
+          <span>
+            <strong className="text-accent">
+              {count.format(last.players)}
+            </strong>{" "}
+            {last.players === 1 ? "player" : "players"} with a time
+          </span>
+        )
+      }
     >
       <div className="flex flex-col @xl:flex-row">
         <div className="min-w-0 flex-1 px-3 pt-2.5 pb-2">
-          <h2 id="player-history" className="text-sm font-semibold">
-            Player history
-          </h2>
           {first && last && points.length > 1 ? (
             <>
               <LineChart
@@ -119,14 +129,11 @@ export function PlayerHistory({ totals }: { totals: Totals }) {
               className="[&_button]:px-2"
               options={options}
               value={range}
-              onChange={(value) => {
-                setRange(value as Range);
-                setActive(null);
-              }}
+              onChange={setRange}
             />
           )}
         </div>
       </div>
-    </section>
+    </ChartPanel>
   );
 }

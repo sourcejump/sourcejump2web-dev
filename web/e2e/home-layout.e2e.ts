@@ -2,8 +2,15 @@ import { expect, test } from "@playwright/test";
 
 test("server cards share map hover and end level with the compact desktop video", async ({
   page,
+  context,
 }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.goto("/");
+  await expect(
+    page
+      .getByRole("region", { name: "New to bhop?" })
+      .getByRole("link", { name: "Read the beginner guide" }),
+  ).toHaveAttribute("href", "/help");
   const stack = page.getByRole("region", { name: "Servers", exact: true });
   const cards = stack.getByRole("listitem");
   await expect(cards).toHaveCount(3);
@@ -20,6 +27,15 @@ test("server cards share map hover and end level with the compact desktop video"
     .first();
   const join = card.getByRole("link", { name: /^Join / });
   const players = card.getByRole("button", { name: /see who's playing/i });
+  const copy = card.getByRole("button", { name: /^Copy / });
+  const address = (await copy.getAttribute("aria-label"))!.slice(
+    "Copy ".length,
+  );
+  await copy.click();
+  await expect(card.getByRole("status")).toHaveText("Address copied");
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+    address,
+  );
   await join.hover();
   const idleColor = await map.evaluate((link) => getComputedStyle(link).color);
   await background.hover({ position: { x: 4, y: 4 } });
@@ -57,14 +73,18 @@ test("server cards share map hover and end level with the compact desktop video"
   const widePlayer = (await video
     .getByRole("button", { name: /^Play / })
     .boundingBox())!;
-  const wideStack = (await stack.boundingBox())!;
-  const wideLadder = (await page
-    .getByRole("region", { name: "Top players" })
-    .boundingBox())!;
   expect(widePlayer.height / ((widePlayer.width * 9) / 16)).toBeGreaterThan(
     0.75,
   );
-  expect(wideLadder.y - wideStack.y - wideStack.height).toBeCloseTo(24, 0);
+  await expect
+    .poll(async () => {
+      const [wideStack, wideLadder] = await Promise.all([
+        stack.boundingBox(),
+        page.getByRole("region", { name: "Top players" }).boundingBox(),
+      ]);
+      return wideLadder!.y - wideStack!.y - wideStack!.height;
+    })
+    .toBeCloseTo(24, 0);
   await page.setViewportSize({ width: 1280, height: 800 });
 
   await page.route("**/v1/servers/*/*/players", (route) =>
@@ -149,6 +169,11 @@ test("the sidebar keeps scrollable example channels above sign-in and centers th
   await expect(square).toHaveCSS("width", "6px");
   await expect(square).toHaveCSS("height", "6px");
 
+  const railToggle = rail.getByRole("button", { name: "Toggle side panel" });
+  await railToggle.click();
+  await expect(streams).toHaveCount(0);
+  await railToggle.click();
+  await expect(railStreams).toBeVisible();
   await page.getByRole("link", { name: "Leaderboards", exact: true }).click();
   await expect(page).toHaveURL(/\/leaderboards/);
   await expect(railStreams).toBeVisible();

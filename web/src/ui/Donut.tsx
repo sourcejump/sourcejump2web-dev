@@ -97,8 +97,8 @@ export function Donut({
               scroll={false}
               onClick={slice.onClick}
               aria-label={slice.label}
+              data-tooltip={slice.label}
             >
-              <title>{slice.label}</title>
               <circle
                 cx="50"
                 cy="50"

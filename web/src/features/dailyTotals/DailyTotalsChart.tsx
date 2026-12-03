@@ -1,8 +1,9 @@
 "use client";
-import { useState } from "react";
 import type { Schemas } from "@/api/client";
+import { ChartPanel } from "@/ui/ChartPanel";
 import { LineChart } from "@/ui/LineChart";
 import { Segmented } from "@/ui/Segmented";
+import { useChartRange } from "@/ui/useChartPreference";
 
 export type TotalsRange = Schemas["TotalsRange"];
 
@@ -16,6 +17,7 @@ export type DailyTotalsData =
       ranges: Partial<Record<TotalsRange, Schemas["RunTotals"]>>;
     };
 
+const chartId = "run-history";
 const ranges: { value: TotalsRange; label: string }[] = [
   { value: "month", label: "Month" },
   { value: "year", label: "Year" },
@@ -53,12 +55,13 @@ export function DailyTotalsChart({
   initialRange: TotalsRange;
 }) {
   const options = ranges.filter(({ value }) => data.ranges[value]);
-  const [range, setRange] = useState<TotalsRange>(
+  const { range, setRange, active, setActive } = useChartRange(
+    chartId,
+    options,
     data.ranges[initialRange]
       ? initialRange
       : (options[0]?.value ?? initialRange),
   );
-  const [active, setActive] = useState<number | null>(null);
   const current = data.ranges[range];
   const points: Point[] = (current?.points ?? []).map((p) => ({
     day: p.day,
@@ -78,27 +81,33 @@ export function DailyTotalsChart({
     range === "all" && first && monthStart && first.day >= monthStart;
 
   return (
-    <section
-      aria-labelledby="run-history"
-      className="border-border bg-surface @container overflow-hidden rounded-xl border"
-    >
-      <header className="border-border flex flex-wrap items-center justify-between gap-2 border-b px-3 py-2.5">
-        <h2 id="run-history" className="text-sm font-semibold">
-          Run history
-        </h2>
-        {options.length > 1 && (
+    <ChartPanel
+      id={chartId}
+      title="Run history"
+      collapsedSummary={
+        <>
+          <span>
+            <strong className="text-accent">{count.format(total)}</strong>{" "}
+            {total === 1 ? "run" : "runs"}
+          </span>
+          <span>
+            <strong className="text-gold">{count.format(records)}</strong>{" "}
+            {records === 1 ? "world record" : "world records"}
+          </span>
+        </>
+      }
+      controls={
+        options.length > 1 && (
           <Segmented
             label="Run history range"
             className="[&_button]:px-2"
             options={options}
             value={range}
-            onChange={(value) => {
-              setRange(value as TotalsRange);
-              setActive(null);
-            }}
+            onChange={setRange}
           />
-        )}
-      </header>
+        )
+      }
+    >
       <div className="flex flex-col @xl:flex-row">
         <div className="min-w-0 flex-1 px-3 pt-2 pb-2.5">
           {points.length < 2 || !first || !last ? (
@@ -149,7 +158,7 @@ export function DailyTotalsChart({
           )}
         </div>
       </div>
-    </section>
+    </ChartPanel>
   );
 }
 

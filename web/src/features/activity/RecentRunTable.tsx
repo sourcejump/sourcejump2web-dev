@@ -114,7 +114,7 @@ export function RecentRunTable({
                       />
                       <Link
                         href={`/players/${run.player.steamid64}`}
-                        title={run.player.name}
+                        data-tooltip={run.player.name}
                         className="group-hover:text-accent group-has-[.row-action:hover]:text-text truncate font-semibold after:absolute after:inset-0"
                       >
                         {run.player.name}
@@ -125,7 +125,7 @@ export function RecentRunTable({
                     </div>
                     <Link
                       href={runMapHref(run)}
-                      title={`${run.map} · ${board}`}
+                      data-tooltip={`${run.map} · ${board}`}
                       className="row-action text-text hover:text-accent focus-visible:text-accent relative z-10 -mx-1 -my-1 block w-fit max-w-full px-1 py-1 text-xs font-medium wrap-anywhere whitespace-normal @xs:hidden"
                     >
                       {run.map}
@@ -141,7 +141,7 @@ export function RecentRunTable({
                 <div className="flex min-w-0 items-center gap-1.5">
                   <Link
                     href={runMapHref(run)}
-                    title={run.map}
+                    data-tooltip={run.map}
                     className="row-action hover:text-accent focus-visible:text-accent relative z-10 -mx-1 -my-1 min-w-0 px-1 py-1 text-xs font-semibold wrap-anywhere whitespace-normal @xl:truncate @xl:text-sm"
                   >
                     {run.map}
@@ -152,7 +152,10 @@ export function RecentRunTable({
                     </span>
                   )}
                 </div>
-                <div className="text-text-muted truncate text-xs" title={board}>
+                <div
+                  className="text-text-muted truncate text-xs"
+                  data-tooltip={board}
+                >
                   {board}
                 </div>
               </TableCell>
@@ -200,7 +203,7 @@ function Gap({ gap, label }: { gap: number; label: string }) {
         "shrink-0 text-xs font-medium",
         gap < 0 ? "text-success" : gap > 0 ? "text-danger" : "text-text-muted",
       )}
-      title={label}
+      data-tooltip={label}
     >
       (
       {gap < 0
@@ -215,7 +218,11 @@ function Gap({ gap, label }: { gap: number; label: string }) {
 
 function Since({ iso }: { iso: string }) {
   return (
-    <time dateTime={iso} title={formatDateTime(iso)} suppressHydrationWarning>
+    <time
+      dateTime={iso}
+      data-tooltip={formatDateTime(iso)}
+      suppressHydrationWarning
+    >
       {formatSince(iso)}
     </time>
   );

@@ -17,7 +17,7 @@ export function CommunityLinks({
           target="_blank"
           rel="noreferrer"
           aria-label={label}
-          title={label}
+          data-tooltip={label}
           className={classNames(
             "text-text-muted hover:bg-surface-raised hover:text-text flex shrink-0 items-center justify-center rounded-md transition-colors duration-(--duration-fast)",
             linkClassName,

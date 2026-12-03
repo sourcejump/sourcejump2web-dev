@@ -39,32 +39,32 @@ test("run dialogs and pages show signed record gaps with View map on the left", 
   await expect(
     dialog.getByText(formatTime(first.time), { exact: true }),
   ).toHaveClass("text-accent");
-  await expect(dialog.getByTitle("Lead over second place")).toHaveClass(
-    /text-success/,
-  );
-  await expect(dialog.getByTitle("Lead over second place")).toHaveText(
-    /^\(−.*\)$/,
-  );
+  await expect(
+    dialog.locator('[data-tooltip="Lead over second place"]'),
+  ).toHaveClass(/text-success/);
+  await expect(
+    dialog.locator('[data-tooltip="Lead over second place"]'),
+  ).toHaveText(/^\(−.*\)$/);
   const map = dialog.getByRole("link", { name: "View map" });
   const run = dialog.getByRole("link", { name: "Run page" });
   expect((await map.boundingBox())!.x).toBeLessThan(
     (await run.boundingBox())!.x,
   );
   await run.click();
-  await expect(page.getByTitle("Lead over second place")).toHaveClass(
-    /text-success/,
-  );
+  await expect(
+    page.locator('[data-tooltip="Lead over second place"]'),
+  ).toHaveClass(/text-success/);
 
   await page.goto(`/maps?run=${second.run_id}`);
   await expect(
     dialog.getByText(formatTime(second.time), { exact: true }),
   ).toHaveClass("text-text");
-  await expect(dialog.getByTitle("Gap to world record")).toHaveClass(
-    /text-danger/,
-  );
-  await expect(dialog.getByTitle("Gap to world record")).toHaveText(
-    /^\(\+.*\)$/,
-  );
+  await expect(
+    dialog.locator('[data-tooltip="Gap to world record"]'),
+  ).toHaveClass(/text-danger/);
+  await expect(
+    dialog.locator('[data-tooltip="Gap to world record"]'),
+  ).toHaveText(/^\(\+.*\)$/);
 });
 
 test("map cards give fastest-run names room by omitting world-record gaps", async ({
@@ -76,7 +76,9 @@ test("map cards give fastest-run names room by omitting world-record gaps", asyn
   });
   const runs = tile.getByRole("list", { name: "Fastest runs" });
   await expect(runs.getByRole("listitem").nth(1)).toBeVisible();
-  await expect(runs.getByTitle("Gap to world record")).toHaveCount(0);
+  await expect(
+    runs.locator('[data-tooltip="Gap to world record"]'),
+  ).toHaveCount(0);
   await expect(tile.getByText("Your PB", { exact: true })).toBeVisible();
 });
 
@@ -133,15 +135,17 @@ test("map tier choices stay named and selected after filtering", async ({
   const menu = page.getByRole("menu");
   const allTiers = menu.getByRole("menuitemradio", { name: /^All tiers/ });
   await expect(allTiers).toHaveAttribute("aria-checked", "true");
-  await expect(allTiers).toHaveClass(/aria-checked:bg-text\/8/);
+  await expect(allTiers).toHaveCSS("background-color", /\/ 0\.1\)$/);
+  await expect(allTiers.locator(":scope > svg")).toBeVisible();
   await menu.getByRole("menuitemradio", { name: /^Tier 1\s+\d/ }).click();
   await expect(page).toHaveURL(/tier=1/);
   const tierOne = page.getByRole("button", { name: "Filter by tier: Tier 1" });
   await expect(tierOne).toHaveText("Tier 1");
   await tierOne.click();
-  await expect(menu.getByRole("menuitemradio", { checked: true })).toHaveText(
-    /Tier 1\s*\d+ maps?/,
-  );
+  const selected = menu.getByRole("menuitemradio", { checked: true });
+  await expect(selected).toHaveText(/Tier 1\s*\d+ maps?/);
+  await expect(selected.locator(":scope > svg")).toBeVisible();
+  await expect(allTiers.locator(":scope > svg")).toBeHidden();
   await allTiers.click();
   await expect(page).not.toHaveURL(/tier=/);
 });
@@ -178,7 +182,7 @@ test("all style dropdowns place Autosync immediately after Normal", async ({
   }
 });
 
-test("replay icon links share a rounded hover background", async ({
+test("replay icons use rounded hover backgrounds with a softer tint on Maps", async ({
   page,
   request,
 }) => {
@@ -197,10 +201,13 @@ test("replay icon links share a rounded hover background", async ({
     paths.push("/");
   for (const path of paths) {
     await page.goto(path);
-    const replay = page.getByTitle("Watch replay", { exact: true }).first();
+    const replay = page.locator('[data-tooltip="Watch replay"]').first();
     await expect(replay).toHaveCSS("border-top-left-radius", "6px");
     await expect(replay).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
     await replay.hover();
-    await expect(replay).toHaveCSS("background-color", "rgb(46, 48, 54)");
+    await expect(replay).toHaveCSS(
+      "background-color",
+      path === "/maps" ? /\/ 0\.55\)$/ : "rgb(46, 48, 54)",
+    );
   }
 });

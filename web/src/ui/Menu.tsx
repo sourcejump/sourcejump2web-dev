@@ -11,6 +11,7 @@ import {
 import { Link } from "./Link";
 import { anchoredStyle, anchorStyle } from "./anchor";
 import { classNames } from "./classNames";
+import { dropdownPanel, dropdownTrigger } from "./controlStyles";
 
 /**
  * Built on the popover attribute, so the browser handles opening, closing on Escape or an outside
@@ -20,7 +21,7 @@ export function Menu({
   trigger,
   label,
   align = "start",
-  triggerClassName,
+  triggerClassName = "border-border inline-flex h-9 items-center gap-2 rounded-md border px-3 text-sm",
   matchTriggerWidth = false,
   compact = false,
   children,
@@ -74,7 +75,8 @@ export function Menu({
         style={anchorStyle(id)}
         className={classNames(
           triggerClassName,
-          "bg-surface hover:bg-surface-hover leading-none font-medium transition-colors duration-(--duration-base)",
+          "leading-none font-medium",
+          dropdownTrigger,
         )}
       >
         {trigger}
@@ -101,7 +103,8 @@ export function Menu({
         }}
         // A long list (the Maps page's sorts) scrolls inside the menu rather than running off a short screen.
         className={classNames(
-          "border-border bg-surface-raised text-text shadow-popover motion-pop m-0 mt-2 max-h-[min(28rem,70vh)] overflow-y-auto overscroll-contain rounded-xl border p-1.5 text-sm",
+          dropdownPanel,
+          "motion-pop m-0 mt-1 max-h-[min(28rem,70vh)] overflow-y-auto overscroll-contain p-1",
           compact ? "min-w-max" : "min-w-48",
           matchTriggerWidth && "max-sm:min-w-[anchor-size(width)]",
         )}
@@ -112,8 +115,12 @@ export function Menu({
   );
 }
 
-const itemClasses =
-  "my-0.5 flex h-9 w-full items-center gap-2 rounded-md px-3 text-left text-text-muted outline-none hover:bg-surface-overlay hover:text-text focus-visible:bg-surface-overlay focus-visible:text-text aria-checked:bg-text/8 aria-checked:font-semibold aria-checked:text-text aria-checked:hover:bg-text/8 aria-checked:focus-visible:bg-text/8 [&_svg]:size-4 [&_svg]:text-text-muted";
+const itemClasses = classNames(
+  "text-text-muted my-0.5 flex h-8 w-full items-center gap-2 rounded-md px-2.5 text-left outline-none [&_svg]:size-4",
+  "hover:bg-text/5 hover:text-text focus-visible:bg-text/5 focus-visible:text-text focus-visible:ring-1 focus-visible:ring-border-strong focus-visible:ring-inset",
+  "aria-checked:bg-text/10 aria-checked:font-semibold aria-checked:text-text aria-checked:hover:bg-text/10 aria-checked:focus-visible:bg-text/10",
+  "aria-[current=page]:bg-text/10 aria-[current=page]:font-semibold aria-[current=page]:text-text aria-[current=page]:hover:bg-text/10 aria-[current=page]:focus-visible:bg-text/10",
+);
 
 export function MenuItem({ className, ...props }: ComponentProps<"button">) {
   return (

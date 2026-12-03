@@ -21,7 +21,7 @@ export function RunDelta({
   return (
     <span
       className={`${behind ? "text-danger" : "text-success"} ${compact ? "text-xs" : "text-sm"} font-medium tabular-nums`}
-      title={behind ? "Gap to world record" : "Lead over second place"}
+      data-tooltip={behind ? "Gap to world record" : "Lead over second place"}
     >
       ({behind ? "+" : "−"}
       {formatTime(gap)})

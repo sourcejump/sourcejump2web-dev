@@ -10,7 +10,8 @@ import {
   newestMaps,
   topPlayers,
 } from "./homeData";
-import { latestPerMap } from "./homeFormat";
+import { latestPerMap, onlineByActivity } from "./homeFormat";
+import { HomeBeginnerGuide } from "./HomeBeginnerGuide";
 import { HomeLadder } from "./HomeLadder";
 import { HomeMaps } from "./HomeMaps";
 import { HomeRecords } from "./HomeRecords";
@@ -31,22 +32,24 @@ export async function Home() {
   const latest = records && latestPerMap(records.runs, 10);
   const mapTiers = latest ? await bonusMapTiers(latest) : {};
   const video = videos[0];
+  const homeServers = onlineByActivity(servers ?? []).slice(0, 3);
 
   return (
     <div className="mx-auto flex w-full max-w-(--breakpoint-2xl) flex-col gap-6 px-4 py-5 lg:px-6 lg:py-6">
+      <HomeBeginnerGuide />
       {/* One grid for both rows, so the video lines up with the records and the servers with the ladder. */}
       <div className="@4xl:grid-cols-main-aside grid gap-6">
         <div className="min-w-0 @4xl:col-start-1">
           <HomeVideo video={video} />
         </div>
-        {servers && servers.length > 0 && (
+        {homeServers.length > 0 && (
           <div
             className={classNames(
               "flex min-w-0 @4xl:col-start-2",
-              servers.length < 3 && "@4xl:self-end",
+              homeServers.length < 3 && "@4xl:self-end",
             )}
           >
-            <HomeServers servers={servers} />
+            <HomeServers servers={homeServers} />
           </div>
         )}
         <HomeTwitch />

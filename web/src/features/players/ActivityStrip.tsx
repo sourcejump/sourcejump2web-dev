@@ -9,7 +9,7 @@ export function ActivityStrip({ days }: { days: number[] }) {
   const runs = days.reduce((sum, count) => sum + count, 0);
   const label = `${runs} ${runs === 1 ? "run" : "runs"} in the last ${days.length} days`;
   return (
-    <span className="flex items-center gap-2" title={label}>
+    <span className="flex items-center gap-2" data-tooltip={label}>
       <span
         aria-hidden
         className="flex h-4 max-w-22 min-w-0 flex-1 items-end gap-px"

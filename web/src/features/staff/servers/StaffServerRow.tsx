@@ -2,6 +2,8 @@
 // A server row as staff see it: the public row plus Unlisted and Not compliant badges, its details, the
 // whitelist toggle on listed rows and the listing toggle. A server listed before it was ever heard from gets a plain row with its address.
 import type { Schemas } from "@/api/client";
+import type { ServerPlayersPreview } from "@/features/home/ServerPlayers";
+import { ServerAddress } from "@/features/servers/ServerAddress";
 import { ServerRow, ServerRowFrame } from "@/features/servers/ServerRow";
 import { Badge } from "@/ui/Badge";
 import { ListingToggle } from "./ListingToggle";
@@ -11,12 +13,14 @@ import { WhitelistToggle } from "./WhitelistToggle";
 export function StaffServerRow({
   server,
   onChanged,
+  previewPlayers,
 }: {
   server: Schemas["StaffServer"];
-  onChanged: () => void;
+  onChanged?: () => void;
+  previewPlayers?: ServerPlayersPreview;
 }) {
   const listed = !!server.listing;
-  const toggle = (
+  const toggle = onChanged && (
     <ListingToggle
       address={server.address}
       listed={listed}
@@ -28,7 +32,7 @@ export function StaffServerRow({
     return (
       <ServerRowFrame className="flex h-full flex-wrap items-center gap-4 p-3">
         <span className="flex min-w-0 flex-1 flex-col gap-1">
-          <span className="font-bold tabular-nums">{server.address}</span>
+          <ServerAddress address={server.address} />
           <span className="text-text-muted text-sm">
             Listed, but not heard from yet. It shows once it sends a heartbeat.
           </span>
@@ -42,6 +46,7 @@ export function StaffServerRow({
     <ServerRow
       server={server.server}
       unlisted={!listed}
+      previewPlayers={previewPlayers}
       badges={
         <>
           {!listed && <Badge>Unlisted</Badge>}
@@ -57,7 +62,7 @@ export function StaffServerRow({
             report={server.report}
             listing={server.listing}
           />
-          {listed && (
+          {listed && onChanged && (
             <WhitelistToggle
               address={server.address}
               whitelist={server.server.whitelist}

@@ -52,7 +52,7 @@ export function Segment({
             <span
               key={option.label}
               aria-disabled
-              title={option.title}
+              data-tooltip={option.title}
               className={classNames(
                 base,
                 "text-text-subtle cursor-not-allowed",

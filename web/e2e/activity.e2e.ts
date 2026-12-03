@@ -9,11 +9,11 @@ test("activity fits on desktop and mobile and colors signed record gaps", async 
   const table = page.getByRole("table", { name: "Recent runs" });
   const scroller = table.locator("..");
   const slower = table
-    .getByTitle(/Gap to current world record/)
+    .locator('[data-tooltip*="Gap to current world record"]')
     .filter({ hasText: /^\(\+.+\)$/ })
     .first();
   const faster = table
-    .getByTitle("Improvement over the previous world record")
+    .locator('[data-tooltip="Improvement over the previous world record"]')
     .filter({ hasText: /^\(−.+\)$/ })
     .first();
   await expect(slower).toHaveClass(/\btext-danger\b/);
@@ -35,7 +35,8 @@ test("activity fits on desktop and mobile and colors signed record gaps", async 
           links
             .filter((link) => {
               const time = link.querySelector("span")!;
-              const gap = link.parentElement?.querySelector("span[title]");
+              const gap =
+                link.parentElement?.querySelector("span[data-tooltip]");
               const bounds = time.getBoundingClientRect();
               const wrappedText = (gap ? [time, gap] : [time]).some(
                 (span) =>
@@ -199,9 +200,9 @@ test("only the current board record gets a WR badge", async ({
       .filter({ has: page.locator(`a[href="/runs/${id}"]`) });
   const former = row(pair.run_id);
   await expect(former.getByText("WR", { exact: true })).toHaveCount(0);
-  await expect(former.getByTitle(/Former world record/)).toHaveText(
-    `(+${formatTime(pair.time - record.time)})`,
-  );
+  await expect(
+    former.locator('[data-tooltip*="Former world record"]'),
+  ).toHaveText(`(+${formatTime(pair.time - record.time)})`);
   if (runs.some((run) => run.run_id === record.run_id)) {
     await expect(
       row(record.run_id).getByText("WR", { exact: true }),
@@ -215,6 +216,9 @@ test("run history totals and keyboard readouts match the selected API range", as
 }) => {
   await page.goto("/activity");
   const history = page.getByRole("region", { name: "Run history" });
+  await expect(
+    history.getByRole("button", { name: "All time", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
   const readout = history.locator("p[aria-live]");
   const number = new Intl.NumberFormat("en");
   for (const [range, label] of [
@@ -237,6 +241,13 @@ test("run history totals and keyboard readouts match the selected API range", as
     await expect(readout).not.toContainText("Range totals");
     await plot.press("Tab");
   }
+
+  await history
+    .getByRole("button", { name: "Collapse run history" })
+    .press("Enter");
+  await expect(history.locator("header")).toHaveText(
+    /^Run history\s*[\d,]+ runs?\s*[\d,]+ world records?$/,
+  );
 });
 
 test("numbered pages replace runs, preserve filters, and support a direct jump", async ({

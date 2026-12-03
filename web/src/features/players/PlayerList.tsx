@@ -80,7 +80,7 @@ export function PlayerList({
                   <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 @xl:flex-nowrap @xl:gap-2">
                     <span
                       className="basis-full truncate @xl:basis-auto"
-                      title={player.name}
+                      data-tooltip={player.name}
                     >
                       {player.name}
                     </span>
@@ -112,7 +112,7 @@ export function PlayerList({
                         <Link
                           href={runMapHref(run)}
                           className="hover:text-accent focus-visible:text-accent relative z-10 -mx-1 -my-1 flex min-w-0 px-1 py-1 text-sm font-semibold"
-                          title={run.map}
+                          data-tooltip={run.map}
                         >
                           <span className="wrap-anywhere whitespace-normal @xl:truncate">
                             {run.map}
@@ -138,7 +138,7 @@ export function PlayerList({
                         </RunLink>
                         <span
                           className="text-text-muted truncate @3xl:text-xs"
-                          title={styleNames[run.style] ?? run.style}
+                          data-tooltip={styleNames[run.style] ?? run.style}
                         >
                           <span aria-hidden className="@3xl:hidden">
                             ·{" "}
@@ -185,7 +185,11 @@ export function PlayerList({
 /** How long ago the run finished. Counted from now, which differs between the server's render and the browser's. */
 function Since({ iso }: { iso: string }) {
   return (
-    <time dateTime={iso} title={formatDateTime(iso)} suppressHydrationWarning>
+    <time
+      dateTime={iso}
+      data-tooltip={formatDateTime(iso)}
+      suppressHydrationWarning
+    >
       {formatSince(iso)}
     </time>
   );
@@ -204,7 +208,9 @@ function Highlight({ run }: { run: LatestRun }) {
       <Badge
         tone="accent"
         className={className}
-        title={gain === "0.000" ? "World record" : "Lead over second place"}
+        data-tooltip={
+          gain === "0.000" ? "World record" : "Lead over second place"
+        }
       >
         {gain === "0.000" ? "WR" : `WR −${gain}`}
       </Badge>
@@ -213,7 +219,7 @@ function Highlight({ run }: { run: LatestRun }) {
   if (run.placement == null) return null;
   if (run.previous_best == null) {
     return (
-      <Badge className={className} title="First finish">
+      <Badge className={className} data-tooltip="First finish">
         <span className="@3xl:hidden">First</span>
         <span className="hidden @3xl:inline">First finish</span>
       </Badge>
@@ -224,7 +230,7 @@ function Highlight({ run }: { run: LatestRun }) {
     <Badge
       tone="success"
       className={className}
-      title={
+      data-tooltip={
         gain === "0.000" ? "Personal best" : `Personal best by ${gain} seconds`
       }
     >

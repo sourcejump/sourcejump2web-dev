@@ -33,7 +33,7 @@ function RunActions({
         {delta && (
           <span
             aria-hidden
-            title="Gap to world record"
+            data-tooltip="Gap to world record"
             className="text-danger text-xs"
           >
             ({delta})
@@ -43,6 +43,7 @@ function RunActions({
       <ReplayIconLink
         runId={run.run_id}
         label={`Watch replay: ${run.player.name}, ${time}`}
+        subtle
       />
     </div>
   );
@@ -75,7 +76,7 @@ export function MapTile({
         <div className="px-4 pt-3 pb-3">
           <h2
             className="font-display group-hover:text-accent truncate text-lg font-bold tracking-tight"
-            title={map.name}
+            data-tooltip={map.name}
           >
             {map.name}
           </h2>
@@ -125,7 +126,7 @@ export function MapTile({
                 </span>
                 <Link
                   href={`/players/${entry.player.steamid64}`}
-                  title={entry.player.name}
+                  data-tooltip={entry.player.name}
                   className="hover:text-accent mr-auto min-w-0 truncate py-1 transition-colors"
                 >
                   {entry.player.steamid64 === mine?.player.steamid64

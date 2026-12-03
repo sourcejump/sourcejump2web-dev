@@ -1,6 +1,10 @@
 import { expect, test } from "@playwright/test";
 
-const contender = { steamid64: "76561198000000001", name: "Catalyst Cat" };
+const contender = {
+  steamid64: "76561198000000001",
+  name: "Catalyst Cat",
+  country_code: "AU",
+};
 const map = { name: "bhop_catalyst", tier: 6, players: 829 };
 
 test.beforeEach(async ({ page }) => {
@@ -54,7 +58,7 @@ test("rail search stays aligned and opens only for a query", async ({
   await expect(list).toBeVisible();
 });
 
-test("typing shows blue players before lavender maps and clearing closes the list", async ({
+test("typing groups players before maps with neutral result names and clearing closes the list", async ({
   page,
 }) => {
   const rail = page.locator("#side-rail");
@@ -65,12 +69,24 @@ test("typing shows blue players before lavender maps and clearing closes the lis
     /Players.*Catalyst Cat/,
     /Maps.*bhop_catalyst/,
   ]);
+  await expect(list.getByText("Players", { exact: true })).toHaveCSS(
+    "color",
+    "rgb(106, 166, 255)",
+  );
+  await expect(list.getByText("Maps", { exact: true })).toHaveCSS(
+    "color",
+    "rgb(175, 153, 246)",
+  );
+  await expect(list.getByRole("img", { name: "Australia" })).toHaveCSS(
+    "width",
+    "18px",
+  );
   await expect(
     list.getByText("Catalyst Cat", { exact: true }).locator(".."),
-  ).toHaveCSS("color", "rgb(106, 166, 255)");
+  ).toHaveCSS("color", "rgb(236, 236, 238)");
   await expect(
     list.getByText("bhop_catalyst", { exact: true }).locator(".."),
-  ).toHaveCSS("color", "rgb(175, 153, 246)");
+  ).toHaveCSS("color", "rgb(236, 236, 238)");
   await input.press("ArrowDown");
   await expect(
     list.getByRole("option", { name: /Catalyst Cat/ }),
@@ -119,11 +135,14 @@ test("collapsed rail keeps the search icon aligned and opens a compact field", a
     .toBeLessThan(1);
   await trigger.click();
   const input = rail.getByRole("combobox");
+  await expect(page.locator("html")).toHaveAttribute("data-rail", "collapsed");
+  await expect(trigger).toHaveAttribute("aria-expanded", "true");
   await expect(input).toBeFocused();
   expect((await input.boundingBox())!.width).toBeLessThan(240);
   await expect(rail.getByRole("listbox")).toBeHidden();
   await input.press("Escape");
   await expect(input).toBeHidden();
+  await expect(trigger).toHaveAttribute("aria-expanded", "false");
   await expect(trigger).toBeFocused();
 });
 

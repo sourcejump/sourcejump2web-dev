@@ -13,10 +13,6 @@ export const compact = new Intl.NumberFormat("en", {
   maximumFractionDigits: 1,
 });
 
-export function connectHref(server: Pick<ListedServer, "ip" | "port">) {
-  return `steam://connect/${server.ip}:${server.port}`;
-}
-
 /** The newest run per map, newest first: a map whose record keeps falling shows once. */
 export function latestPerMap(runs: RecentRun[], count: number) {
   const seen = new Set<string>();
@@ -30,11 +26,10 @@ export function latestPerMap(runs: RecentRun[], count: number) {
   return latest;
 }
 
-/** Online servers first, busiest first. */
-export function byActivity(servers: ListedServer[]) {
-  return [...servers].sort(
-    (a, b) => Number(b.online) - Number(a.online) || b.players - a.players,
-  );
+export function onlineByActivity(servers: ListedServer[]) {
+  return servers
+    .filter((server) => server.online)
+    .sort((a, b) => b.players - a.players);
 }
 
 export function youtubeWatchUrl(id: string) {

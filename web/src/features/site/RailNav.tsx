@@ -44,7 +44,8 @@ function Item({
       <Link
         href={href}
         aria-current={active ? "page" : undefined}
-        title={label}
+        data-tooltip={label}
+        data-tooltip-side="right"
         className={classNames(
           "group rail-collapsed:justify-center rail-collapsed:px-0 flex h-10 items-center gap-3 rounded-lg px-3 text-sm transition-colors duration-(--duration-fast)",
           active

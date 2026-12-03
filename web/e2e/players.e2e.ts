@@ -135,7 +135,7 @@ test("mobile latest runs put the map over a single line of run details", async (
       styleBox!.y + styleBox!.height / 2 - timeBox!.y - timeBox!.height / 2,
     ),
   ).toBeLessThan(3);
-  const tier = row.locator('[title^="Tier "]');
+  const tier = row.locator('[data-tooltip^="Tier "]');
   if (await tier.count()) {
     await expect(tier).toBeVisible();
     const tierBox = (await tier.boundingBox())!;
@@ -151,7 +151,7 @@ test("short and longer searches return literal name matches", async ({
   const search = directory.getByRole("searchbox", { name: "Search players" });
   const names = directory
     .getByRole("table")
-    .locator('a[href^="/players/"] span.truncate[title]');
+    .locator('a[href^="/players/"] span.truncate[data-tooltip]');
   for (const query of ["a", "sam"]) {
     await search.fill(query);
     await expect(page).toHaveURL(new RegExp(`/players\\?q=${query}$`));
@@ -172,7 +172,7 @@ test("a current world record puts its lead inside the WR badge", async ({
     name: "Players and their latest runs",
   });
   const badge = table
-    .locator('[title="Lead over second place"]:visible')
+    .locator('[data-tooltip="Lead over second place"]:visible')
     .first();
   await expect(badge).toHaveText(/^WR\s*−\d/);
   await expect(badge).toHaveClass(/\btext-accent\b/);
@@ -196,7 +196,9 @@ test("the directory shows and opens the latest finish even when it missed the PB
   await expect(
     table.getByRole("columnheader", { name: /Latest run/ }),
   ).toBeVisible();
-  await expect(table.getByTitle("Gap to world record")).toHaveCount(0);
+  await expect(
+    table.locator('[data-tooltip="Gap to world record"]'),
+  ).toHaveCount(0);
   const row = table.getByRole("row").filter({
     has: page.locator(`a[href="/players/${player.steamid64}"]`),
   });

@@ -15,6 +15,7 @@ import {
 import { formatTime, trackName } from "@/features/runs/time";
 import { displayStyleOrder } from "@/features/ruleset/styleOrder";
 import { Card, Label } from "@/ui/Card";
+import { ChartPanel } from "@/ui/ChartPanel";
 import { ChoiceBar } from "@/ui/ChoiceBar";
 import { ChoiceMenu } from "@/ui/ChoiceMenu";
 import { StatCard } from "@/ui/StatCard";
@@ -221,15 +222,22 @@ function HistoryCard({
 }) {
   if (records.length === 0) return null;
   return (
-    <Card className="flex flex-col gap-3">
-      <div className="flex items-baseline justify-between gap-4">
-        <Label>{label}</Label>
-        <span className="text-text-muted text-sm">
-          {records.length === 1 ? "1 record" : `${records.length} records`}
+    <ChartPanel
+      id="map-record-history"
+      title={label}
+      summary={
+        <span>
+          <strong className="text-gold">
+            {records.length.toLocaleString("en")}
+          </strong>{" "}
+          {records.length === 1 ? "record" : "records"}
         </span>
+      }
+    >
+      <div className="px-3 py-2.5">
+        <WrHistoryChart records={records} end={end} legacy={legacy} />
       </div>
-      <WrHistoryChart records={records} end={end} legacy={legacy} />
-    </Card>
+    </ChartPanel>
   );
 }
 

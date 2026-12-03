@@ -86,7 +86,7 @@ async function Figures() {
         </li>
       )}
       {runs != null && (
-        <li className="lg:px-4" title="Runs this month">
+        <li className="lg:px-4" data-tooltip="Runs this month">
           <span className="text-text max-lg:text-sm max-lg:font-semibold">
             {number.format(runs)}
           </span>{" "}
@@ -95,7 +95,7 @@ async function Figures() {
         </li>
       )}
       {records != null && (
-        <li className="lg:hidden" title="World records this month">
+        <li className="lg:hidden" data-tooltip="World records this month">
           <span className="text-text text-sm font-semibold">
             {number.format(records)}
           </span>

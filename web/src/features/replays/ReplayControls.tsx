@@ -23,6 +23,7 @@ import { anchoredStyle, anchorStyle } from "@/ui/anchor";
 import { Button } from "@/ui/Button";
 import { Input } from "@/ui/Input";
 import { classNames } from "@/ui/classNames";
+import { dropdownPanel, dropdownTrigger } from "@/ui/controlStyles";
 import { Segmented } from "@/ui/Segmented";
 import { Tooltip } from "@/ui/Tooltip";
 import type { ComparisonRun } from "./comparison";
@@ -246,10 +247,12 @@ export function ReplayControls({
               <Move3d />
             </Button>
           </Tooltip>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="hover:bg-text/1"
+          <button
+            type="button"
+            className={classNames(
+              dropdownTrigger,
+              "border-border text-text-muted hover:text-text grid size-8 place-items-center rounded-md border",
+            )}
             popoverTarget={settingsId}
             aria-label="Settings"
             aria-expanded={settingsOpen}
@@ -257,11 +260,11 @@ export function ReplayControls({
           >
             <Settings
               className={classNames(
-                "transition-transform duration-(--duration-base)",
+                "size-4 transition-transform duration-(--duration-base)",
                 settingsOpen && "rotate-45",
               )}
             />
-          </Button>
+          </button>
           {fullscreen !== null && (
             <Tooltip
               content={fullscreen ? "Exit fullscreen (F)" : "Fullscreen (F)"}
@@ -286,7 +289,10 @@ export function ReplayControls({
         aria-label="Replay settings"
         style={anchoredStyle(settingsId, "top span-left")}
         onToggle={(event) => setSettingsOpen(event.newState === "open")}
-        className="border-border bg-bg text-text shadow-popover m-0 mb-2 max-h-96 w-72 overflow-y-auto rounded-md border p-3 text-sm"
+        className={classNames(
+          dropdownPanel,
+          "m-0 mb-2 max-h-96 w-72 overflow-y-auto p-3",
+        )}
       >
         <div className="flex flex-col gap-4">
           <section className="flex flex-col gap-1.5">

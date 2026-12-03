@@ -70,7 +70,9 @@ function Row({
     <button
       type="button"
       aria-pressed={followed}
-      title={followed ? `Watching ${player}` : `Watch from ${player}'s view`}
+      data-tooltip={
+        followed ? `Watching ${player}` : `Watch from ${player}'s view`
+      }
       onClick={onClick}
       className={classNames(
         "flex items-center gap-2 rounded-sm px-1.5 py-1 text-left transition-colors duration-(--duration-fast)",

@@ -35,6 +35,6 @@ export async function DailyTotals({ kind }: { kind: DailyTotalsData["kind"] }) {
   return data.kind === "players" ? (
     <PlayerHistory totals={data.ranges} />
   ) : (
-    <DailyTotalsChart data={data} initialRange="month" />
+    <DailyTotalsChart data={data} initialRange="all" />
   );
 }

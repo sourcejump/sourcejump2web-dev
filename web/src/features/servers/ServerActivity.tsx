@@ -1,24 +1,22 @@
 "use client";
-// Players online across listed servers over the last day, week, month or year. Hovering, tapping or arrow
-// keys read a point: players and servers at that time. Every range arrives with the page, so switching is
-// instant.
-import { type ReactNode, useState } from "react";
+
 import type { Schemas } from "@/api/client";
-import { Card } from "@/ui/Card";
+import { ChartPanel } from "@/ui/ChartPanel";
 import { classNames } from "@/ui/classNames";
 import { LineChart } from "@/ui/LineChart";
 import { Segmented } from "@/ui/Segmented";
+import { useChartRange } from "@/ui/useChartPreference";
 
 type Range = Schemas["ActivityRange"];
 
-const ranges: { value: Range; label: string }[] = [
-  { value: "day", label: "24 hours" },
-  { value: "week", label: "7 days" },
-  { value: "month", label: "1 month" },
-  { value: "year", label: "1 year" },
-];
+const chartId = "server-activity";
+const ranges = [
+  { value: "day", label: "24h" },
+  { value: "week", label: "7d" },
+  { value: "month", label: "30d" },
+  { value: "year", label: "1y" },
+] as const;
 
-// UTC, like every date on the site, so the server and the visitor render the same text.
 const time = new Intl.DateTimeFormat("en", {
   hour: "2-digit",
   minute: "2-digit",
@@ -37,118 +35,124 @@ const date = new Intl.DateTimeFormat("en", {
 
 export function ServerActivity({
   activity,
+  servers,
+  snapshotLabel = "Online now",
 }: {
   activity: Partial<Record<Range, Schemas["ServerActivity"]>>;
+  servers: Schemas["ListedServer"][];
+  snapshotLabel?: string;
 }) {
-  const [range, setRange] = useState<Range>("day");
-  const [active, setActive] = useState<number | null>(null);
+  const options = ranges.filter(({ value }) => activity[value]);
+  const { range, setRange, active, setActive } = useChartRange(
+    chartId,
+    options,
+    options[0]?.value ?? "day",
+  );
   const current = activity[range];
   const points = current?.points ?? [];
-  // The longer ranges' buckets are averages, so "now" always comes from the day's.
-  const now = activity.day?.points.at(-1) ?? points.at(-1);
-  const hovered = active === null ? undefined : points[active];
-  if (!current || !now || points.length < 2) return null;
-  const peak = Math.max(...points.map((point) => point.players));
+  const first = points[0];
+  const last = points.at(-1);
+  const shown = active == null ? undefined : points[active];
+  const online = servers.filter((server) => server.online);
+  const players = online.reduce((total, server) => total + server.players, 0);
+  const occupancyColor = players > 0 ? "text-success" : "text-danger";
+  const onlineColor = online.length > 0 ? "text-success" : "text-danger";
+  const onlineLabel = online.length === 1 ? "server online" : "servers online";
+  const label = ranges.find(({ value }) => value === range)?.label;
 
   return (
-    <Card className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-3 max-sm:justify-center">
-        <p
-          aria-live="polite"
-          className="text-text-muted flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm tabular-nums max-sm:justify-center"
-        >
-          {hovered ? (
-            <>
-              <Stat value={hovered.players}>
-                {hovered.players === 1 ? "player" : "players"}
-                {range !== "day" && " on average"}
-              </Stat>
-              <Dot />
-              <Stat value={hovered.servers}>
-                {hovered.servers === 1 ? "server" : "servers"}
-              </Stat>
-              <Dot />
-              <span className="text-text-subtle">
-                {when(hovered.at, current.bucket_minutes)}
-              </span>
-            </>
-          ) : (
-            <>
-              <Stat
-                value={now.players}
-                tone={now.players > 0 ? "text-success" : "text-danger"}
-              >
-                online now
-              </Stat>
-              <Dot />
-              <Stat value={now.servers}>
-                {now.servers === 1 ? "server" : "servers"}
-              </Stat>
-              <Dot />
-              <Stat value={peak}>peak in {rangeLabel(range)}</Stat>
-            </>
-          )}
-        </p>
-        <Segmented
-          label="Range"
-          fillOnPhones
-          options={ranges}
-          value={range}
-          onChange={(value) => {
-            setRange(value as Range);
-            setActive(null);
-          }}
-        />
+    <ChartPanel
+      id={chartId}
+      title="Server activity"
+      collapsedSummary={
+        <>
+          <span>
+            <strong className={occupancyColor}>{players}</strong> playing
+          </span>
+          <span>
+            <strong className={onlineColor}>{online.length}</strong>{" "}
+            {onlineLabel}
+          </span>
+        </>
+      }
+      controls={
+        options.length > 1 && (
+          <Segmented
+            label="Server activity range"
+            options={options}
+            value={range}
+            onChange={setRange}
+          />
+        )
+      }
+    >
+      <div className="px-3 pt-1.5 pb-2">
+        {first && last && points.length > 1 ? (
+          <>
+            <LineChart
+              key={range}
+              size="xs"
+              label={`Average players online over ${label}. Use the arrow keys to read each point.`}
+              points={points.map((point) => ({
+                x: Date.parse(point.at),
+                y: point.players,
+              }))}
+              active={active}
+              onActive={setActive}
+              formatValue={(value) => String(Math.round(value))}
+            />
+            <div
+              aria-hidden
+              className="text-text-muted flex justify-between gap-2 pl-12 text-xs tabular-nums"
+            >
+              <span>{edge(first.at, range)}</span>
+              <span>{edge(last.at, range)}</span>
+            </div>
+          </>
+        ) : (
+          <p className="text-text-muted py-2 text-xs">
+            No activity history available.
+          </p>
+        )}
       </div>
-
-      <div className="flex flex-col gap-1">
-        <LineChart
-          size="sm"
-          label={`Players online over the last ${rangeLabel(range)}. Use the arrow keys to read each point.`}
-          points={points.map((p) => ({ x: Date.parse(p.at), y: p.players }))}
-          active={active}
-          onActive={setActive}
-          formatValue={(value) => String(Math.round(value))}
-        />
-        {/* Indented by the value labels' width, so the dates sit under the plot's ends. */}
-        <div className="text-text-subtle flex justify-between pl-10 text-xs tabular-nums max-sm:pl-0">
-          <span>{edge(points[0]?.at, range)}</span>
-          <span>{edge(points.at(-1)?.at, range)}</span>
+      <div
+        aria-live="polite"
+        className="border-border text-text-muted flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-t px-3 py-2 text-xs tabular-nums"
+      >
+        <span>
+          {shown && current
+            ? when(shown.at, current.bucket_minutes)
+            : snapshotLabel}
+        </span>
+        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+          <span>
+            <strong
+              className={classNames(
+                "text-sm font-semibold",
+                shown ? "text-text" : occupancyColor,
+              )}
+            >
+              {shown?.players ?? players}
+            </strong>{" "}
+            {shown ? "avg. players" : "playing"}
+          </span>
+          <span>
+            <strong
+              className={classNames(
+                "text-sm font-semibold",
+                shown ? "text-text" : onlineColor,
+              )}
+            >
+              {shown?.servers ?? online.length}
+            </strong>{" "}
+            {shown ? "servers reporting" : onlineLabel}
+          </span>
         </div>
       </div>
-    </Card>
+    </ChartPanel>
   );
 }
 
-function Stat({
-  value,
-  tone = "text-text",
-  children,
-}: {
-  value: number;
-  tone?: string;
-  children: ReactNode;
-}) {
-  return (
-    <span>
-      <span className={classNames("font-bold", tone)}>{value}</span> {children}
-    </span>
-  );
-}
-
-function Dot() {
-  return (
-    <span aria-hidden className="text-text-subtle">
-      ·
-    </span>
-  );
-}
-
-function rangeLabel(range: Range): string {
-  return ranges.find((r) => r.value === range)?.label ?? "";
-}
-
-/** The bucket a point covers: a time span within a day, or the whole day. */
 function when(at: string, minutes: number): string {
   const start = new Date(at);
   if (minutes >= 1440) return date.format(start);
@@ -156,9 +160,7 @@ function when(at: string, minutes: number): string {
   return `${day.format(start)}, ${time.format(start)}–${time.format(end)} UTC`;
 }
 
-/** The time axis's ends: times for a day, dates for longer, with the year for a year. */
-function edge(at: string | undefined, range: Range): string {
-  if (!at) return "";
+function edge(at: string, range: Range): string {
   const start = new Date(at);
   if (range === "day") return `${time.format(start)} UTC`;
   return range === "year" ? date.format(start) : day.format(start);

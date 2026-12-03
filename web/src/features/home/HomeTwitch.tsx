@@ -1,9 +1,18 @@
+import { Suspense } from "react";
 import { TwitchRows } from "./TwitchRows";
 
 export function RailTwitch() {
-  return <TwitchRows rail />;
+  return (
+    <Suspense>
+      <TwitchRows rail />
+    </Suspense>
+  );
 }
 
 export function HomeTwitch() {
-  return <TwitchRows />;
+  return (
+    <Suspense>
+      <TwitchRows />
+    </Suspense>
+  );
 }

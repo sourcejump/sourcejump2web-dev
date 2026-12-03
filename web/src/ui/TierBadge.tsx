@@ -38,7 +38,7 @@ export function TierBadge({
   return (
     <span
       style={style}
-      title={`Tier ${tier} of ${tierCount}`}
+      data-tooltip={`Tier ${tier} of ${tierCount}`}
       className="inline-flex h-5 min-w-7 shrink-0 items-center justify-center rounded-md px-1.5 text-xs font-bold text-(color:--tier) tabular-nums"
     >
       {format === "long" ? `Tier ${tier}` : `T${tier}`}
