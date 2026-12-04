@@ -18,6 +18,7 @@ export function RunDetailList({
   styleName: string;
   runnerUp?: number;
 }) {
+  const scroll = run.style === "scroll";
   const number = new Intl.NumberFormat("en", { maximumFractionDigits: 1 });
   const speed = new Intl.NumberFormat("en", { maximumFractionDigits: 0 });
 
@@ -85,8 +86,9 @@ export function RunDetailList({
         <Row term="Jumps / strafes">
           {run.jumps} / {run.strafes}
         </Row>
-        <Row term="Sync / perfs">
-          {number.format(run.sync)}% / {number.format(run.perfs)}%
+        <Row term={scroll ? "Sync / perfs" : "Sync"}>
+          {number.format(run.sync)}%
+          {scroll && ` / ${number.format(run.perfs)}%`}
         </Row>
         <Row term="Speed avg / max">
           {speed.format(run.avg_velocity)} / {speed.format(run.max_velocity)}{" "}

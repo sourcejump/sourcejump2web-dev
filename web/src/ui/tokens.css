@@ -14,6 +14,11 @@
   /* Surfaces, darkest to lightest. */
   /* Near-black neutrals with no hue, so the blue accent is the only color in the chrome. */
   --color-bg: #09090b;
+  --color-surface-inset: color-mix(
+    in srgb,
+    var(--color-surface),
+    var(--color-bg) 37.5%
+  );
   --color-surface: #0f1012;
   --color-surface-hover: #121314;
   --color-surface-raised: #16171a;

@@ -67,6 +67,191 @@ test("run dialogs and pages show signed record gaps with View map on the left", 
   ).toHaveText(/^\(\+.*\)$/);
 });
 
+test("run pages show placement colors and start replay from the preview or a direct link", async ({
+  page,
+  request,
+}) => {
+  const response = await request.get(
+    `/v1/maps/${encodeURIComponent(fixtureMap)}/leaderboard?style=normal&track=0&limit=3`,
+  );
+  expect(response.ok()).toBeTruthy();
+  const { entries }: Schemas["Leaderboard"] = await response.json();
+  expect(entries.length).toBeGreaterThan(0);
+  const colors = ["text-gold", "text-silver", "text-bronze"];
+  const summary = page.getByRole("region", { name: "Run summary" });
+  const replay = page.locator("#replay");
+  const play = replay.getByRole("button", { name: "Watch replay" });
+
+  for (const entry of entries) {
+    await page.goto(`/runs/${entry.run_id}`);
+    await expect(
+      summary.getByText(`#${entry.rank}`, { exact: true }),
+    ).toHaveClass(colors[entry.rank - 1]!);
+    if (entry.rank !== 1) continue;
+    await expect(
+      summary.getByText("World record", { exact: true }),
+    ).toHaveClass(/text-warning/);
+    await expect(
+      summary.getByText(formatTime(entry.time), { exact: true }),
+    ).toHaveClass(/text-gold/);
+    if (!entry.has_replay) continue;
+
+    await expect(play).toBeVisible();
+    await expect(
+      replay.getByText(formatTime(entry.time), { exact: true }),
+    ).toHaveClass(/text-gold/);
+    await expect(
+      replay.getByRole("link", { name: entry.player.name, exact: true }),
+    ).toHaveAttribute("href", `/players/${entry.player.steamid64}`);
+    await expect(
+      replay.getByRole("link", { name: fixtureMap, exact: true }),
+    ).toHaveAttribute(
+      "href",
+      `/maps/${encodeURIComponent(fixtureMap)}?style=normal&track=0`,
+    );
+    await expect(
+      summary.getByRole("link", { name: "Watch replay" }),
+    ).toHaveCount(0);
+    await play.click();
+    await expect(play).toBeHidden();
+
+    await page.goto("about:blank");
+    await page.goto(`/runs/${entry.run_id}#replay`);
+    await expect(play).toBeHidden();
+  }
+});
+
+test("run pages and dialogs only show perfect jumps for Scroll", async ({
+  page,
+  request,
+}) => {
+  for (const style of ["normal", "scroll"]) {
+    const response = await request.get(`/v1/runs?style=${style}&limit=1`);
+    expect(response.ok()).toBeTruthy();
+    const { runs }: Schemas["RecentRuns"] = await response.json();
+    const run = runs[0];
+    test.skip(!run, `No ${style} run available`);
+    expect(run!.style).toBe(style);
+
+    const scroll = style === "scroll";
+    await page.goto(`/runs/${run!.run_id}`);
+    const summary = page.getByRole("region", { name: "Run summary" });
+    await expect(summary.getByText("Sync", { exact: true })).toBeVisible();
+    await expect(summary.getByText("Perfs", { exact: true })).toHaveCount(
+      scroll ? 1 : 0,
+    );
+
+    await page.goto(`/maps?run=${run!.run_id}`);
+    const dialog = page.getByRole("dialog");
+    await expect(
+      dialog.getByText(scroll ? "Sync / perfs" : "Sync", { exact: true }),
+    ).toBeVisible();
+    if (!scroll) await expect(dialog.getByText("Sync / perfs")).toHaveCount(0);
+  }
+});
+
+test("a failed replay stays on its poster and can be retried", async ({
+  page,
+  request,
+}) => {
+  const [board, map] = await Promise.all([
+    request.get(
+      `/v1/maps/${encodeURIComponent(fixtureMap)}/leaderboard?style=normal&track=0`,
+    ),
+    request.get(`/v1/maps/${encodeURIComponent(fixtureMap)}`),
+  ]);
+  expect(board.ok()).toBeTruthy();
+  expect(map.ok()).toBeTruthy();
+  const { entries }: Schemas["Leaderboard"] = await board.json();
+  const { viewer_file }: Schemas["MapDetail"] = await map.json();
+  const entry = entries.find((run) => run.has_replay);
+  test.skip(
+    !entry || !viewer_file,
+    "The test map needs a replay and a viewer file",
+  );
+  const detail = await request.get(`/v1/runs/${entry!.run_id}`);
+  expect(detail.ok()).toBeTruthy();
+  const { replay }: Schemas["RunDetail"] = await detail.json();
+  expect(replay).toBeTruthy();
+
+  let requests = 0;
+  const pending = Promise.withResolvers<void>();
+  await page.route(replay!.sjr_url, async (route) => {
+    requests += 1;
+    if (requests === 1) {
+      await pending.promise;
+      await route.abort("failed");
+    } else {
+      await route.fulfill({
+        status: 503,
+        headers: { "access-control-allow-origin": "*" },
+      });
+    }
+  });
+
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.setViewportSize({ width: 1440, height: 850 });
+  await page.goto(`/runs/${entry!.run_id}`);
+  const player = page.locator("#replay");
+  const play = player.getByRole("button", { name: "Watch replay" });
+  await play.scrollIntoViewIfNeeded();
+  await page.evaluate(() => window.scrollBy(0, 55));
+  const scroll = await page.evaluate(() => window.scrollY);
+  expect(scroll).toBeGreaterThan(0);
+  const playColor = await play.evaluate(
+    (el) => getComputedStyle(el).backgroundColor,
+  );
+  const playHeight = (await play.boundingBox())!.height;
+  await play.click();
+  await expect(player.getByText("Loading the map")).toBeVisible();
+  expect(await page.evaluate(() => window.scrollY)).toBe(scroll);
+  pending.resolve();
+
+  const alert = player.getByRole("alert");
+  const retry = player.getByRole("button", { name: "Retry replay" });
+  const copy = player.getByRole("button", { name: "Copy error", exact: true });
+  await expect(alert).toContainText(
+    "A file needed for playback couldn’t be downloaded.",
+  );
+  await expect(alert).not.toContainText(`Run #${entry!.run_id}`);
+  await expect(retry).toHaveCSS("background-color", playColor);
+  expect((await retry.boundingBox())!.height).toBeLessThan(playHeight);
+  expect(await page.evaluate(() => window.scrollY)).toBe(scroll);
+  await expect(player.locator(".lucide-circle-alert")).toHaveClass(
+    /text-danger/,
+  );
+  await expect(retry).toBeFocused();
+  await copy.click();
+  await expect(player.getByRole("status")).toHaveText("Error details copied");
+  const copied = await page.evaluate(() => navigator.clipboard.readText());
+  expect(copied).toContain(`Run: #${entry!.run_id}`);
+  expect(copied).toContain(`Map: ${fixtureMap}`);
+  expect(copied).toContain("Error: Couldn’t download the replay file.");
+  expect(copied).toContain("Cause: TypeError: Failed to fetch");
+  await expect(player.locator("canvas")).toHaveCount(0);
+  await expect(
+    page.locator("nextjs-portal").getByText("Failed to fetch"),
+  ).toHaveCount(0);
+
+  await retry.press("Enter");
+  await expect(alert).toContainText("The viewer couldn’t start this replay.");
+  await expect(alert).not.toContainText("503");
+  await page.evaluate(() => {
+    Object.defineProperty(navigator.clipboard, "writeText", {
+      value: async () => {
+        throw new Error("Clipboard blocked");
+      },
+    });
+  });
+  await copy.click();
+  await expect(
+    player.getByRole("textbox", { name: "Replay error details" }),
+  ).toHaveValue(/The replay didn't load \(503\)/);
+  expect(requests).toBe(2);
+  expect(await page.evaluate(() => window.scrollY)).toBe(scroll);
+  await expect(page.getByRole("heading", { name: "Comments" })).toBeVisible();
+});
+
 test("map cards give fastest-run names room by omitting world-record gaps", async ({
   page,
 }) => {

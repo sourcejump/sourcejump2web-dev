@@ -55,6 +55,16 @@ export function formatDateTime(iso: string): string {
   return `${dateTimeFormat.format(new Date(iso))} UTC`;
 }
 
+const utcTimeFormat = new Intl.DateTimeFormat("en-GB", {
+  hour: "2-digit",
+  minute: "2-digit",
+  timeZone: "UTC",
+});
+
+export function formatUtcTime(iso: string): string {
+  return utcTimeFormat.format(new Date(iso));
+}
+
 const relative = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
 
 /** "12 minutes ago", "3 hours ago", "4 days ago", from whole minutes the API counted. */
@@ -83,21 +93,27 @@ function absoluteShortDate(iso: string, then: Date, now: Date): string {
 }
 
 /**
- * How long ago a moment was, short enough for the edge of a list row: "just now", "12 min ago", "5 h ago",
- * "Yesterday", "3 days ago", then the date ("Oct 19", with the year once it isn't this one).
+ * Compact run dates, from "12m ago" and "5h ago" to "3 days ago", then the UTC calendar date.
  */
-export function formatSince(iso: string, now: Date = new Date()): string {
+export function formatSince(
+  iso: string,
+  now: Date = new Date(),
+  timeOnAbsolute = false,
+): string {
   const then = new Date(iso);
   const days = Math.floor((utcDay(now) - utcDay(then)) / DAY_MS);
-  if (days === 1) return "Yesterday";
+  if (days === 1) return "1 day ago";
   if (days > 1 && days < 7) return `${days} days ago`;
-  if (days >= 7) return absoluteShortDate(iso, then, now);
+  if (days >= 7)
+    return timeOnAbsolute
+      ? formatDateTime(iso)
+      : absoluteShortDate(iso, then, now);
 
   const minutes = Math.floor((now.getTime() - then.getTime()) / 60_000);
   if (minutes < 1) return "just now";
-  if (minutes < 60) return `${minutes} min ago`;
+  if (minutes < 60) return `${minutes}m ago`;
   const hours = Math.floor(minutes / 60);
-  return `${hours} h ago`;
+  return `${hours}h ago`;
 }
 
 /** A calendar day such as "Today", "Yesterday", or "3 days ago", without guessing its time of day. */

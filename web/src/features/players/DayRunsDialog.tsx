@@ -1,31 +1,18 @@
 "use client";
 
-import { ArrowUpRight, LoaderCircle, Trophy } from "lucide-react";
 import { useEffect, useState } from "react";
 import { api, type Schemas } from "@/api/client";
 import {
   formatDate,
   formatGap,
   formatTime,
-  trackName,
+  formatUtcTime,
 } from "@/features/runs/time";
-import { Badge } from "@/ui/Badge";
-import { classNames } from "@/ui/classNames";
 import { Dialog } from "@/ui/Dialog";
-import { Link } from "@/ui/Link";
 import { Medal } from "@/ui/Medal";
-
-const utcTime = new Intl.DateTimeFormat("en-GB", {
-  hour: "2-digit",
-  minute: "2-digit",
-  timeZone: "UTC",
-});
-
-const rowLayout =
-  "bg-surface-raised grid items-start gap-x-3 gap-y-1 rounded-md border px-3 py-2.5";
-const rowColumns = { gridTemplateColumns: "minmax(0, 1fr) auto" };
-const placeholder =
-  "bg-border-strong block rounded-sm motion-safe:motion-skeleton";
+import { ProfileRunCard } from "./ProfileRunCard";
+import { RunDialogLoading } from "./RunDialogLoading";
+import { WorldRecordLead } from "./WorldRecordLead";
 
 export type ActivityDay = { day: string; count: number };
 type DayRun = Schemas["PlayerDayRun"] & { gapWhenSet?: number | null };
@@ -208,39 +195,7 @@ export function DayRunsDialog({
           </button>
         </p>
       ) : !runs ? (
-        <div role="status" className="grid gap-2">
-          <p className="text-text-muted flex items-center gap-2 pb-1 text-sm">
-            <LoaderCircle
-              aria-hidden
-              className="text-accent-hover size-4 motion-safe:animate-spin"
-            />
-            Loading runs…
-          </p>
-          {Array.from({ length: Math.min(count ?? 1, 4) }, (_, index) => (
-            <div
-              key={index}
-              aria-hidden
-              className={classNames(rowLayout, "border-border")}
-              style={rowColumns}
-            >
-              <div className="flex h-6 items-center gap-2">
-                <span
-                  className={classNames(placeholder, "size-6 rounded-full")}
-                />
-                <span className={classNames(placeholder, "h-3 w-24")} />
-              </div>
-              <div className="flex h-5 items-center justify-end">
-                <span className={classNames(placeholder, "h-3 w-12")} />
-              </div>
-              <div className="flex h-4 items-center">
-                <span className={classNames(placeholder, "h-2.5 w-28")} />
-              </div>
-              <div className="flex h-4 items-center justify-end">
-                <span className={classNames(placeholder, "h-2.5 w-10")} />
-              </div>
-            </div>
-          ))}
-        </div>
+        <RunDialogLoading count={count ?? 1} label="Loading runs…" />
       ) : (
         <ol className="grid gap-2">
           {runs.map((run) => {
@@ -249,79 +204,62 @@ export function DayRunsDialog({
               recordTime == null ? run.gapWhenSet : run.time - recordTime;
             const currentRecord = recordTime != null && run.time === recordTime;
             return (
-              <li key={run.run_id}>
-                <Link
-                  href={`/runs/${run.run_id}`}
-                  style={rowColumns}
-                  className={classNames(
-                    rowLayout,
-                    "group",
-                    run.world_record
-                      ? "border-warning/35 hover:border-warning/65 focus-visible:border-warning/65"
-                      : "border-border hover:border-border-strong",
-                  )}
-                >
-                  <span className="flex min-w-0 items-center gap-2">
-                    {run.placement != null && (
-                      <span title="Place when set" className="shrink-0">
-                        {run.placement <= 3 ? (
-                          <Medal placement={run.placement} />
-                        ) : (
-                          <span className="text-text-muted text-xs font-semibold tabular-nums">
-                            #{run.placement}
-                          </span>
-                        )}
-                      </span>
-                    )}
-                    <span className="group-hover:text-accent-hover min-w-0 truncate text-sm font-semibold">
-                      {run.map}
+              <ProfileRunCard
+                key={run.run_id}
+                run={run}
+                styleName={styleNames[run.style] ?? run.style}
+                record={
+                  currentRecord
+                    ? "Current world record time"
+                    : run.world_record
+                      ? "World record when set"
+                      : undefined
+                }
+                placement={
+                  run.placement != null && (
+                    <span title="Place when set" className="shrink-0">
+                      {run.placement <= 3 ? (
+                        <Medal placement={run.placement} />
+                      ) : (
+                        <span className="text-text-muted text-xs font-semibold tabular-nums">
+                          #{run.placement}
+                        </span>
+                      )}
                     </span>
-                    <ArrowUpRight
-                      aria-hidden
-                      className="text-text-muted size-3 shrink-0"
+                  )
+                }
+                finishedAt={
+                  <time dateTime={run.finished_at}>
+                    {formatUtcTime(run.finished_at)}
+                  </time>
+                }
+                gap={
+                  currentRecord || (recordTime == null && run.world_record) ? (
+                    <WorldRecordLead
+                      map={run.map}
+                      style={run.style}
+                      track={run.track}
+                      time={run.time}
+                      parenthesized={false}
                     />
-                  </span>
-                  <span className="text-right text-sm font-bold tabular-nums">
-                    {formatTime(run.time)}
-                  </span>
-                  <span className="text-text-muted flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
-                    <span>
-                      {styleNames[run.style] ?? run.style} ·{" "}
-                      {trackName(run.track)}
+                  ) : gap != null && Math.round(gap * 1000) !== 0 ? (
+                    <span
+                      className={
+                        gap > 0
+                          ? "text-danger text-xs tabular-nums"
+                          : "text-success text-xs tabular-nums"
+                      }
+                      title={
+                        recordTime == null
+                          ? "Gap to the world record when set"
+                          : "Gap to current world record"
+                      }
+                    >
+                      {gap < 0 ? `−${formatTime(-gap)}` : formatGap(gap)}
                     </span>
-                    <time dateTime={run.finished_at}>
-                      {utcTime.format(new Date(run.finished_at))}
-                    </time>
-                  </span>
-                  <span className="flex items-center justify-end gap-1.5 text-xs tabular-nums">
-                    {gap != null && !currentRecord && (
-                      <span
-                        className={gap > 0 ? "text-danger" : "text-success"}
-                        title={
-                          recordTime == null
-                            ? "Gap to the world record when set"
-                            : "Gap to current world record"
-                        }
-                      >
-                        {formatGap(gap)}
-                      </span>
-                    )}
-                    {(currentRecord || run.world_record) && (
-                      <Badge
-                        tone={currentRecord ? "accent" : "warning"}
-                        title={
-                          currentRecord
-                            ? "Current world record time"
-                            : "World record when set"
-                        }
-                      >
-                        <Trophy aria-hidden />
-                        WR
-                      </Badge>
-                    )}
-                  </span>
-                </Link>
-              </li>
+                  ) : undefined
+                }
+              />
             );
           })}
         </ol>

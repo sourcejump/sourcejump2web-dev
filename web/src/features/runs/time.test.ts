@@ -72,11 +72,18 @@ describe("formatSince", () => {
 
   it("counts minutes, hours and days, then gives the date", () => {
     expect(ago(0)).toBe("just now");
-    expect(ago(12)).toBe("12 min ago");
-    expect(ago(5 * 60 + 59)).toBe("5 h ago");
-    expect(ago(30 * 60)).toBe("Yesterday");
+    expect(ago(12)).toBe("12m ago");
+    expect(ago(5 * 60 + 59)).toBe("5h ago");
+    expect(ago(30 * 60)).toBe("1 day ago");
     expect(ago(3 * 24 * 60)).toBe("3 days ago");
     expect(ago(9 * 24 * 60)).toBe("Oct 12");
+  });
+
+  it("adds the exact time only from the seventh calendar day", () => {
+    expect(formatSince("2026-10-15T23:30:00Z", now, true)).toBe("6 days ago");
+    expect(formatSince("2026-10-14T23:30:00Z", now, true)).toBe(
+      "Oct 14, 2026, 23:30 UTC",
+    );
   });
 
   it("adds the year to dates from another year", () => {

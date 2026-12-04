@@ -2,8 +2,15 @@
 // A server's address with a button to copy it, for pasting into the game's console.
 import { Check, Copy } from "lucide-react";
 import { useState } from "react";
+import { classNames } from "@/ui/classNames";
 
-export function ServerAddress({ address }: { address: string }) {
+export function ServerAddress({
+  address,
+  className,
+}: {
+  address: string;
+  className?: string;
+}) {
   const [copied, setCopied] = useState(false);
 
   async function copy() {
@@ -21,7 +28,10 @@ export function ServerAddress({ address }: { address: string }) {
       type="button"
       onClick={copy}
       aria-label={`Copy ${address}`}
-      className="group/address text-text-muted hover:text-text focus-visible:ring-accent pointer-events-auto inline-flex max-w-full min-w-0 cursor-pointer items-center gap-1.5 rounded-md px-1 py-1 text-xs tabular-nums transition-colors duration-(--duration-fast) focus-visible:ring-2 focus-visible:outline-none"
+      className={classNames(
+        "group/address text-text-muted hover:text-text focus-visible:ring-accent pointer-events-auto inline-flex max-w-full min-w-0 cursor-pointer items-center gap-1.5 rounded-md px-1 py-1 text-xs tabular-nums transition-colors duration-(--duration-fast) focus-visible:ring-2 focus-visible:outline-none",
+        className,
+      )}
     >
       <span className="min-w-0 text-left wrap-anywhere underline-offset-2 group-hover/address:underline">
         {address}

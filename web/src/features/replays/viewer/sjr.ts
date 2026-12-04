@@ -26,7 +26,10 @@ export async function loadReplay(
   url: string,
   signal: AbortSignal,
 ): Promise<Replay> {
-  const response = await fetch(url, { signal });
+  const response = await fetch(url, { signal }).catch((error: unknown) => {
+    signal.throwIfAborted();
+    throw new Error("Couldn’t download the replay file.", { cause: error });
+  });
   if (!response.ok)
     throw new Error(`The replay didn't load (${response.status}).`);
   const sjr = new Uint8Array(await response.arrayBuffer());

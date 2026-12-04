@@ -3,6 +3,7 @@
 // the run's player pinned, then the others newest first, 25 at a time with Show more, each with its replies.
 // It loads in the browser, so the page stays the same for everyone; staff with manage_posts read the staff
 // list instead, which keeps removed comments in place.
+import { MessageSquare } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { api, type Schemas } from "@/api/client";
 import { useSignedInPlayer } from "@/features/auth/useSignedInPlayer";
@@ -82,7 +83,8 @@ export function RunComments({
 
   return (
     <Card className="flex flex-col gap-4">
-      <h2 className="flex items-baseline gap-2 font-bold">
+      <h2 className="flex items-center gap-2 font-bold">
+        <MessageSquare aria-hidden className="text-accent-hover size-4" />
         Comments
         {total > 0 && (
           <span className="text-text-subtle text-sm font-normal tabular-nums">
@@ -93,9 +95,14 @@ export function RunComments({
       {me === undefined ? null : me ? (
         <CommentForm run={run} me={me} onPosted={reload} />
       ) : (
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="border-border bg-bg/25 flex flex-wrap items-center justify-between gap-3 rounded-lg border p-4">
+          <div className="grid gap-1 text-sm">
+            <p className="font-semibold">Join the conversation</p>
+            <p className="text-text-muted">
+              Sign in with Steam to comment on this run or reply to others.
+            </p>
+          </div>
           <SignInButton />
-          <p className="text-text-muted text-sm">to comment on this run.</p>
         </div>
       )}
       {pages === null ? (
@@ -103,7 +110,13 @@ export function RunComments({
           The comments couldn&apos;t be loaded. Try again in a moment.
         </p>
       ) : pages === undefined ? null : !pinned && threads.length === 0 ? (
-        <p className="text-text-muted text-sm">No comments yet.</p>
+        <div className="grid justify-items-center gap-2 py-6 text-center text-sm sm:py-7">
+          <MessageSquare aria-hidden className="text-text-subtle mb-1 size-6" />
+          <p className="font-semibold">No comments yet</p>
+          <p className="text-text-muted">
+            Be the first to say something about this run.
+          </p>
+        </div>
       ) : (
         <>
           <DividedList as="ul" className="border-border border-t">
