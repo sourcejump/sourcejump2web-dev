@@ -3,6 +3,11 @@
 import { classNames } from "./classNames";
 
 const medals = ["bg-gold", "bg-silver", "bg-bronze"];
+const placementTextColors = ["text-gold", "text-silver", "text-bronze"];
+
+export function placementTextColor(placement: number) {
+  return placementTextColors[placement - 1];
+}
 
 export function Medal({
   placement,

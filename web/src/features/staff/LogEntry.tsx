@@ -39,7 +39,7 @@ export function LogEntry({ entry, run }: { entry: Entry; run?: number }) {
       </div>
       <Tooltip content={formatDateTime(entry.at)}>
         {/* The log's pages are rendered on the server and again in the browser, which can be a minute later
-            ("38 min ago" against "39 min ago"); either is right, so the server's stands. */}
+            ("38m ago" against "39m ago"); either is right, so the server's stands. */}
         <time
           dateTime={entry.at}
           tabIndex={0}

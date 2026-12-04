@@ -307,6 +307,24 @@ test("profiles fit narrow screens and show a full, keyboard-accessible activity 
   const title = page.getByRole("heading", { level: 1, name: player.name });
   const bests = page.getByRole("region", { name: "Personal bests" });
   await expect(title).toBeVisible();
+  const featuredRank = Math.min(
+    ...profile.styles.flatMap(({ personal_bests }) =>
+      personal_bests.flatMap(({ legacy, rank }) =>
+        !legacy && rank != null ? [rank] : [],
+      ),
+    ),
+  );
+  if (Number.isFinite(featuredRank)) {
+    const featured = page
+      .getByText("Featured PB", { exact: true })
+      .locator("..");
+    const rank = featured.getByText(`#${featuredRank}`, { exact: true });
+    await expect(rank).toBeVisible();
+    const colors = ["text-gold", "text-silver", "text-bronze"];
+    await expect(rank).toHaveClass(
+      colors[featuredRank - 1] ?? "text-text-muted",
+    );
+  }
   await expect(activity).toBeVisible();
   await expect(progress).toBeVisible();
   await expect(bests).toBeVisible();
@@ -473,7 +491,7 @@ test("activity opens and caches a day's runs with placement and record gaps", as
           time: 12.5,
           world_record: true,
           placement: 1,
-          current_record_time: 12.5,
+          current_record_time: null,
           finished_at: `${requestedDay}T18:12:00Z`,
         },
         {
@@ -505,6 +523,20 @@ test("activity opens and caches a day's runs with placement and record gaps", as
       });
     },
   );
+  await page.route("**/v1/maps/bhop_test_day/leaderboard?**", (route) => {
+    const params = new URL(route.request().url()).searchParams;
+    expect(params.get("style")).toBe("normal");
+    expect(params.get("track")).toBe("0");
+    expect(params.get("limit")).toBe("2");
+    return route.fulfill({
+      json: {
+        entries: [
+          { rank: 1, time: 12.5 },
+          { rank: 2, time: 14 },
+        ],
+      },
+    });
+  });
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(`/players/${player.steamid64}`);
   await expect(page.getByRole("list", { name: "Profile badges" })).toHaveCount(
@@ -531,24 +563,37 @@ test("activity opens and caches a day's runs with placement and record gaps", as
   pending.resolve();
   await expect(dialog.getByRole("listitem")).toHaveCount(14);
   await expect(
-    dialog.getByRole("link", { name: /bhop_test_day/ }),
+    dialog.getByRole("link", { name: /View world record on bhop_test_day/ }),
   ).toHaveAttribute("href", "/runs/9001");
   await expect(dialog.getByText("Autosync · Bonus 2")).toBeVisible();
   await expect(dialog.getByLabel("Placement 1")).toBeVisible();
   await expect(dialog.getByText("#7", { exact: true })).toBeVisible();
-  const record = dialog.getByRole("link", { name: /bhop_test_day/ });
-  await record.hover();
-  const recordColor = await record.evaluate((element) => {
-    const probe = document.createElement("span");
-    probe.style.color =
-      "color-mix(in oklab, var(--color-warning) 65%, transparent)";
-    element.append(probe);
-    const color = getComputedStyle(probe).color;
-    probe.remove();
-    return color;
+  const record = dialog.getByRole("link", {
+    name: /View world record on bhop_test_day/,
   });
-  await expect(record).toHaveCSS("border-top-color", recordColor);
-  await expect(dialog.getByText("WR", { exact: true })).toBeVisible();
+  const mapLink = dialog.getByRole("link", {
+    name: "bhop_test_day",
+    exact: true,
+  });
+  const card = dialog.getByRole("listitem").filter({
+    has: page.getByRole("link", { name: /View world record on bhop_test_day/ }),
+  });
+  const recordTime = card.getByText("12.500", { exact: true });
+  await expect(mapLink).toHaveAttribute(
+    "href",
+    "/maps/bhop_test_day?style=normal",
+  );
+  await record.hover({ position: { x: 4, y: 4 } });
+  await expect(recordTime).toHaveCSS("text-decoration-line", "underline");
+  await mapLink.hover();
+  await expect(mapLink).toHaveCSS("text-decoration-line", "none");
+  await expect(recordTime).toHaveCSS("text-decoration-line", "none");
+  await expect(
+    dialog.getByRole("img", { name: "World record when set" }),
+  ).toBeVisible();
+  await expect(dialog.getByLabel("−1.500 against second place")).toHaveText(
+    "−1.500",
+  );
   await expect(dialog.getByText("+1.000", { exact: true })).toBeVisible();
   expect(requestedDay).toBe(
     new Date(`${displayDate} UTC`).toISOString().slice(0, 10),
@@ -561,10 +606,19 @@ test("activity opens and caches a day's runs with placement and record gaps", as
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
   await expect(day).toBeFocused();
+  await expect(day).not.toHaveCSS("box-shadow", "none");
+
+  await day.click();
+  await expect(dialog.getByRole("listitem")).toHaveCount(14);
+  await close.click();
+  await expect(dialog).toBeHidden();
+  await expect(day).toHaveCSS("box-shadow", "none");
 
   await day.press("Enter");
   await expect(dialog.getByRole("listitem")).toHaveCount(14);
   expect(dayRequests).toBe(1);
+  await mapLink.click();
+  await expect(page).toHaveURL(/\/maps\/bhop_test_day\?style=normal$/);
 });
 
 test("the profile's world-record count opens all styles without changing table filters", async ({
@@ -585,11 +639,14 @@ test("the profile's world-record count opens all styles without changing table f
   }
   test.skip(!profile, "No world-record holder in the API sample");
   const path = `/players/${profile!.steamid64}`;
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.clock.setFixedTime(new Date("2026-12-05T12:00:00Z"));
   await page.goto(path);
   const metric = page
     .getByRole("region", { name: "Player summary" })
     .getByRole("button", { name: /World records/ });
   const styles: string[] = [];
+  const pending = Promise.withResolvers<void>();
   const requestedCursors: (string | null)[] = [];
   await page.route(
     `**/v1/players/${profile!.steamid64}/personal-bests?**`,
@@ -609,27 +666,82 @@ test("the profile's world-record count opens all styles without changing table f
             style: "autosync",
             track: 1,
             time: 25,
+            finished_at: "2026-12-02T22:05:00Z",
           }
-        : { run_id: 1, map: "bhop_first", style: "normal", track: 0, time: 12 };
+        : {
+            run_id: 1,
+            map: "bhop_first",
+            style: "normal",
+            track: 0,
+            time: 12,
+            finished_at: "2026-12-05T09:15:00Z",
+          };
+      await pending.promise;
       await route.fulfill({
-        json: { personal_bests: [record], next_cursor: cursor ? null : "next" },
+        json: {
+          personal_bests: cursor
+            ? [
+                record,
+                {
+                  ...record,
+                  run_id: 3,
+                  map: "bhop_older",
+                  finished_at: "2026-11-28T14:03:00Z",
+                },
+              ]
+            : [record],
+          next_cursor: cursor ? null : "next",
+        },
       });
     },
   );
 
+  await page.setViewportSize({ width: 320, height: 800 });
   await metric.click();
   const dialog = page.getByRole("dialog", { name: "World records" });
+  const loading = dialog.getByRole("status");
+  await expect(loading.getByText("Loading world records…")).toBeVisible();
+  await expect(loading.locator("svg")).toHaveCSS("animation-name", "spin");
+  const shimmer = loading.locator("span").first();
+  await expect(shimmer).toHaveCSS("animation-name", "sj-skeleton-sweep");
+  await expect(shimmer).toHaveCSS("animation-direction", "alternate");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(loading.locator("svg")).toHaveCSS("animation-name", "none");
+  await expect(shimmer).toHaveCSS("animation-name", "none");
+  pending.resolve();
+  await expect(loading.getByText("Loading world records…")).toBeHidden();
   await expect(
     dialog.getByRole("link", { name: "bhop_first", exact: true }),
   ).toBeVisible();
+  await expect(
+    dialog.locator('time[datetime="2026-12-05T09:15:00Z"]'),
+  ).toHaveText("2h ago");
   await dialog.getByRole("button", { name: "Show more" }).click();
   await expect(
     dialog.getByRole("link", { name: "bhop_second", exact: true }),
   ).toBeVisible();
-  await expect(dialog.getByText("Autosync · Bonus 1")).toBeVisible();
+  await expect(dialog.getByText("Autosync · Bonus 1").first()).toBeVisible();
+  await expect(
+    dialog.locator('time[datetime="2026-12-02T22:05:00Z"]'),
+  ).toHaveText("3 days ago");
+  await expect(
+    dialog.locator('time[datetime="2026-11-28T14:03:00Z"]'),
+  ).toHaveText("Nov 28, 2026, 14:03 UTC");
+  const date = dialog.locator('time[datetime="2026-12-02T22:05:00Z"]');
+  const style = dialog.getByText("Autosync · Bonus 1").first();
+  expect((await date.boundingBox())!.y).toBeGreaterThan(
+    (await style.boundingBox())!.y,
+  );
   expect([...new Set(styles)]).toEqual(["all"]);
   expect([...new Set(requestedCursors)]).toEqual([null, "next"]);
-  await expect(dialog.getByRole("listitem")).toHaveCount(2);
+  await expect(dialog.getByRole("listitem")).toHaveCount(3);
+  const body = dialog.getByRole("list").locator("../..");
+  expect(await body.evaluate((el) => el.scrollWidth)).toBe(
+    await body.evaluate((el) => el.clientWidth),
+  );
+  await expect(dialog.getByLabel("Placement 1", { exact: true })).toHaveCount(
+    3,
+  );
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
   await expect(metric).toBeFocused();
@@ -641,9 +753,13 @@ test("the profile's world-record count opens all styles without changing table f
     name: /View world record on bhop_first/,
   });
   await expect(run).toHaveAttribute("href", "/runs/1");
-  const time = (await dialog
-    .getByText("12.000", { exact: true })
-    .boundingBox())!;
+  const runTime = dialog.getByText("12.000", { exact: true });
+  await run.hover({ position: { x: 4, y: 4 } });
+  await expect(runTime).toHaveCSS("text-decoration-line", "underline");
+  await map.hover();
+  await expect(map).toHaveCSS("text-decoration-line", "none");
+  await expect(runTime).toHaveCSS("text-decoration-line", "none");
+  const time = (await runTime.boundingBox())!;
   await page.mouse.click(time.x + time.width / 2, time.y + time.height / 2);
   await expect(page).toHaveURL(/\/runs\/1$/);
 });
