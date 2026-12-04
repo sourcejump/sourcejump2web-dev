@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUpRight, Trophy } from "lucide-react";
+import { ArrowUpRight, LoaderCircle, Trophy } from "lucide-react";
 import { useEffect, useState } from "react";
 import { api, type Schemas } from "@/api/client";
 import {
@@ -171,6 +171,7 @@ export function DayRunsDialog({
   const total = runs?.length ?? count;
   return (
     <Dialog
+      scrollBody
       open={day !== undefined}
       onClose={onClose}
       title={
@@ -202,11 +203,18 @@ export function DayRunsDialog({
         </p>
       ) : !runs ? (
         <div role="status" className="grid gap-2">
-          <span className="sr-only">Loading runs…</span>
+          <p className="text-text-muted flex items-center gap-2 pb-1 text-sm">
+            <LoaderCircle
+              aria-hidden
+              className="text-accent-hover size-4 motion-safe:animate-spin"
+            />
+            Loading runs…
+          </p>
           {Array.from({ length: Math.min(count ?? 1, 4) }, (_, index) => (
             <div
               key={index}
-              className="border-border bg-surface-raised flex h-16 items-center justify-between rounded-md border px-3"
+              className="border-border bg-surface-raised flex h-16 items-center justify-between rounded-md border px-3 motion-safe:animate-pulse"
+              aria-hidden
             >
               <span className="bg-border-strong h-3 w-28 rounded-sm" />
               <span className="bg-border-strong h-3 w-12 rounded-sm" />
