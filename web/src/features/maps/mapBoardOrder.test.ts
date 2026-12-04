@@ -4,6 +4,7 @@ import {
   apiTimeOrder,
   mapBoardOrder,
   mapFinishDate,
+  nextMapBoardOrder,
   orderMapBoard,
 } from "./mapBoardOrder";
 
@@ -37,7 +38,10 @@ const entries: Schemas["LeaderboardEntry"][] = [
 describe("map board ordering", () => {
   it("preserves the fastest-first order and ties until a different sort is requested", () => {
     expect(mapBoardOrder(null, null)).toBeNull();
-    expect(mapBoardOrder("time", "asc")).toBeNull();
+    expect(mapBoardOrder("time", "asc")).toEqual({
+      column: "time",
+      direction: "asc",
+    });
     expect(mapBoardOrder("time", "desc")).toEqual({
       column: "time",
       direction: "desc",
@@ -45,6 +49,18 @@ describe("map board ordering", () => {
     expect(mapBoardOrder("unknown", "desc")).toBeNull();
     expect(apiTimeOrder({ column: "gap", direction: "asc" })).toBe(true);
     expect(orderMapBoard(entries, null)).toBe(entries);
+  });
+
+  it("cycles a selected column through both directions and back to the default", () => {
+    const ascending = { column: "jumps", direction: "asc" } as const;
+    const descending = { column: "jumps", direction: "desc" } as const;
+    expect(nextMapBoardOrder(null, "jumps")).toEqual(ascending);
+    expect(nextMapBoardOrder(ascending, "jumps")).toEqual(descending);
+    expect(nextMapBoardOrder(descending, "jumps")).toBeNull();
+    expect(nextMapBoardOrder(null, "date")).toEqual({
+      column: "date",
+      direction: "desc",
+    });
   });
 
   it("orders times, gaps, stats and player names without changing placements", () => {
