@@ -70,6 +70,17 @@ const dayFormat = new Intl.DateTimeFormat("en", {
   day: "numeric",
   timeZone: "UTC",
 });
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+function utcDay(date: Date): number {
+  return Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
+}
+
+function absoluteShortDate(iso: string, then: Date, now: Date): string {
+  return then.getUTCFullYear() === now.getUTCFullYear()
+    ? dayFormat.format(then)
+    : formatDate(iso);
+}
 
 /**
  * How long ago a moment was, short enough for the edge of a list row: "just now", "12 min ago", "5 h ago",
@@ -77,17 +88,26 @@ const dayFormat = new Intl.DateTimeFormat("en", {
  */
 export function formatSince(iso: string, now: Date = new Date()): string {
   const then = new Date(iso);
+  const days = Math.floor((utcDay(now) - utcDay(then)) / DAY_MS);
+  if (days === 1) return "Yesterday";
+  if (days > 1 && days < 7) return `${days} days ago`;
+  if (days >= 7) return absoluteShortDate(iso, then, now);
+
   const minutes = Math.floor((now.getTime() - then.getTime()) / 60_000);
   if (minutes < 1) return "just now";
   if (minutes < 60) return `${minutes} min ago`;
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours} h ago`;
-  if (hours < 48) return "Yesterday";
-  const days = Math.floor(hours / 24);
-  if (days < 7) return `${days} days ago`;
-  return then.getUTCFullYear() === now.getUTCFullYear()
-    ? dayFormat.format(then)
-    : formatDate(iso);
+  return `${hours} h ago`;
+}
+
+/** A calendar day such as "Today", "Yesterday", or "3 days ago", without guessing its time of day. */
+export function formatDaySince(iso: string, now: Date = new Date()): string {
+  const then = new Date(iso);
+  const days = Math.floor((utcDay(now) - utcDay(then)) / DAY_MS);
+  if (days === 0) return "Today";
+  if (days === 1) return "Yesterday";
+  if (days > 1 && days < 7) return `${days} days ago`;
+  return absoluteShortDate(iso, then, now);
 }
 
 /** How long ago a moment was, in one short unit: "just now", "12m ago", "5h ago", "3d ago", "4mo ago", "2y ago". */

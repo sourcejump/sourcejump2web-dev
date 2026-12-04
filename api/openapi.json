@@ -1647,6 +1647,60 @@
         }
       }
     },
+    "/v1/players/{player}/runs/by-day": {
+      "get": {
+        "tags": [
+          "players"
+        ],
+        "summary": "Valid runs finished by the player on one UTC day, newest first.",
+        "operationId": "player_day_runs",
+        "parameters": [
+          {
+            "name": "player",
+            "in": "path",
+            "description": "SteamID64, SteamID2 or SteamID3",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "day",
+            "in": "query",
+            "description": "UTC calendar date.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PlayerDayRun"
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Not a SteamID or UTC date",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/plugin/latest": {
       "get": {
         "tags": [
@@ -8450,6 +8504,62 @@
             ],
             "format": "int32",
             "description": "The main track's tier."
+          }
+        }
+      },
+      "PlayerDayRun": {
+        "type": "object",
+        "required": [
+          "run_id",
+          "map",
+          "style",
+          "track",
+          "time",
+          "world_record",
+          "finished_at"
+        ],
+        "properties": {
+          "current_record_time": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "Seconds of the current record on this run's map, style and track."
+          },
+          "finished_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "map": {
+            "type": "string"
+          },
+          "placement": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "The place when the run was set, if it improved the player's personal best."
+          },
+          "run_id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "style": {
+            "type": "string"
+          },
+          "time": {
+            "type": "number",
+            "format": "double"
+          },
+          "track": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "world_record": {
+            "type": "boolean",
+            "description": "Whether the run set a world record when it finished."
           }
         }
       },

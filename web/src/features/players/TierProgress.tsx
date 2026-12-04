@@ -1,10 +1,7 @@
-// A player's completed maps per tier, as bars: the filled part links to the maps of that tier they've finished
-// on the Maps page, the rest to the ones still to do, each with a hint saying which.
-import type { CSSProperties } from "react";
+// Completion bars and links to the finished and remaining maps in each populated tier.
 import { classNames } from "@/ui/classNames";
 import { Link } from "@/ui/Link";
-import { TierBadge } from "@/ui/TierBadge";
-import { Tooltip } from "@/ui/Tooltip";
+import { TierBadge, tierColor } from "@/ui/TierBadge";
 
 const number = new Intl.NumberFormat("en");
 
@@ -14,101 +11,118 @@ export function TierProgress({
   styleName,
   href,
 }: {
-  /** Maps finished per tier, tier 1 first. */
   completed: number[];
-  /** Maps on the list per tier, tier 1 first; its length is the tier count. */
   totals: number[];
-  /** "Normal", or "any style". */
   styleName: string;
-  /** The Maps page for one tier, finished or not. */
   href: (tier: number, finished: boolean) => string;
 }) {
-  const tierCount = totals.length;
+  if (!totals.some((total) => total > 0)) {
+    return (
+      <p className="text-text-muted text-sm">No tiered maps to show yet.</p>
+    );
+  }
+
+  const dense = totals.filter((total) => total > 0).length > 8;
+
   return (
-    <ul className="flex flex-1 flex-col justify-between gap-0.5">
-      {totals.map((total, index) => {
-        const tier = index + 1;
-        const done = Math.min(completed[index] ?? 0, total);
-        const left = total - done;
-        return (
-          <li key={tier} className="flex items-center gap-3">
-            <span className="w-8 shrink-0">
-              <TierBadge tier={tier} tierCount={tierCount} />
-            </span>
-            {total === 0 ? (
-              <span className="bg-surface-raised h-2 flex-1 rounded-sm" />
-            ) : (
-              <span className="flex h-6 min-w-0 flex-1">
-                {done > 0 && (
-                  <Segment
-                    share={done / total}
+    <div className="max-h-56 min-h-0 flex-1 scrollbar-thin overflow-y-auto @4xl:max-h-none">
+      <table className="h-full w-full table-fixed text-sm tabular-nums">
+        <thead className="bg-surface text-text-muted sticky top-0 z-1 text-xs">
+          <tr>
+            <th scope="col" className="w-11 pb-1 text-left font-medium">
+              Tier
+            </th>
+            <th scope="col" className="pb-1 text-left font-medium">
+              <span className="sr-only">Completion</span>
+            </th>
+            <th scope="col" className="w-14 pb-1 text-right font-medium">
+              Done
+            </th>
+            <th scope="col" className="w-14 pb-1 text-right font-medium">
+              Left
+            </th>
+          </tr>
+        </thead>
+        <tbody className={dense ? "text-xs" : undefined}>
+          {totals.map((total, index) => {
+            if (!total) return null;
+            const tier = index + 1;
+            const done = Math.min(completed[index] ?? 0, total);
+            const left = total - done;
+            return (
+              <tr key={tier}>
+                <th
+                  scope="row"
+                  className={classNames(
+                    "py-0.5 text-left",
+                    dense && "[&>span]:h-4",
+                  )}
+                >
+                  <TierBadge tier={tier} tierCount={totals.length} />
+                </th>
+                <td>
+                  <div
+                    aria-hidden
+                    className="bg-surface-overlay h-1.5 overflow-hidden rounded-full"
+                  >
+                    <div
+                      className="h-full rounded-full"
+                      style={{
+                        width: `${(done / total) * 100}%`,
+                        backgroundColor: tierColor(tier, totals.length),
+                      }}
+                    />
+                  </div>
+                </td>
+                <td className="text-right font-semibold">
+                  <TierCount
+                    count={done}
+                    tier={tier}
+                    styleName={styleName}
                     href={href(tier, true)}
-                    hint={`${number.format(done)} tier ${tier} ${maps(done)} finished in ${styleName}`}
-                    className={classNames(
-                      "bg-accent hover:bg-accent-hover rounded-l-sm",
-                      left === 0 && "rounded-r-sm",
-                    )}
+                    state="finished"
                   />
-                )}
-                {left > 0 && (
-                  <Segment
-                    share={left / total}
+                </td>
+                <td className="text-text-muted text-right">
+                  <TierCount
+                    count={left}
+                    tier={tier}
+                    styleName={styleName}
                     href={href(tier, false)}
-                    hint={`${number.format(left)} tier ${tier} ${maps(left)} not finished yet in ${styleName}`}
-                    className={classNames(
-                      "bg-border hover:bg-border-strong rounded-r-sm",
-                      done === 0 && "rounded-l-sm",
-                    )}
+                    state="remaining"
                   />
-                )}
-              </span>
-            )}
-            <span className="w-24 shrink-0 text-right text-sm tabular-nums">
-              {number.format(done)}{" "}
-              <span className="text-text-muted">of {number.format(total)}</span>
-            </span>
-          </li>
-        );
-      })}
-    </ul>
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
   );
 }
 
-function maps(count: number): string {
-  return count === 1 ? "map" : "maps";
-}
-
-/** One part of a bar. The link is the row's full height, so it's easy to hit; its color fills the middle. */
-function Segment({
-  share,
+function TierCount({
+  count,
+  tier,
+  styleName,
   href,
-  hint,
-  className,
+  state,
 }: {
-  share: number;
+  count: number;
+  tier: number;
+  styleName: string;
   href: string;
-  hint: string;
-  className: string;
+  state: "finished" | "remaining";
 }) {
-  return (
-    <Tooltip
-      content={
-        <>
-          {hint}
-          <span className="text-text-muted block">Opens on the Maps page</span>
-        </>
-      }
-      className="min-w-1"
-      style={{ width: `${share * 100}%` } as CSSProperties}
+  return count > 0 ? (
+    <Link
+      href={href}
+      aria-label={`${number.format(count)} tier ${tier} ${count === 1 ? "map" : "maps"} ${state} in ${styleName}`}
+      className="hover:text-accent-hover rounded-sm underline-offset-4 hover:underline"
     >
-      <Link
-        href={href}
-        aria-label={hint}
-        className={classNames(
-          "block w-full bg-clip-content py-2 transition-colors duration-(--duration-fast)",
-          className,
-        )}
-      />
-    </Tooltip>
+      {number.format(count)}
+    </Link>
+  ) : (
+    <span className="text-text-muted">{number.format(count)}</span>
   );
 }

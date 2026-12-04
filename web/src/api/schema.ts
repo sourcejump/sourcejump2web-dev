@@ -448,6 +448,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/players/{player}/runs/by-day": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Valid runs finished by the player on one UTC day, newest first. */
+        get: operations["player_day_runs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/plugin/latest": {
         parameters: {
             query?: never;
@@ -2477,6 +2494,30 @@ export interface components {
              * @description The main track's tier.
              */
             tier?: number | null;
+        };
+        PlayerDayRun: {
+            /**
+             * Format: double
+             * @description Seconds of the current record on this run's map, style and track.
+             */
+            current_record_time?: number | null;
+            /** Format: date-time */
+            finished_at: string;
+            map: string;
+            /**
+             * Format: int64
+             * @description The place when the run was set, if it improved the player's personal best.
+             */
+            placement?: number | null;
+            /** Format: int64 */
+            run_id: number;
+            style: string;
+            /** Format: double */
+            time: number;
+            /** Format: int32 */
+            track: number;
+            /** @description Whether the run set a world record when it finished. */
+            world_record: boolean;
         };
         /** @description A player's details. Every field is optional; null means they didn't say. */
         PlayerDetails: {
@@ -4678,6 +4719,40 @@ export interface operations {
                 };
             };
             /** @description Not a SteamID, or not a valid limit */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    player_day_runs: {
+        parameters: {
+            query: {
+                /** @description UTC calendar date. */
+                day: string;
+            };
+            header?: never;
+            path: {
+                /** @description SteamID64, SteamID2 or SteamID3 */
+                player: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlayerDayRun"][];
+                };
+            };
+            /** @description Not a SteamID or UTC date */
             422: {
                 headers: {
                     [name: string]: unknown;

@@ -25,7 +25,9 @@ export function Input({
       {Icon && (
         <Icon
           aria-hidden
-          className="text-text-subtle pointer-events-none absolute left-3 size-4"
+          className={classNames(
+            "text-text-subtle pointer-events-none absolute left-3 size-4",
+          )}
         />
       )}
       <input

@@ -27,6 +27,7 @@ pub fn routes() -> OpenApiRouter<AppState> {
         .routes(routes!(profile::player_profile))
         .routes(routes!(personal_bests::player_personal_bests))
         .routes(routes!(runs::player_runs))
+        .routes(routes!(runs::player_day_runs))
         .routes(routes!(details::update_player_details))
         .routes(routes!(countries::list_countries))
 }

@@ -1,0 +1,121 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        WITH daily AS MATERIALIZED (\n            SELECT id, map_id, style, track, time, finished_at, was_record, player_steamid64\n            FROM runs\n            WHERE player_steamid64 = $1 AND invalidated_at IS NULL\n              AND finished_at >= $2 AND finished_at < $3\n        )\n        SELECT r.id AS run_id, m.name AS map, r.style, r.track, r.time, r.finished_at,\n               r.was_record AS world_record, record.time AS \"current_record_time?\",\n               place.placement AS \"placement?\"\n        FROM daily r\n        JOIN maps m ON m.id = r.map_id\n        LEFT JOIN LATERAL (\n            SELECT pb.time FROM personal_bests pb\n            WHERE pb.map_id = r.map_id AND pb.style = r.style AND pb.track = r.track\n            ORDER BY pb.time, pb.finished_at, pb.run_id\n            LIMIT 1\n        ) record ON true\n        LEFT JOIN LATERAL (\n            SELECT 1 + count(DISTINCT e.player_steamid64) AS placement\n            FROM runs e\n            WHERE e.map_id = r.map_id AND e.style = r.style AND e.track = r.track\n              AND e.invalidated_at IS NULL AND (e.finished_at, e.id) < (r.finished_at, r.id)\n              AND e.player_steamid64 <> r.player_steamid64 AND e.time < r.time\n        ) place ON NOT EXISTS (\n            SELECT 1 FROM runs e\n            WHERE e.player_steamid64 = r.player_steamid64 AND e.map_id = r.map_id\n              AND e.style = r.style AND e.track = r.track AND e.invalidated_at IS NULL\n              AND e.time <= r.time AND (e.finished_at, e.id) < (r.finished_at, r.id)\n        )\n        ORDER BY r.finished_at DESC, r.id DESC\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "run_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "runs",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "map",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "maps",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "style",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "runs",
+            "name": "style"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "track",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "runs",
+            "name": "track"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "time",
+        "type_info": "Float8",
+        "origin": {
+          "Table": {
+            "table": "runs",
+            "name": "time"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "finished_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "runs",
+            "name": "finished_at"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "world_record",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "runs",
+            "name": "was_record"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "current_record_time?",
+        "type_info": "Float8",
+        "origin": {
+          "Table": {
+            "table": "personal_bests",
+            "name": "time"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "placement?",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Timestamptz",
+        "Timestamptz"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "09da1ddf75e33d6212a2b609f92139c68c387040a72f8913fbd2dc37ce86bfef"
+}
