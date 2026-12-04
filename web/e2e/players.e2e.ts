@@ -524,7 +524,9 @@ test("activity opens and caches a day's runs with placement and record gaps", as
   await expect(heading).toContainText(displayDate);
   const loading = dialog.getByRole("status");
   await expect(loading.getByText("Loading runs…")).toBeVisible();
-  await expect(loading.locator("svg")).toHaveClass(/animate-spin/);
+  await expect(
+    loading.locator("span.motion-safe\\:motion-skeleton").first(),
+  ).toBeVisible();
   pending.resolve();
   await expect(dialog.getByRole("listitem")).toHaveCount(14);
   await expect(
@@ -562,6 +564,71 @@ test("activity opens and caches a day's runs with placement and record gaps", as
   await day.press("Enter");
   await expect(dialog.getByRole("listitem")).toHaveCount(14);
   expect(dayRequests).toBe(1);
+});
+
+test("the profile's world-record count opens all styles without changing table filters", async ({
+  page,
+  request,
+}) => {
+  const list = await request.get("/v1/players");
+  const { players }: Schemas["PlayerList"] = await list.json();
+  let profile: Schemas["PlayerProfile"] | undefined;
+  for (const player of players.slice(0, 8)) {
+    const response = await request.get(`/v1/players/${player.steamid64}`);
+    if (!response.ok()) continue;
+    const candidate: Schemas["PlayerProfile"] = await response.json();
+    if (candidate.all_styles.world_records > 0) {
+      profile = candidate;
+      break;
+    }
+  }
+  test.skip(!profile, "No world-record holder in the API sample");
+  const path = `/players/${profile!.steamid64}`;
+  await page.goto(path);
+  const metric = page
+    .getByRole("region", { name: "Player summary" })
+    .getByRole("button", { name: /World records/ });
+  const styles: string[] = [];
+  const requestedCursors: (string | null)[] = [];
+  await page.route(
+    `**/v1/players/${profile!.steamid64}/personal-bests?**`,
+    async (route) => {
+      const params = new URL(route.request().url()).searchParams;
+      if (params.get("records") !== "true") {
+        await route.continue();
+        return;
+      }
+      styles.push(params.get("style") ?? "all");
+      const cursor = params.get("cursor");
+      requestedCursors.push(cursor);
+      const record = cursor
+        ? {
+            run_id: 2,
+            map: "bhop_second",
+            style: "autosync",
+            track: 1,
+            time: 25,
+          }
+        : { run_id: 1, map: "bhop_first", style: "normal", track: 0, time: 12 };
+      await route.fulfill({
+        json: { personal_bests: [record], next_cursor: cursor ? null : "next" },
+      });
+    },
+  );
+
+  await metric.click();
+  const dialog = page.getByRole("dialog", { name: "World records" });
+  await expect(dialog.getByRole("link", { name: "bhop_first" })).toBeVisible();
+  await dialog.getByRole("button", { name: "Show more" }).click();
+  await expect(dialog.getByRole("link", { name: "bhop_second" })).toBeVisible();
+  await expect(dialog.getByText("Autosync · Bonus 1")).toBeVisible();
+  expect([...new Set(styles)]).toEqual(["all"]);
+  expect([...new Set(requestedCursors)]).toEqual([null, "next"]);
+  await expect(dialog.getByRole("listitem")).toHaveCount(2);
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(metric).toBeFocused();
+  await expect(page).toHaveURL(new RegExp(`${path}$`));
 });
 
 test("profiles show the best places across API pages before Show more", async ({

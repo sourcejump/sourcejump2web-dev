@@ -16,6 +16,7 @@ import { Flag } from "@/ui/Flag";
 import { Link } from "@/ui/Link";
 import { PathTabs } from "@/ui/PathTabs";
 import { getPlayer } from "./playerDetail";
+import { PlayerDetails } from "./PlayerDetails";
 
 export async function PlayerHeader({ steamid }: { steamid: string }) {
   const [result, me] = await Promise.all([
@@ -82,7 +83,7 @@ export async function PlayerHeader({ steamid }: { steamid: string }) {
                   className="translate-y-px"
                   hint={
                     isOwn && !player.country_code
-                      ? "Your Steam profile has no country. Pick one in your details below, or set one on Steam and it shows here after your next sign-in."
+                      ? "Your Steam profile has no country. Pick one in your profile setup, or set one on Steam and it shows here after your next sign-in."
                       : undefined
                   }
                 />
@@ -127,6 +128,7 @@ export async function PlayerHeader({ steamid }: { steamid: string }) {
             )}
           </div>
         </div>
+        {profile && <PlayerDetails player={profile} me={me} />}
         {/* A player SourceJump hasn't seen has no profile to switch to. */}
         {manager && profile && (
           <PathTabs
