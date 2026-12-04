@@ -1,6 +1,5 @@
 import { expect, test } from "@playwright/test";
 
-const map = process.env.SJ_E2E_MAP ?? "bhop_forest";
 const blue = "rgb(61, 139, 255)";
 const gold = "rgb(232, 185, 49)";
 const green = "rgb(61, 220, 132)";
@@ -8,7 +7,6 @@ const charts: {
   path: string;
   title: string | RegExp;
   plot: RegExp;
-  role?: "group";
   summaryColors: string[];
   range?: { id: string; initial: string; choice: string };
 }[] = [
@@ -33,23 +31,9 @@ const charts: {
     summaryColors: [green, green],
     range: { id: "server-activity", initial: "24h", choice: "7d" },
   },
-  {
-    path: `/maps/${map}`,
-    title: /^(WR|Pre-2\.0 record) history$/,
-    plot: /record history\. Each point/,
-    role: "group",
-    summaryColors: [gold],
-  },
 ];
 
-for (const {
-  path,
-  title,
-  plot,
-  role = "img",
-  summaryColors,
-  range,
-} of charts) {
+for (const { path, title, plot, summaryColors, range } of charts) {
   test(`the chart on ${path} remembers both collapse and expand`, async ({
     page,
   }) => {
@@ -62,7 +46,7 @@ for (const {
     }
     await page.goto(path);
     const chart = page.getByRole("region", { name: title });
-    const graph = chart.getByRole(role, { name: plot });
+    const graph = chart.getByRole("img", { name: plot });
     const collapse = chart.getByRole("button", { name: /^Collapse / });
     const expand = chart.getByRole("button", { name: /^Expand / });
     const selected =

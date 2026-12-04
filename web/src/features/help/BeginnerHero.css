@@ -64,3 +64,30 @@
     background: linear-gradient(0deg, var(--color-scrim) 11%, transparent 90%);
   }
 }
+
+.help-hero {
+  min-height: clamp(15rem, 20vw, 18rem);
+}
+
+.help-hero-copy {
+  gap: 0.75rem;
+}
+
+.help-hero::after {
+  background: linear-gradient(90deg, var(--color-scrim) 32%, transparent 86%);
+}
+
+@media (max-width: 40rem) {
+  .help-hero {
+    min-height: 15rem;
+  }
+
+  .help-hero::after {
+    background: linear-gradient(
+      0deg,
+      var(--color-bg) 8%,
+      var(--color-scrim) 62%,
+      transparent 88%
+    );
+  }
+}

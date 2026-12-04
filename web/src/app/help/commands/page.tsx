@@ -2,6 +2,7 @@
 import type { Metadata } from "next";
 import { Fragment, type ReactNode } from "react";
 import { CommandsBrowser, Code } from "@/features/help/CommandsBrowser";
+import { HelpNavigation } from "@/features/help/HelpNavigation";
 import { adminFlags } from "@/features/help/commands";
 import { Card, Label } from "@/ui/Card";
 import { PageView } from "@/ui/Page";
@@ -15,8 +16,9 @@ export const metadata: Metadata = {
 export default function CommandsPage() {
   return (
     <PageView>
+      <HelpNavigation current="commands" />
       <div className="flex max-w-3xl flex-col gap-3">
-        <h1 className="sr-only">Commands</h1>
+        <h1 className="font-display text-2xl font-bold">Commands</h1>
         <p className="text-text-muted">
           Every command in SourceJump&apos;s server release (0.3.22):
           shavit&apos;s timer and the SourceJump plugin. A server can turn some

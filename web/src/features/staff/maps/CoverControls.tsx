@@ -10,10 +10,10 @@ import { Dialog } from "@/ui/Dialog";
 import { useStaffAction } from "../useStaffAction";
 
 /**
- * About how much of a picture's height the banner shows on a wide screen (192px of a 16:9 picture 1120px
+ * About how much of a picture's height the banner shows on a wide screen (208px of a 16:9 picture 1120px
  * wide). Phones show more of it, so the strip drawn here is the least that's seen.
  */
-const BANNER_SHARE = 0.3;
+const BANNER_SHARE = 0.33;
 
 export function CoverControls({
   map,
@@ -50,7 +50,7 @@ export function CoverControls({
       <Button
         size="sm"
         onClick={() => setFocus(cover.focus)}
-        className="motion-enter absolute right-3 bottom-3"
+        className="motion-enter absolute top-4 left-4"
       >
         <MoveVertical aria-hidden />
         Move banner

@@ -26,15 +26,18 @@ export function ViewMenu({
   value,
   available,
   onChange,
+  compact,
 }: {
   value: View;
   /** Whether this board has the pre-2.0 views. */
   available: boolean;
   onChange: (view: View) => void;
+  compact?: boolean;
 }) {
   return (
     <ChoiceMenu
       label="Runs"
+      compact={compact}
       options={views.map((view) => ({
         ...view,
         disabled: !available && view.value !== "current",

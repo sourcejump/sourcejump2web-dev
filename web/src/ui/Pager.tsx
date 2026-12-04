@@ -26,6 +26,7 @@ export function Pager({
   noun,
   href,
   param = "page",
+  onPageChange,
 }: {
   page: number;
   pageCount: number;
@@ -36,6 +37,7 @@ export function Pager({
   href: (page: number) => string;
   /** The address's name for the page, for a page with more than one list: `?page=` unless given. */
   param?: string;
+  onPageChange?: (page: number) => void;
 }) {
   const box = useId();
   if (pageCount <= 1 && !more) return null;
@@ -57,6 +59,14 @@ export function Pager({
         key={p}
         href={href(p)}
         scroll={false}
+        onNavigate={
+          onPageChange
+            ? (event) => {
+                event.preventDefault();
+                onPageChange(p);
+              }
+            : undefined
+        }
         aria-current={p === page ? "page" : undefined}
         className={classNames(
           cell,
@@ -98,6 +108,7 @@ export function Pager({
         <Arrow
           href={page > 1 ? href(page - 1) : undefined}
           label="Previous page"
+          onNavigate={onPageChange ? () => onPageChange(page - 1) : undefined}
         >
           <ChevronLeft aria-hidden className="size-4" />
         </Arrow>
@@ -105,6 +116,7 @@ export function Pager({
         <Arrow
           href={page < last ? href(page + 1) : undefined}
           label="Next page"
+          onNavigate={onPageChange ? () => onPageChange(page + 1) : undefined}
         >
           <ChevronRight aria-hidden className="size-4" />
         </Arrow>
@@ -113,6 +125,18 @@ export function Pager({
         action={base.pathname}
         scroll={false}
         prefetch={false}
+        onSubmit={
+          onPageChange
+            ? (event) => {
+                event.preventDefault();
+                const page = Number(
+                  new FormData(event.currentTarget).get(param),
+                );
+                if (Number.isSafeInteger(page) && page >= 1) onPageChange(page);
+                event.currentTarget.reset();
+              }
+            : undefined
+        }
         className="flex items-center gap-2 max-sm:hidden"
       >
         {[...base.searchParams].map(([name, value]) => (
@@ -152,10 +176,12 @@ function Arrow({
   href,
   label,
   children,
+  onNavigate,
 }: {
   href?: string;
   label: string;
   children: ReactNode;
+  onNavigate?: () => void;
 }) {
   if (!href)
     return (
@@ -167,6 +193,14 @@ function Arrow({
     <Link
       href={href}
       scroll={false}
+      onNavigate={
+        onNavigate
+          ? (event) => {
+              event.preventDefault();
+              onNavigate();
+            }
+          : undefined
+      }
       aria-label={label}
       rel={label === "Previous page" ? "prev" : "next"}
       className={classNames(cell, link)}

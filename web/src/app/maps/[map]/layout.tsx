@@ -7,7 +7,10 @@ export default function MapLayout({
   children,
 }: LayoutProps<"/maps/[map]">) {
   return (
-    <Page className="gap-6">
+    <Page
+      width="fill"
+      className="mx-auto max-w-(--breakpoint-2xl) gap-4 px-4 py-5 lg:px-6 lg:py-6"
+    >
       {params.then(({ map }) => (
         <MapHeader name={decodeURIComponent(map)} />
       ))}
