@@ -19,6 +19,7 @@ export function WrHistoryChart({
 }) {
   return (
     <StepChart
+      height={172}
       label={`${legacy ? "Pre-2.0 record" : "World record"} history. Each point is a record; open one to see its run.`}
       end={end ? Date.parse(end) : 0}
       formatValue={formatTime}

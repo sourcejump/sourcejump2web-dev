@@ -24,7 +24,6 @@ export interface StepPoint {
   label: string;
 }
 
-const height = 200;
 const pad = { top: 12, right: 16, bottom: 28, left: 72 };
 
 /**
@@ -39,7 +38,9 @@ export function StepChart({
   formatDate,
   label,
   onOpen,
+  height = 200,
 }: {
+  height?: number;
   /** Opens a point, e.g. the run that set the record. */
   onOpen: (point: StepPoint) => void;
   /** Oldest first. */
@@ -112,7 +113,7 @@ export function StepChart({
 
   function nearest(event: MouseEvent<SVGSVGElement>): number {
     const rect = event.currentTarget.getBoundingClientRect();
-    const pointer = event.clientX - rect.left;
+    const pointer = ((event.clientX - rect.left) * width) / rect.width;
     let best = 0;
     points.forEach((point, index) => {
       const bestPoint = points[best];
@@ -149,8 +150,9 @@ export function StepChart({
         aria-label={label}
         width={width}
         height={height}
-        // The cap covers the server-rendered frame, drawn before anything can be measured.
-        className="block max-w-full cursor-pointer overflow-visible"
+        viewBox={`0 0 ${width} ${height}`}
+        preserveAspectRatio="none"
+        className="block w-full cursor-pointer overflow-visible"
         onPointerMove={(event) => selectPoint(nearest(event))}
         onPointerLeave={clearPoint}
         onClick={(event) => open(nearest(event))}

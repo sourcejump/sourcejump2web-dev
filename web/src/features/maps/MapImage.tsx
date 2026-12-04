@@ -9,7 +9,7 @@ const sizes = {
   /** Beside a player's latest run in the Players list: as tall as the badge line and the small line under it. */
   thumb: "h-8 w-14 rounded-sm",
   tile: "h-14 w-24 rounded-md sm:h-20 sm:w-36",
-  banner: "h-36 w-full rounded-lg sm:h-48",
+  banner: "h-full w-full",
   /** The top of a map's tile in the Maps grid, at the picture's own 16:9. */
   card: "aspect-video w-full",
 };
@@ -24,7 +24,8 @@ export function MapImage({
   className?: string;
 }) {
   const classes = classNames(
-    "border-border bg-surface-raised shrink-0 overflow-hidden border object-cover",
+    "bg-surface-raised shrink-0 overflow-hidden object-cover",
+    size !== "banner" && "border-border border",
     sizes[size],
     className,
   );

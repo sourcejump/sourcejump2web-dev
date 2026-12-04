@@ -239,12 +239,16 @@ export function ZoneEditor({
       canvas = document.createElement("canvas");
       canvas.className = "absolute inset-0 size-full";
       view.prepend(canvas);
+      // Noclip's fetcher requires absolute URLs, including for same-site preview proxy paths.
       session = await startZoneEditor(
         canvas,
         {
           mapName: map,
-          mapUrl: viewerFile.url,
-          stockContentUrl: viewerFile.stock_content_url,
+          mapUrl: new URL(viewerFile.url, window.location.href).href,
+          stockContentUrl: new URL(
+            viewerFile.stock_content_url,
+            window.location.href,
+          ).href,
         },
         {
           onPlace: (point) => dispatch({ kind: "place", point }),
@@ -347,11 +351,18 @@ export function ZoneEditor({
         ref={viewRef}
         tabIndex={-1}
         onKeyDown={onKeyDown}
+        style={
+          fullscreen
+            ? undefined
+            : {
+                aspectRatio: "2.2 / 1",
+                minHeight: "12rem",
+                maxHeight: "min(65vh, 35rem)",
+              }
+        }
         className={classNames(
           "bg-bg relative w-full overflow-hidden outline-none",
-          fullscreen
-            ? "h-full"
-            : "border-border aspect-video rounded-lg border",
+          fullscreen ? "h-full" : "border-border rounded-lg border",
           state.adding && "cursor-crosshair",
         )}
       >
@@ -377,12 +388,54 @@ export function ZoneEditor({
               />
             ) : (
               <div
+                role="group"
+                aria-label="3D viewer controls"
                 className={classNames(
                   PANEL,
-                  "text-text-subtle top-3 left-3 max-w-64 text-xs",
+                  "top-3 left-3 grid w-64 max-w-full grid-cols-1 gap-2 sm:w-80 sm:grid-cols-2 sm:gap-3",
                 )}
               >
-                {MOVING}
+                <div
+                  role="group"
+                  aria-label="Keyboard controls"
+                  className="flex flex-col gap-1.5"
+                >
+                  <p className="text-text-muted text-xs font-medium">
+                    Keyboard
+                  </p>
+                  <div className="flex items-center gap-1">
+                    <Keycap>W</Keycap>
+                    <Keycap>A</Keycap>
+                    <Keycap>S</Keycap>
+                    <Keycap>D</Keycap>
+                    <span className="text-text-muted ml-1 text-xs">Fly</span>
+                  </div>
+                  <div className="flex items-center gap-1">
+                    <Keycap>Q</Keycap>
+                    <span className="text-text-muted text-xs">down</span>
+                    <Keycap>E</Keycap>
+                    <span className="text-text-muted text-xs">up</span>
+                  </div>
+                </div>
+                <div
+                  role="group"
+                  aria-label="Mouse controls"
+                  className="border-border flex min-w-0 flex-col gap-1.5 border-t pt-2 sm:border-t-0 sm:border-l sm:pt-0 sm:pl-3"
+                >
+                  <p className="text-text-muted text-xs font-medium">Mouse</p>
+                  <div className="flex items-center gap-1">
+                    <Keycap>Right</Keycap>
+                    <span className="text-text-muted text-xs">
+                      Drag to look
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-1">
+                    <Keycap>Scroll</Keycap>
+                    <span className="text-text-muted text-xs">
+                      Forward/back
+                    </span>
+                  </div>
+                </div>
               </div>
             )}
             <ZoneList
@@ -443,7 +496,8 @@ export function ZoneEditor({
             <div
               className={classNames(
                 PANEL,
-                "bottom-3 left-3 flex flex-wrap items-center gap-3 text-xs",
+                "bottom-3 flex flex-wrap items-center gap-2 text-xs",
+                edit ? "left-3" : "right-3",
               )}
             >
               {edit && (
@@ -528,11 +582,18 @@ export function ZoneEditor({
   );
 }
 
-const PANEL =
-  "bg-bg/80 border-text/10 absolute rounded-md border p-3 text-sm backdrop-blur-xs";
+function Keycap({ children }: { children: string }) {
+  return (
+    <kbd className="bg-bg border-border-strong text-text inline-flex h-5 min-w-5 items-center justify-center rounded-sm border px-1 font-mono text-xs leading-none">
+      {children}
+    </kbd>
+  );
+}
+
+const PANEL = "bg-surface border-border absolute rounded-md border p-3 text-sm";
 
 const MOVING =
-  "WASD to fly, Q and E down and up, right-drag to look, wheel to move.";
+  "WASD move · Q/E up or down · right-drag to look · scroll to move.";
 
 /** The steps for each shape: a box, a box and where it sends players, or a point alone. */
 const BOX_STEPS = [
@@ -561,11 +622,13 @@ function Steps({
       <div
         className={classNames(
           PANEL,
-          "text-text-muted top-3 left-3 flex max-w-64 flex-col gap-1.5",
+          "top-3 left-3 flex max-w-72 flex-col gap-1.5",
         )}
       >
-        <p>Pick a zone to see it or redraw it, or add one.</p>
-        <p className="text-text-subtle text-xs">{MOVING}</p>
+        <p className="text-text">
+          Select a zone to view or redraw it, or add one.
+        </p>
+        <p className="text-text-muted text-xs">{MOVING}</p>
       </div>
     );
   }
@@ -577,8 +640,8 @@ function Steps({
       : ["first", "second", "height"].indexOf(placing.step);
   return (
     <div className={classNames(PANEL, "motion-enter top-3 left-3 w-72")}>
-      <p className="text-text-subtle mb-1.5 text-xs font-bold tracking-wide uppercase">
-        {adding.replacing ? "Redraw" : "New"} {kind.label} ·{" "}
+      <p className="text-text mb-1.5 text-xs font-semibold">
+        {adding.replacing ? "Redraw" : "New"} {kind.label.toLowerCase()} ·{" "}
         {trackName(adding.track)}
       </p>
       <ol className="flex list-decimal flex-col gap-1 pl-5">
@@ -644,96 +707,106 @@ function ZoneList({
     <div
       className={classNames(
         PANEL,
-        "top-3 right-3 flex max-h-3/4 w-64 flex-col gap-2 overflow-y-auto",
+        "top-3 right-3 flex max-h-3/4 w-fit max-w-full flex-col gap-2 overflow-y-auto",
       )}
+      style={{ maxWidth: "min(90vw, 32rem)" }}
     >
       <Segmented
         label="Track"
         value={String(track)}
         onChange={(value) => onTrack(Number(value))}
+        className="flex-wrap"
         options={tracks.map((value) => ({
           value: String(value),
           label: value === 0 ? "Main" : `B${value}`,
         }))}
       />
-      <p className="text-text-subtle text-xs font-bold tracking-wide uppercase">
-        {trackName(track)}
+      <p className="text-text-muted text-sm font-medium">
+        {track === 0 ? "Main track" : trackName(track)}
       </p>
       {zones.length === 0 && (
         <p className="text-text-muted text-xs">No zones on this track yet.</p>
       )}
       <div className="flex flex-col gap-0.5">
-        {zones.map((zone) => {
-          const kind = zoneKind(zone.type);
-          const isSelected = zone === selected;
-          const drawing = adding?.replacing === zone;
-          return (
-            <div key={`${zone.type}/${zone.id}`} className="flex flex-col">
-              <button
-                type="button"
-                onClick={() => onSelect(zone)}
-                disabled={!zoneBox(zone) && !zone.dest}
-                className={classNames(
-                  "flex items-center gap-2 rounded-sm px-2 py-1 text-left",
-                  isSelected
-                    ? "bg-accent-soft outline-accent outline"
-                    : "hover:bg-text/6",
-                )}
-              >
-                <span
-                  aria-hidden
+        {[...zones]
+          .sort((a, b) => zoneOrder(a) - zoneOrder(b))
+          .map((zone) => {
+            const kind = zoneKind(zone.type);
+            const isSelected = zone === selected;
+            const drawing = adding?.replacing === zone;
+            return (
+              <div key={`${zone.type}/${zone.id}`} className="flex flex-col">
+                <button
+                  type="button"
+                  onClick={() => onSelect(zone)}
+                  disabled={!zoneBox(zone) && !zone.dest}
                   className={classNames(
-                    "size-2.5 shrink-0 rounded-xs",
-                    SWATCH[zone.type] ?? "bg-warning",
+                    "flex items-center gap-2 rounded-sm px-2 py-1 text-left",
+                    isSelected
+                      ? "bg-accent-soft outline-accent outline"
+                      : "hover:bg-text/6",
                   )}
-                />
-                {kind.label}
-                {kind.value && zone.data != null && (
-                  <span className="text-text-muted tabular-nums">
-                    {decodeValue(zone.data, kind.value.decimal)}
-                  </span>
-                )}
-                {drawing && (
-                  <span className="text-text-subtle ml-auto text-xs">
-                    drawing
-                  </span>
-                )}
-              </button>
-              {editing && isSelected && !adding && (
-                <div className="motion-enter flex flex-col gap-1.5 pt-1 pl-6">
-                  {kind.value && (
-                    <ValueField
-                      key={zone.id}
-                      zone={zone}
-                      value={kind.value}
-                      onChange={(data) => editing.onValue(zone, data)}
-                    />
+                >
+                  <span
+                    aria-hidden
+                    className={classNames(
+                      "size-2.5 shrink-0 rounded-xs",
+                      SWATCH[zone.type] ?? "bg-warning",
+                    )}
+                  />
+                  {kind.label}
+                  {kind.value && zone.data != null && (
+                    <span className="text-text-muted tabular-nums">
+                      {decodeValue(zone.data, kind.value.decimal)}
+                    </span>
                   )}
-                  <div className="flex gap-1">
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => editing.onRedraw(zone)}
-                    >
-                      Redraw
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => editing.onRemove(zone)}
-                    >
-                      Delete
-                    </Button>
+                  {drawing && (
+                    <span className="text-text-subtle ml-auto text-xs">
+                      drawing
+                    </span>
+                  )}
+                </button>
+                {editing && isSelected && !adding && (
+                  <div className="motion-enter flex flex-col gap-1.5 pt-1 pl-6">
+                    {kind.value && (
+                      <ValueField
+                        key={zone.id}
+                        zone={zone}
+                        value={kind.value}
+                        onChange={(data) => editing.onValue(zone, data)}
+                      />
+                    )}
+                    <div className="flex gap-1">
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => editing.onRedraw(zone)}
+                      >
+                        Redraw
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => editing.onRemove(zone)}
+                      >
+                        Delete
+                      </Button>
+                    </div>
                   </div>
-                </div>
-              )}
-            </div>
-          );
-        })}
+                )}
+              </div>
+            );
+          })}
       </div>
       {addMenu && <div className="self-start">{addMenu}</div>}
     </div>
   );
+}
+
+function zoneOrder(zone: Zone): number {
+  if (zone.type === "start") return 0;
+  if (zone.type === "end") return 2;
+  return 1;
 }
 
 /** A zone's value, as typed; cleared, the zone has none and can't be published. */

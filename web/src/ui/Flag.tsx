@@ -1,9 +1,12 @@
+"use client";
 // A country flag from its ISO 3166-1 alpha-2 code, or a question-mark placeholder when there's no country.
 import "flag-icons/css/flag-icons.min.css";
+import { useSyncExternalStore } from "react";
 import { Tooltip } from "./Tooltip";
 import { classNames } from "./classNames";
 
 const countryNames = new Intl.DisplayNames(["en"], { type: "region" });
+const subscribe = () => () => {};
 
 // The 4:3 drawings lose a pixel top and bottom, so stripes stay on whole pixels.
 const sizes = {
@@ -31,9 +34,13 @@ export function Flag({
   className?: string;
 }) {
   const valid = code && /^[A-Z]{2}$/.test(code) ? code : null;
-  const label = valid
-    ? (countryNames.of(valid) ?? valid)
-    : "No country set on Steam";
+  // ICU country names can differ between server and browser versions.
+  const label = useSyncExternalStore(
+    subscribe,
+    () =>
+      valid ? (countryNames.of(valid) ?? valid) : "No country set on Steam",
+    () => valid ?? "No country set on Steam",
+  );
   const flag = valid ? (
     <span
       role="img"

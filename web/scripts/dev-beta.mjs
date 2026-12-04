@@ -4,6 +4,9 @@ import { createServer } from "node:http";
 import { pipeline } from "node:stream/promises";
 
 const beta = "https://beta.sourcejump.net";
+const files = "https://files.sourcejump.net";
+const viewerAssets =
+  /^\/v1\/preview-assets(\/maps\/viewer\/[a-z0-9_-]+\.bsp|\/stock\/[a-z0-9_-]+\/[a-z0-9_-]+\.vpk)$/i;
 const upstream = createServer(async (req, res) => {
   try {
     const url = new URL(req.url, beta);
@@ -19,12 +22,25 @@ const upstream = createServer(async (req, res) => {
       res.writeHead(403).end();
       return;
     }
-    const result = await fetch(url, {
-      method: req.method,
-      redirect: "manual",
-      signal: AbortSignal.timeout(30000),
-      headers: req.headers.range ? { Range: req.headers.range } : {},
-    });
+    const previewAsset = viewerAssets.exec(url.pathname)?.[1];
+    if (url.pathname.startsWith("/v1/preview-assets/") && !previewAsset) {
+      res.writeHead(404).end();
+      return;
+    }
+    const disconnect = new AbortController();
+    res.once("close", () => disconnect.abort());
+    const result = await fetch(
+      previewAsset ? new URL(previewAsset, files) : url,
+      {
+        method: req.method,
+        redirect: "manual",
+        signal: AbortSignal.any([
+          AbortSignal.timeout(30000),
+          disconnect.signal,
+        ]),
+        headers: req.headers.range ? { Range: req.headers.range } : {},
+      },
+    );
     for (const key of [
       "content-type",
       "content-range",
@@ -52,6 +68,7 @@ upstream.listen(0, "127.0.0.1", () => {
       stdio: "inherit",
       env: {
         ...process.env,
+        SJ_PREVIEW_VIEWER_ASSETS: "1",
         SJ_API_URL: `http://127.0.0.1:${upstream.address().port}`,
       },
     },

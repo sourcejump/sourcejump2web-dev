@@ -34,36 +34,40 @@ export async function MapHeader({ name }: { name: string }) {
     (map !== undefined || staffMap?.known === true);
 
   return (
-    <>
-      <MapBanner map={map?.name ?? name} images={images}>
-        {canEdit && cover && <CoverControls map={name} cover={cover} />}
-      </MapBanner>
-      <header className="flex flex-col gap-1.5">
-        <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-3xl font-bold">{map?.name ?? name}</h1>
-          {mainTier != null && tierCount != null && (
-            <TierBadge tier={mainTier} tierCount={tierCount} />
-          )}
-          {/* A map without a finished run has no page to switch to. */}
-          {map && (
-            <PathTabs
-              label="View"
-              className="ml-auto"
-              tabs={[
-                { href: `/maps/${map.name}`, label: "Map" },
-                { href: `/maps/${map.name}/zones`, label: "Zones" },
-                ...(manager
-                  ? [{ href: `/maps/${map.name}/manage`, label: "Manage" }]
-                  : []),
-              ]}
-            />
-          )}
+    <MapBanner
+      map={map?.name ?? name}
+      images={images}
+      controls={canEdit && cover && <CoverControls map={name} cover={cover} />}
+    >
+      <header className="pointer-events-none relative flex flex-wrap items-end justify-between gap-3 p-4 sm:p-5">
+        <div className="grid min-w-0 gap-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="font-display text-2xl font-bold wrap-anywhere sm:text-3xl">
+              {map?.name ?? name}
+            </h1>
+            {mainTier != null && tierCount != null && (
+              <TierBadge tier={mainTier} tierCount={tierCount} />
+            )}
+          </div>
+          <p className="text-text/80 text-sm [&_a]:pointer-events-auto">
+            <Details map={map} staffMap={staffMap} />
+          </p>
         </div>
-        <p className="text-text-muted text-sm">
-          <Details map={map} staffMap={staffMap} />
-        </p>
+        {map && (
+          <PathTabs
+            label="View"
+            className="pointer-events-auto"
+            tabs={[
+              { href: `/maps/${map.name}`, label: "Map" },
+              { href: `/maps/${map.name}/zones`, label: "Zones" },
+              ...(manager
+                ? [{ href: `/maps/${map.name}/manage`, label: "Manage" }]
+                : []),
+            ]}
+          />
+        )}
       </header>
-    </>
+    </MapBanner>
   );
 }
 
