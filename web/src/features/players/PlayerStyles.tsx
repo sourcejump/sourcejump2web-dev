@@ -807,18 +807,24 @@ function PersonalBests({
               </TableCell>
               <TableCell>
                 <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                  <Link
-                    href={
-                      pb.legacy
-                        ? `/maps/${pb.map}?style=${pb.style}&view=legacy`
-                        : `/maps/${pb.map}?style=${pb.style}${pb.track > 0 ? `&track=${pb.track}` : ""}`
-                    }
-                    className="hover:text-accent compact:max-w-28 max-w-22 truncate sm:max-w-none"
-                  >
-                    {pb.map}
-                  </Link>
+                  <span className="inline-flex max-w-full min-w-0 items-center gap-2">
+                    <Link
+                      href={
+                        pb.legacy
+                          ? `/maps/${pb.map}?style=${pb.style}&view=legacy`
+                          : `/maps/${pb.map}?style=${pb.style}${pb.track > 0 ? `&track=${pb.track}` : ""}`
+                      }
+                      className="hover:text-accent compact:max-w-28 max-w-22 min-w-0 truncate leading-5 sm:max-w-none"
+                    >
+                      {pb.map}
+                    </Link>
+                    {pb.rank === 1 && (
+                      <Badge tone="accent" className="shrink-0">
+                        WR
+                      </Badge>
+                    )}
+                  </span>
                   {pb.track > 0 && <Badge>Bonus {pb.track}</Badge>}
-                  {pb.rank === 1 && <Badge tone="accent">WR</Badge>}
                   {pb.legacy && <LegacyBadge />}
                 </span>
               </TableCell>

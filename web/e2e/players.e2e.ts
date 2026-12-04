@@ -570,7 +570,20 @@ test("profiles show the best places across API pages before Show more", async ({
   ).toBeVisible();
 
   const record = rows.first().getByRole("link", { name: /^World record / });
-  await expect(rows.first().getByText("WR", { exact: true })).toBeVisible();
+  const badge = rows.first().getByText("WR", { exact: true });
+  const map = rows
+    .first()
+    .getByRole("link", { name: "bhop_test_1", exact: true });
+  await expect(badge).toBeVisible();
+  for (const width of [320, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    const mapBox = (await map.boundingBox())!;
+    const badgeBox = (await badge.boundingBox())!;
+    expect(mapBox.y + mapBox.height / 2).toBeCloseTo(
+      badgeBox.y + badgeBox.height / 2,
+      0,
+    );
+  }
   await expect(record).toHaveClass(/text-gold/);
   await expect(record.locator("svg")).toBeVisible();
   await expect(
