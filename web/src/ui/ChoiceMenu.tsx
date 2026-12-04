@@ -26,12 +26,14 @@ export function ChoiceMenu({
   options,
   value,
   onChange,
+  compact = false,
 }: {
   /** What is being chosen, shown before the current value: "Style". */
   label: string;
   options: Choice[];
   value: string;
   onChange?: (value: string) => void;
+  compact?: boolean;
 }) {
   // Nothing to choose, e.g. styles before any ruleset is published: an empty menu would only open to nothing.
   if (options.length === 0) return null;
@@ -73,7 +75,8 @@ export function ChoiceMenu({
       // On a phone each menu takes a full row, label on the left and value on the right, so menus of different
       // widths line up as one column instead of wrapping unevenly.
       triggerClassName={classNames(
-        "border-border flex h-9 w-full items-center rounded-md border text-sm whitespace-nowrap sm:inline-flex sm:w-auto",
+        "border-border flex h-9 items-center rounded-md border text-sm whitespace-nowrap sm:inline-flex",
+        compact ? "w-auto" : "w-full sm:w-auto",
         TriggerIcon
           ? "min-w-0 gap-1.5 px-2 sm:min-w-28 sm:gap-2 sm:px-3"
           : "gap-2 px-3",

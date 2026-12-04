@@ -5,6 +5,7 @@
 // 2.0's in every view; the players and runs follow the view.
 import { useSearchParams } from "next/navigation";
 import type { Schemas } from "@/api/client";
+import { formatDate } from "@/features/runs/time";
 import { RunLink } from "@/features/runs/RunLink";
 import {
   LEGACY_STYLE,
@@ -14,13 +15,15 @@ import {
 } from "@/features/legacy/views";
 import { formatTime, trackName } from "@/features/runs/time";
 import { displayStyleOrder } from "@/features/ruleset/styleOrder";
+import { Avatar } from "@/ui/Avatar";
 import { Card, Label } from "@/ui/Card";
-import { ChartPanel } from "@/ui/ChartPanel";
+import { Flag } from "@/ui/Flag";
+import { Link } from "@/ui/Link";
 import { ChoiceBar } from "@/ui/ChoiceBar";
 import { ChoiceMenu } from "@/ui/ChoiceMenu";
-import { StatCard } from "@/ui/StatCard";
 import { TierBadge } from "@/ui/TierBadge";
 import { Leaderboard } from "./Leaderboard";
+import { mapFinishDate } from "./mapBoardOrder";
 import { WrHistoryChart } from "./WrHistoryChart";
 
 export function MapBoards({
@@ -28,12 +31,14 @@ export function MapBoards({
   styleOrder,
   styleNames,
   me,
+  now,
 }: {
   map: Schemas["MapDetail"];
   /** Ranked style keys in display order. */
   styleOrder: string[];
   styleNames: Record<string, string>;
   me: string | undefined;
+  now: number;
 }) {
   const params = useSearchParams();
   const hasLegacy = map.legacy_players > 0;
@@ -87,6 +92,9 @@ export function MapBoards({
     else url.searchParams.set("track", String(nextTrack));
     if (choice.view) url.searchParams.set("view", choice.view);
     else url.searchParams.delete("view");
+    url.searchParams.delete("page");
+    url.searchParams.delete("sort");
+    url.searchParams.delete("direction");
     window.history.replaceState(null, "", url);
   }
 
@@ -95,6 +103,7 @@ export function MapBoards({
       <ChoiceBar>
         <ChoiceMenu
           label="Style"
+          compact
           options={styleKeys.map((key) => ({
             value: key,
             label: name(key),
@@ -105,6 +114,7 @@ export function MapBoards({
         />
         <ChoiceMenu
           label="Track"
+          compact
           options={tracks.map((t) => ({
             value: String(t),
             label: trackName(t),
@@ -116,6 +126,7 @@ export function MapBoards({
         <ViewMenu
           value={view}
           available={onLegacyBoard}
+          compact
           onChange={(next) => choose({ view: next })}
         />
         {track &&
@@ -126,37 +137,21 @@ export function MapBoards({
           )}
       </ChoiceBar>
 
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-        {board ? (
-          <WorldRecordCard record={board.world_record} />
-        ) : (
-          <StatCard
-            label="World record"
-            value={null}
-            className="col-span-2 sm:col-span-1"
-          />
-        )}
-        <StatCard label="Players" value={totals.players} />
-        <StatCard label="Runs" value={totals.runs} />
-      </div>
-
-      {/* The Pre-2.0 view shows the old site's records instead; the two histories are never mixed. */}
-      {view === "legacy" ? (
-        <HistoryCard
-          label="Pre-2.0 record history"
-          records={map.legacy_record_history}
-          end={map.legacy_last_run_at ?? undefined}
-          legacy
-        />
-      ) : (
-        board && (
-          <HistoryCard
-            label="WR history"
-            records={board.wr_history}
-            end={map.last_run_at ?? undefined}
-          />
-        )
-      )}
+      <BoardSummary
+        record={board?.world_record}
+        totals={totals}
+        records={
+          view === "legacy"
+            ? map.legacy_record_history
+            : (board?.wr_history ?? [])
+        }
+        end={
+          (view === "legacy" ? map.legacy_last_run_at : map.last_run_at) ??
+          undefined
+        }
+        legacy={view === "legacy"}
+        now={now}
+      />
 
       {view === "current" && !board ? (
         <Card className="text-text-muted">
@@ -183,6 +178,7 @@ export function MapBoards({
               : undefined
           }
           me={me}
+          now={now}
         />
       )}
     </>
@@ -209,53 +205,108 @@ function boardTotals(
   }
 }
 
-function HistoryCard({
-  label,
+function BoardSummary({
+  record,
+  totals,
   records,
   end,
-  legacy = false,
+  legacy,
+  now,
 }: {
-  label: string;
+  record?: Schemas["WorldRecord"];
+  totals: { players: number; runs: number };
   records: Schemas["WrHistoryEntry"][];
   end?: string;
-  legacy?: boolean;
+  legacy: boolean;
+  now: number;
 }) {
-  if (records.length === 0) return null;
+  const hasHistory = records.length > 0;
   return (
-    <ChartPanel
-      id="map-record-history"
-      title={label}
-      summary={
-        <span>
-          <strong className="text-gold">
-            {records.length.toLocaleString("en")}
-          </strong>{" "}
-          {records.length === 1 ? "record" : "records"}
-        </span>
-      }
+    <section
+      aria-label="World record and board stats"
+      className="border-border bg-surface grid min-w-0 overflow-hidden rounded-xl border"
     >
-      <div className="px-3 py-2.5">
-        <WrHistoryChart records={records} end={end} legacy={legacy} />
+      <div className={hasHistory ? "grid min-w-0 @3xl:grid-cols-3" : undefined}>
+        <div className="grid content-between gap-4 p-4 sm:p-5">
+          <div className="grid gap-2">
+            <Label>World record</Label>
+            <p className="font-display text-4xl leading-none font-bold tabular-nums">
+              {record ? (
+                <RunLink
+                  runId={record.run_id}
+                  className="hover:text-accent-hover underline-offset-4 focus-visible:underline"
+                >
+                  {formatTime(record.time)}
+                </RunLink>
+              ) : (
+                <span className="text-text-muted">–</span>
+              )}
+            </p>
+            {record && (
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <Link
+                  href={`/players/${record.player.steamid64}`}
+                  className="hover:text-accent-hover flex min-w-0 items-center gap-2 font-semibold"
+                >
+                  <Avatar
+                    name={record.player.name}
+                    src={record.player.avatar_url ?? undefined}
+                    size="sm"
+                  />
+                  <span className="truncate">{record.player.name}</span>
+                  <Flag code={record.player.country_code} />
+                </Link>
+                <time
+                  dateTime={record.finished_at}
+                  title={formatDate(record.finished_at)}
+                  className="text-text-muted text-xs"
+                >
+                  {mapFinishDate(record.finished_at, new Date(now))}
+                </time>
+              </div>
+            )}
+          </div>
+          <dl className="border-border grid grid-cols-2 gap-4 border-t pt-3">
+            <div>
+              <dt>
+                <Label>Players</Label>
+              </dt>
+              <dd className="text-xl font-bold tabular-nums">
+                {totals.players.toLocaleString("en")}
+              </dd>
+            </div>
+            <div>
+              <dt>
+                <Label>Runs</Label>
+              </dt>
+              <dd className="text-xl font-bold tabular-nums">
+                {totals.runs.toLocaleString("en")}
+              </dd>
+            </div>
+          </dl>
+        </div>
+        {hasHistory && (
+          <section
+            aria-labelledby="map-record-history"
+            className="border-border grid min-w-0 border-t @3xl:col-span-2 @3xl:border-t-0 @3xl:border-l"
+          >
+            <header className="border-border flex min-h-10 flex-wrap content-center items-baseline gap-x-2 gap-y-1 border-b px-3 py-2">
+              <h2 id="map-record-history" className="text-sm font-semibold">
+                {legacy ? "Pre-2.0 record history" : "WR history"}
+              </h2>
+              <span className="text-text-muted text-xs tabular-nums">
+                <strong className="text-gold font-semibold">
+                  {records.length.toLocaleString("en")}
+                </strong>{" "}
+                {records.length === 1 ? "record" : "records"}
+              </span>
+            </header>
+            <div className="min-w-0 px-3 py-2 sm:px-4">
+              <WrHistoryChart records={records} end={end} legacy={legacy} />
+            </div>
+          </section>
+        )}
       </div>
-    </ChartPanel>
-  );
-}
-
-function WorldRecordCard({ record }: { record: Schemas["WorldRecord"] }) {
-  return (
-    <Card className="col-span-2 sm:col-span-1">
-      {/* Laid out like StatCard, so the three cards' labels and numbers line up. */}
-      <div className="flex items-center">
-        <Label>World record</Label>
-      </div>
-      <p className="mt-1 text-3xl font-bold tabular-nums">
-        <RunLink
-          runId={record.run_id}
-          className="font-bold tabular-nums decoration-white underline-offset-4 hover:underline focus-visible:underline"
-        >
-          {formatTime(record.time)}
-        </RunLink>
-      </p>
-    </Card>
+    </section>
   );
 }

@@ -18,7 +18,7 @@ export async function generateMetadata({
 
 export default function MapPage({ params }: PageProps<"/maps/[map]">) {
   return (
-    <PageView>
+    <PageView className="gap-4">
       {params.then(({ map }) => (
         <MapView name={decodeURIComponent(map)} />
       ))}

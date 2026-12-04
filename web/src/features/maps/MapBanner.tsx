@@ -11,17 +11,19 @@ export function MapBanner({
   map,
   images,
   children,
+  controls,
 }: {
   map: string;
   /** In order; the first is the cover. */
   images: Schemas["MapImage"][];
-  children?: ReactNode;
+  children: ReactNode;
+  controls?: ReactNode;
 }) {
   const [shown, setShown] = useState<number | null>(null);
   const cover = images[0];
 
   return (
-    <div className="relative">
+    <div className="border-border-strong bg-surface relative isolate flex min-h-40 flex-col justify-end overflow-hidden rounded-xl border sm:min-h-52">
       {cover ? (
         <button
           type="button"
@@ -31,20 +33,32 @@ export function MapBanner({
               ? `View the ${images.length} pictures of ${map}`
               : `View the picture of ${map}`
           }
-          className="block w-full cursor-zoom-in rounded-lg"
+          className="group absolute inset-0 cursor-zoom-in overflow-hidden rounded-xl focus-visible:-outline-offset-2"
         >
-          <MapImage image={cover} size="banner" />
+          <MapImage
+            image={cover}
+            size="banner"
+            className="transition-transform duration-(--duration-slow) ease-(--ease-out) motion-safe:group-hover:scale-105"
+          />
         </button>
-      ) : (
-        <MapImage image={null} size="banner" />
-      )}
-      {images.length > 1 && (
-        <span className="bg-bg/80 text-text pointer-events-none absolute bottom-3 left-3 flex items-center gap-1.5 rounded-md px-2 py-1 text-xs tabular-nums">
-          <Images aria-hidden className="size-3.5" />
-          {images.length}
-        </span>
+      ) : null}
+      {cover && (
+        <>
+          <div
+            aria-hidden
+            className="from-bg via-bg/50 to-bg/15 pointer-events-none absolute inset-0 bg-linear-to-t"
+          />
+          <span
+            aria-hidden
+            className="bg-bg/80 text-text-muted pointer-events-none absolute top-4 right-4 flex items-center gap-1.5 rounded-md px-2 py-1 text-xs tabular-nums"
+          >
+            <Images className="size-3.5" />
+            {images.length > 1 && images.length}
+          </span>
+        </>
       )}
       {children}
+      {controls}
       <Lightbox
         label={`Pictures of ${map}`}
         images={images.map((image) => ({
