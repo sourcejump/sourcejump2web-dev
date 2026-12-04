@@ -4,13 +4,18 @@ import { classNames } from "./classNames";
 
 export function Card({
   interactive = false,
+  padding = "default",
   className,
   ...props
-}: { interactive?: boolean } & ComponentProps<"div">) {
+}: {
+  interactive?: boolean;
+  padding?: "default" | "compact";
+} & ComponentProps<"div">) {
   return (
     <div
       className={classNames(
-        "border-border bg-surface rounded-lg border p-5",
+        "border-border bg-surface rounded-lg border",
+        padding === "compact" ? "p-4" : "p-5",
         interactive && "motion-lift",
         className,
       )}

@@ -5,7 +5,7 @@ use axum::{
     Json,
     extract::{Path, Query, State},
 };
-use chrono::{DateTime, Utc};
+use chrono::{DateTime, NaiveDate, NaiveTime, Utc};
 use serde::{Deserialize, Serialize};
 use utoipa::{IntoParams, ToSchema};
 
@@ -123,12 +123,99 @@ pub async fn player_runs(
     Ok(Json(PlayerRunPage { runs, total }))
 }
 
+#[derive(Debug, Deserialize, IntoParams)]
+pub struct PlayerDayQuery {
+    /// UTC calendar date.
+    day: NaiveDate,
+}
+
+#[derive(Debug, Serialize, Deserialize, ToSchema)]
+pub struct PlayerDayRun {
+    pub run_id: i64,
+    pub map: String,
+    pub style: String,
+    pub track: i16,
+    pub time: f64,
+    /// The place when the run was set, if it improved the player's personal best.
+    pub placement: Option<i64>,
+    /// Whether the run set a world record when it finished.
+    pub world_record: bool,
+    /// Seconds of the current record on this run's map, style and track.
+    pub current_record_time: Option<f64>,
+    pub finished_at: DateTime<Utc>,
+}
+
+/// Valid runs finished by the player on one UTC day, newest first.
+#[utoipa::path(
+    get,
+    path = "/v1/players/{player}/runs/by-day",
+    tag = "players",
+    params(("player" = String, Path, description = "SteamID64, SteamID2 or SteamID3"), PlayerDayQuery),
+    responses(
+        (status = OK, body = [PlayerDayRun]),
+        (status = UNPROCESSABLE_ENTITY, description = "Not a SteamID or UTC date", body = ErrorBody),
+    ),
+)]
+pub async fn player_day_runs(
+    State(state): State<AppState>,
+    Path(player): Path<String>,
+    Query(query): Query<PlayerDayQuery>,
+) -> Result<Json<Vec<PlayerDayRun>>, ApiError> {
+    let steamid64 = SteamId64::parse_any(&player)
+        .ok_or_else(|| ApiError::Invalid(format!("{player:?} is not a SteamID")))?;
+    let next = query
+        .day
+        .succ_opt()
+        .ok_or_else(|| ApiError::Invalid("day is out of range".to_owned()))?;
+    let runs = sqlx::query_as!(
+        PlayerDayRun,
+        r#"
+        WITH daily AS MATERIALIZED (
+            SELECT id, map_id, style, track, time, finished_at, was_record, player_steamid64
+            FROM runs
+            WHERE player_steamid64 = $1 AND invalidated_at IS NULL
+              AND finished_at >= $2 AND finished_at < $3
+        )
+        SELECT r.id AS run_id, m.name AS map, r.style, r.track, r.time, r.finished_at,
+               r.was_record AS world_record, record.time AS "current_record_time?",
+               place.placement AS "placement?"
+        FROM daily r
+        JOIN maps m ON m.id = r.map_id
+        LEFT JOIN LATERAL (
+            SELECT pb.time FROM personal_bests pb
+            WHERE pb.map_id = r.map_id AND pb.style = r.style AND pb.track = r.track
+            ORDER BY pb.time, pb.finished_at, pb.run_id
+            LIMIT 1
+        ) record ON true
+        LEFT JOIN LATERAL (
+            SELECT 1 + count(DISTINCT e.player_steamid64) AS placement
+            FROM runs e
+            WHERE e.map_id = r.map_id AND e.style = r.style AND e.track = r.track
+              AND e.invalidated_at IS NULL AND (e.finished_at, e.id) < (r.finished_at, r.id)
+              AND e.player_steamid64 <> r.player_steamid64 AND e.time < r.time
+        ) place ON NOT EXISTS (
+            SELECT 1 FROM runs e
+            WHERE e.player_steamid64 = r.player_steamid64 AND e.map_id = r.map_id
+              AND e.style = r.style AND e.track = r.track AND e.invalidated_at IS NULL
+              AND e.time <= r.time AND (e.finished_at, e.id) < (r.finished_at, r.id)
+        )
+        ORDER BY r.finished_at DESC, r.id DESC
+        "#,
+        steamid64.get(),
+        query.day.and_time(NaiveTime::MIN).and_utc(),
+        next.and_time(NaiveTime::MIN).and_utc(),
+    )
+    .fetch_all(&state.db)
+    .await?;
+    Ok(Json(runs))
+}
+
 #[cfg(test)]
 mod tests {
     use serde_json::json;
     use sqlx::PgPool;
 
-    use super::PlayerRunPage;
+    use super::{PlayerDayRun, PlayerRunPage};
     use crate::{
         runs::{
             invalidation,
@@ -178,6 +265,68 @@ mod tests {
         .await
         .json();
         assert_eq!((one.runs.len(), one.total), (1, 2));
+    }
+
+    #[sqlx::test]
+    async fn lists_valid_runs_across_boards_within_the_utc_day(db: PgPool) {
+        let key = setup(&db).await;
+        for (id, time) in [
+            ("before", 41.0),
+            ("first", 40.0),
+            ("bonus", 39.0),
+            ("invalid", 38.0),
+            ("after", 37.0),
+        ] {
+            let mut payload = run(id, time);
+            if id == "bonus" {
+                payload["track"] = json!(1);
+            }
+            test_client::post(&db, "/v1/runs", Some(&key), &payload).await;
+        }
+        sqlx::query(
+            "UPDATE runs SET finished_at = CASE server_run_id
+                WHEN 'before' THEN '2026-11-14 23:59:59+00'::timestamptz
+                WHEN 'first' THEN '2026-11-15 00:00:00+00'::timestamptz
+                WHEN 'bonus' THEN '2026-11-15 23:59:59+00'::timestamptz
+                WHEN 'invalid' THEN '2026-11-15 22:00:00+00'::timestamptz
+                WHEN 'after' THEN '2026-11-16 00:00:00+00'::timestamptz END",
+        )
+        .execute(&db)
+        .await
+        .unwrap();
+        let invalid: i64 =
+            sqlx::query_scalar("SELECT id FROM runs WHERE server_run_id = 'invalid'")
+                .fetch_one(&db)
+                .await
+                .unwrap();
+        let log_id: i64 = sqlx::query_scalar(
+            "INSERT INTO staff_log (action, target, reason) VALUES ('invalidate_run', 'invalid', 'x') RETURNING id",
+        )
+        .fetch_one(&db)
+        .await
+        .unwrap();
+        invalidation::invalidate(&mut db.acquire().await.unwrap(), &[invalid], log_id)
+            .await
+            .unwrap();
+
+        let runs: Vec<PlayerDayRun> = test_client::get(
+            &db,
+            "/v1/players/76561197960287930/runs/by-day?day=2026-11-15",
+        )
+        .await
+        .json();
+        assert_eq!(
+            runs.iter()
+                .map(|run| (run.time, run.track))
+                .collect::<Vec<_>>(),
+            [(39.0, 1), (40.0, 0)]
+        );
+        assert_eq!(
+            runs.iter()
+                .map(|run| (run.placement, run.current_record_time))
+                .collect::<Vec<_>>(),
+            [(Some(1), Some(39.0)), (Some(1), Some(37.0))]
+        );
     }
 
     #[sqlx::test]

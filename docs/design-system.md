@@ -25,7 +25,7 @@ One visual language that every page is built from, so pages can't drift apart. S
 | `Page` | Every page's content area; `width` is `wide`, `narrow` (reading) or `fill` (inside a section layout that sets its own width, such as the staff area). Runs the page fade |
 | `Link` | Every internal link; never prefetches. Lint blocks importing `next/link` elsewhere |
 | `Button`, `ButtonLink`, `ButtonAnchor` | `primary` (one per view), `secondary` (default), `ghost`; sizes `sm`, `md`. A `ghost` button with `aria-pressed` or `aria-expanded` shows the accent while on. `ButtonAnchor` is for full page loads, such as sign-in |
-| `Card`, `Label` | Bordered surface; `interactive` adds the hover lift. `Label` is the small uppercase heading |
+| `Card`, `Label` | Bordered surface with 20px default padding; `padding="compact"` uses 16px, and `interactive` adds the hover lift. `Label` is the small uppercase heading |
 | `StatCard` | Headline number with label and icon, counting up, and an optional short detail beside the number (never under it, so cards in a row stay one height). `null` shows a dash |
 | `Badge` | Short status: `neutral`, `accent` (WR), `success`, `warning`, `danger` |
 | `Medal` | Placement; medals for 1–3, a plain number after |

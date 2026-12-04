@@ -4,12 +4,8 @@
 // starts loading the runs as the pointer reaches it, so they are usually there by the click.
 import { type CSSProperties, useEffect, useState } from "react";
 import { api, type Schemas } from "@/api/client";
-import {
-  formatDate,
-  formatGap,
-  formatTime,
-  trackName,
-} from "@/features/runs/time";
+import { RelativeDate } from "@/features/runs/RelativeDate";
+import { formatGap, formatTime, trackName } from "@/features/runs/time";
 import { Dialog } from "@/ui/Dialog";
 import { DividedList } from "@/ui/Divided";
 import { Link } from "@/ui/Link";
@@ -165,12 +161,10 @@ export function RunsDialog({
               <span className="text-text-muted min-w-0 flex-1 truncate">
                 {run.server_name}
               </span>
-              <time
-                dateTime={run.finished_at}
+              <RelativeDate
+                iso={run.finished_at}
                 className="text-text-muted hidden tabular-nums sm:inline"
-              >
-                {formatDate(run.finished_at)}
-              </time>
+              />
               <Link
                 href={`/runs/${run.run_id}`}
                 className="text-accent hover:text-accent-hover"

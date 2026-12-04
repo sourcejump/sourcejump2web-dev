@@ -12,7 +12,9 @@ export interface Styles {
 /** Without a ruleset, or while the API can't be reached, keys stand in for names. */
 export async function currentStyles(): Promise<Styles> {
   const ruleset = await currentRuleset().catch(() => null);
-  const styles = ruleset?.styles ?? [];
+  const styles = [...(ruleset?.styles ?? [])];
+  const autosync = styles.findIndex((style) => style.key === "autosync");
+  if (autosync > 1) styles.splice(1, 0, ...styles.splice(autosync, 1));
   const names = new Map(styles.map((style) => [style.key, style.name]));
   return {
     keys: displayStyleOrder(styles.map((style) => style.key)),
