@@ -59,6 +59,7 @@ test("sorts the full map board and replaces rows when paging", async ({
   const rows = table.locator("tbody tr");
   const firstTime = () => rows.first().getByRole("cell").nth(2);
   await expect(timeHeader).not.toHaveAttribute("aria-sort", /.+/);
+  await expect(timeHeader.locator("svg")).toHaveCount(0);
   await expect(firstTime()).toHaveText(fastestTime);
   if (Math.round((runnerUp.time - fastest.time) * 1000) > 0) {
     await expect(
@@ -89,6 +90,9 @@ test("sorts the full map board and replaces rows when paging", async ({
   async function expectDefaultTimeOrder() {
     await expect(timeHeader).not.toHaveAttribute("aria-sort", /.+/);
     await expect(timeHeader.locator("svg")).toHaveCount(0);
+    await expect(
+      table.getByRole("columnheader", { name: "Jumps" }).locator("svg"),
+    ).toHaveCount(0);
     await expect(page).toHaveURL(
       (url) =>
         url.searchParams.get("style") === "normal" &&
@@ -99,6 +103,10 @@ test("sorts the full map board and replaces rows when paging", async ({
     await expect(firstTime()).toHaveText(fastestTime);
   }
 
+  await timeHeader.getByRole("button").click();
+  await expect(timeHeader).toHaveAttribute("aria-sort", "ascending");
+  await expect(timeHeader.locator("svg")).toHaveCount(1);
+  await expect(firstTime()).toHaveText(fastestTime);
   await timeHeader.getByRole("button").click();
   await expect(timeHeader).toHaveAttribute("aria-sort", "descending");
   await expect(firstTime()).toHaveText(formatTime(entries.at(-1)!.time));
@@ -111,7 +119,12 @@ test("sorts the full map board and replaces rows when paging", async ({
   await expect(rows.first().getByRole("cell").nth(5)).toHaveText(
     String(Math.min(...entries.map((entry) => entry.jumps))),
   );
-  await timeHeader.getByRole("button").click();
+  await jumps.getByRole("button").click();
+  await expect(jumps).toHaveAttribute("aria-sort", "descending");
+  await expect(rows.first().getByRole("cell").nth(5)).toHaveText(
+    String(Math.max(...entries.map((entry) => entry.jumps))),
+  );
+  await jumps.getByRole("button").click();
   await expectDefaultTimeOrder();
 });
 

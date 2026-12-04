@@ -26,8 +26,19 @@ export function mapBoardOrder(
   const knownColumn = mapBoardColumns.find((value) => value === column);
   if (!knownColumn || (direction !== "asc" && direction !== "desc"))
     return null;
-  if (knownColumn === "time" && direction === "asc") return null;
   return { column: knownColumn, direction };
+}
+
+export function nextMapBoardOrder(
+  current: MapBoardOrder | null,
+  column: MapBoardColumn,
+): MapBoardOrder | null {
+  const initial = column === "date" || column === "sync" ? "desc" : "asc";
+  if (current?.column !== column) return { column, direction: initial };
+  if (current.direction === initial) {
+    return { column, direction: initial === "asc" ? "desc" : "asc" };
+  }
+  return null;
 }
 
 export function apiTimeOrder(order: MapBoardOrder | null) {

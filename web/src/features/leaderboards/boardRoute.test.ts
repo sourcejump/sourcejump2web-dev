@@ -5,6 +5,7 @@ import {
   DEFAULT_SORT,
   leaderboardHref,
   leaderboardRequest,
+  nextBoardSort,
   pageNumber,
   standingsChunk,
 } from "./boardRoute";
@@ -65,5 +66,39 @@ describe("leaderboard URLs", () => {
     }
     expect(standingsChunk(4)).toBe(0);
     expect(standingsChunk(5)).toBe(1);
+  });
+
+  it("keeps an explicitly selected default sort and cycles back to the default", () => {
+    const selectedDefault = nextBoardSort(DEFAULT_SORT, "points");
+    const reversedDefault = nextBoardSort(selectedDefault, "points");
+    expect(selectedDefault).toEqual({
+      column: "points",
+      direction: "desc",
+      selected: true,
+    });
+    expect(leaderboardHref({}, selectedDefault)).toBe(
+      "/leaderboards?sort=points",
+    );
+    expect(reversedDefault).toEqual({
+      column: "points",
+      direction: "asc",
+      selected: true,
+    });
+    expect(nextBoardSort(reversedDefault, "points")).toEqual(DEFAULT_SORT);
+
+    const firstFinished = nextBoardSort(DEFAULT_SORT, "finished");
+    const reversedFinished = nextBoardSort(firstFinished, "finished");
+    expect(firstFinished.direction).toBe("desc");
+    expect(reversedFinished.direction).toBe("asc");
+    expect(nextBoardSort(reversedFinished, "finished")).toEqual(DEFAULT_SORT);
+  });
+
+  it("marks a default column as selected only when the URL names it", () => {
+    expect(leaderboardRequest({}).sort).toEqual(DEFAULT_SORT);
+    expect(leaderboardRequest({ sort: "points" }).sort).toEqual({
+      column: "points",
+      direction: "desc",
+      selected: true,
+    });
   });
 });
