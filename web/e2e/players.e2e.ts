@@ -577,12 +577,20 @@ test("profiles show the best places across API pages before Show more", async ({
   await expect(badge).toBeVisible();
   for (const width of [320, 1440]) {
     await page.setViewportSize({ width, height: 900 });
-    const mapBox = (await map.boundingBox())!;
-    const badgeBox = (await badge.boundingBox())!;
-    expect(mapBox.y + mapBox.height / 2).toBeCloseTo(
-      badgeBox.y + badgeBox.height / 2,
-      0,
-    );
+    await expect
+      .poll(() =>
+        map.evaluate((label) => {
+          const badge = label.nextElementSibling;
+          if (!badge || badge.textContent !== "WR")
+            throw new Error("Missing aligned WR badge");
+          const mapBox = label.getBoundingClientRect();
+          const badgeBox = badge.getBoundingClientRect();
+          return Math.abs(
+            mapBox.y + mapBox.height / 2 - badgeBox.y - badgeBox.height / 2,
+          );
+        }),
+      )
+      .toBeLessThan(0.5);
   }
   await expect(record).toHaveClass(/text-gold/);
   await expect(record.locator("svg")).toBeVisible();
