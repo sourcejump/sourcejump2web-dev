@@ -16,7 +16,6 @@ import { Flag } from "@/ui/Flag";
 import { Link } from "@/ui/Link";
 import { PathTabs } from "@/ui/PathTabs";
 import { getPlayer } from "./playerDetail";
-import { ProfileBadges } from "./ProfileBadges";
 
 export async function PlayerHeader({ steamid }: { steamid: string }) {
   const [result, me] = await Promise.all([
@@ -90,8 +89,7 @@ export async function PlayerHeader({ steamid }: { steamid: string }) {
               </div>
               {banned && <Badge tone="danger">Banned</Badge>}
             </div>
-            {profile && <ProfileBadges profile={profile} />}
-            <div className="text-text/80 mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+            <div className="text-text/80 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
               <a
                 href={`https://steamcommunity.com/profiles/${player.steamid64}`}
                 rel="noreferrer"

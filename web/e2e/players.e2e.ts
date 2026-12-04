@@ -470,15 +470,10 @@ test("activity opens and caches a day's runs with placement and record gaps", as
     },
   );
   await page.setViewportSize({ width: 1440, height: 900 });
-  const profileResponse = await request.get(`/v1/players/${player.steamid64}`);
-  const profile: Schemas["PlayerProfile"] = await profileResponse.json();
   await page.goto(`/players/${player.steamid64}`);
-  const badges = page.getByRole("list", { name: "Profile badges" });
-  if (profile.all_styles.world_records > 0) {
-    await expect(badges.getByText("World record holder")).toBeVisible();
-  } else {
-    await expect(badges.getByText("World record holder")).toHaveCount(0);
-  }
+  await expect(page.getByRole("list", { name: "Profile badges" })).toHaveCount(
+    0,
+  );
   const activity = page.getByRole("region", { name: "Run activity" });
   const day = activity
     .getByRole("button", { name: /: [1-9][\d,]* runs?$/ })
@@ -530,6 +525,7 @@ test("profiles show the best places across API pages before Show more", async ({
   test.skip(!found, "The API sample has no personal best to use as a fixture.");
   const { player, style } = found!;
   const seed = style.personal_bests[0];
+  if (!seed) throw new Error("No personal best to use as a fixture");
   const row = (rank: number) => ({
     ...seed,
     rank,
@@ -550,6 +546,16 @@ test("profiles show the best places across API pages before Show more", async ({
       });
     },
   );
+  await page.route("**/v1/maps/bhop_test_1/leaderboard?**", (route) =>
+    route.fulfill({
+      json: {
+        entries: [
+          { rank: 1, time: seed.time },
+          { rank: 2, time: seed.time + 0.125 },
+        ],
+      },
+    }),
+  );
   await page.goto(
     `/players/${player.steamid64}?style=${encodeURIComponent(style.style)}&q=test`,
   );
@@ -562,6 +568,30 @@ test("profiles show the best places across API pages before Show more", async ({
   await expect(
     rows.first().getByRole("link", { name: "bhop_test_1", exact: true }),
   ).toBeVisible();
+
+  const record = rows.first().getByRole("link", { name: /^World record / });
+  const badge = rows.first().getByText("WR", { exact: true });
+  const map = rows
+    .first()
+    .getByRole("link", { name: "bhop_test_1", exact: true });
+  await expect(badge).toBeVisible();
+  for (const width of [320, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    const mapBox = (await map.boundingBox())!;
+    const badgeBox = (await badge.boundingBox())!;
+    expect(mapBox.y + mapBox.height / 2).toBeCloseTo(
+      badgeBox.y + badgeBox.height / 2,
+      0,
+    );
+  }
+  await expect(record).toHaveClass(/text-gold/);
+  await expect(record.locator("svg")).toBeVisible();
+  await expect(
+    rows.first().getByText("(−0.125)", { exact: true }),
+  ).toBeVisible();
+  await expect(rows.first().getByText("(+0.000)", { exact: true })).toHaveCount(
+    0,
+  );
 
   await page.getByRole("button", { name: "Show more" }).click();
   await expect(rows).toHaveCount(51);
