@@ -94,6 +94,7 @@ describe("map board ordering", () => {
 
 it("shows recent finishes relatively and keeps the year in older dates", () => {
   const now = new Date("2026-12-04T12:00:00Z");
+  expect(mapFinishDate("2026-12-04T09:00:00Z", now)).toBe("3h ago");
   expect(mapFinishDate("2026-12-02T11:00:00Z", now)).toBe("2 days ago");
   expect(mapFinishDate("2026-11-27T12:00:00Z", now)).toBe("Nov 27, 2026");
   expect(mapFinishDate("2026-11-07T00:00:00Z", now)).toBe("Nov 7, 2026");

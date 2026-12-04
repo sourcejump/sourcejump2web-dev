@@ -41,17 +41,19 @@ export function WorldRecordLead({
   style,
   track,
   time,
+  parenthesized = true,
 }: {
   map: string;
   style: string;
   track: number;
   time: number;
+  parenthesized?: boolean;
 }) {
   const cell = useRef<HTMLSpanElement>(null);
   const [top, setTop] = useState<BoardTop>();
 
   useEffect(() => {
-    const element = cell.current?.closest("td");
+    const element = cell.current?.closest("td, li");
     if (!element) return;
     let current = true;
     const observer = new IntersectionObserver(([entry]) => {
@@ -73,7 +75,9 @@ export function WorldRecordLead({
       ? top.second - time
       : undefined;
   const text =
-    lead !== undefined && lead > 0 ? `−${formatTime(lead)}` : undefined;
+    lead !== undefined && Math.round(lead * 1000) > 0
+      ? `−${formatTime(lead)}`
+      : undefined;
   return (
     <span
       ref={cell}
@@ -81,7 +85,7 @@ export function WorldRecordLead({
       aria-label={text ? `${text} against second place` : undefined}
       data-tooltip={text ? "Lead over second place" : undefined}
     >
-      {text && `(${text})`}
+      {text && (parenthesized ? `(${text})` : text)}
     </span>
   );
 }

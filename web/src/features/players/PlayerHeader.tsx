@@ -14,6 +14,7 @@ import { Avatar } from "@/ui/Avatar";
 import { Badge } from "@/ui/Badge";
 import { Flag } from "@/ui/Flag";
 import { Link } from "@/ui/Link";
+import { placementTextColor } from "@/ui/Medal";
 import { PathTabs } from "@/ui/PathTabs";
 import { getPlayer } from "./playerDetail";
 import { PlayerDetails } from "./PlayerDetails";
@@ -117,7 +118,13 @@ export async function PlayerHeader({ steamid }: { steamid: string }) {
                     {featured.map}
                   </Link>
                   <span className="inline-flex items-center gap-2">
-                    <span className="text-text-muted">#{featured.rank}</span>
+                    <span
+                      className={
+                        placementTextColor(featured.rank) ?? "text-text-muted"
+                      }
+                    >
+                      #{featured.rank}
+                    </span>
                     <RunLink
                       runId={featured.run_id}
                       className="text-text tabular-nums decoration-white underline-offset-4 hover:underline focus-visible:underline"

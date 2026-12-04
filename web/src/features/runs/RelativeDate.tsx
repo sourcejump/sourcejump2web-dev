@@ -46,27 +46,28 @@ function getServerSnapshot() {
 export function RelativeDate({
   iso,
   dayOnly = false,
+  timeOnAbsolute = false,
   className,
 }: {
   iso: string;
   /** Calendar labels such as "Today" for dates that have no time of day. */
   dayOnly?: boolean;
+  timeOnAbsolute?: boolean;
   className?: string;
 }) {
   const now = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
-  const date = now === 0 ? formatDate(iso) : undefined;
+  const exact = dayOnly ? formatDate(iso) : formatDateTime(iso);
   const label =
-    date ??
-    (dayOnly
-      ? formatDaySince(iso, new Date(now))
-      : formatSince(iso, new Date(now)));
+    now === 0
+      ? timeOnAbsolute
+        ? exact
+        : formatDate(iso)
+      : dayOnly
+        ? formatDaySince(iso, new Date(now))
+        : formatSince(iso, new Date(now), timeOnAbsolute);
 
   return (
-    <time
-      dateTime={iso}
-      data-tooltip={dayOnly ? formatDate(iso) : formatDateTime(iso)}
-      className={className}
-    >
+    <time dateTime={iso} data-tooltip={exact} className={className}>
       {label}
     </time>
   );

@@ -83,6 +83,7 @@ export function PlayerActivity({
   const [selected, setSelected] = useState<number>();
   const [hovered, setHovered] = useState<number>();
   const [openDay, setOpenDay] = useState<number>();
+  const [pointerOpenedDay, setPointerOpenedDay] = useState<number>();
   const scroller = useRef<HTMLDivElement>(null);
   const shown = hovered ?? selected;
   const latest = dates.findLastIndex(({ count }) => count > 0);
@@ -205,18 +206,28 @@ export function PlayerActivity({
                     aria-haspopup="dialog"
                     tabIndex={index === tabStop ? 0 : -1}
                     onFocus={() => setSelected(index)}
-                    onClick={() => {
-                      setSelected(index);
+                    onBlur={() => {
+                      if (openDay === undefined) setPointerOpenedDay(undefined);
+                    }}
+                    onClick={(event) => {
+                      setPointerOpenedDay(event.detail > 0 ? index : undefined);
+                      setHovered(undefined);
                       setOpenDay(index);
                     }}
                     onPointerEnter={(event) => {
                       if (event.pointerType === "mouse") setHovered(index);
                     }}
-                    onKeyDown={(event) => move(event, index)}
+                    onKeyDown={(event) => {
+                      setPointerOpenedDay(undefined);
+                      move(event, index);
+                    }}
                     className={classNames(
-                      "focus-visible:ring-accent-hover aspect-square appearance-none focus-visible:ring-2 focus-visible:outline-hidden",
+                      "aspect-square appearance-none focus-visible:outline-hidden",
                       shades[shade],
-                      shown === index && "ring-accent-hover ring-1 ring-inset",
+                      pointerOpenedDay !== index &&
+                        "focus-visible:ring-accent-hover focus-visible:ring-2",
+                      hovered === index &&
+                        "ring-accent-hover ring-1 ring-inset",
                     )}
                   />
                 ))}

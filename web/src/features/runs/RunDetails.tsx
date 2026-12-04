@@ -1,6 +1,6 @@
 // A run's own page content, loaded on the server: the map and who ran it, the time, the run's numbers, then
 // the replay (or a note that there's none), the comments and, for staff, the staff card.
-import { Play } from "lucide-react";
+import { ListOrdered, Server, Trophy } from "lucide-react";
 import { notFound } from "next/navigation";
 import { cache, type ReactNode } from "react";
 import { api, type Schemas } from "@/api/client";
@@ -8,13 +8,17 @@ import { MapImage } from "@/features/maps/MapImage";
 import { REPLAY_ANCHOR } from "@/features/replays/anchor";
 import { ReplayPlayer } from "@/features/replays/ReplayPlayer";
 import { currentStyles } from "@/features/ruleset/styles";
+import { ServerAddress } from "@/features/servers/ServerAddress";
+import { serverAddress } from "@/features/servers/serverAddressFormat";
 import { RunStaff } from "@/features/staff/runs/RunStaff";
 import { Avatar } from "@/ui/Avatar";
 import { Badge } from "@/ui/Badge";
 import { ButtonLink } from "@/ui/Button";
-import { Card, Label } from "@/ui/Card";
+import { Card } from "@/ui/Card";
 import { Flag } from "@/ui/Flag";
 import { Link } from "@/ui/Link";
+import { placementTextColor } from "@/ui/Medal";
+import { classNames } from "@/ui/classNames";
 import { TierBadge } from "@/ui/TierBadge";
 import { formatAge, formatDate, formatTime, trackName } from "./time";
 import { RunComments } from "./RunComments";
@@ -40,15 +44,29 @@ export async function RunDetails({ id }: { id: string }) {
       </Card>
     );
   }
-  const board = `/maps/${run.map}?style=${run.style}&track=${run.track}`;
+  const board = `/maps/${run.map}?style=${encodeURIComponent(run.style)}&track=${run.track}`;
+  const worldRecord = run.rank === 1 && !run.invalidated;
   return (
     <>
-      <RunHeader run={run} styleName={styles.name(run.style)} board={board} />
-      <RunTime run={run} board={board} />
-      <RunNumbers run={run} />
+      <section
+        aria-label="Run summary"
+        className="border-border bg-surface @container min-w-0 rounded-xl border"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-5 p-4 sm:p-5">
+          <RunHeader
+            run={run}
+            styleName={styles.name(run.style)}
+            board={board}
+          />
+          <RunTime run={run} worldRecord={worldRecord} />
+        </div>
+        <RunNumbers run={run} />
+        <RunFooter run={run} board={board} />
+      </section>
       {run.replay ? (
         <ReplayPlayer
           run={run}
+          worldRecord={worldRecord}
           styleNames={Object.fromEntries(
             styles.keys.map((key) => [key, styles.name(key)]),
           )}
@@ -73,13 +91,17 @@ function RunHeader({
   board: string;
 }) {
   return (
-    <header className="flex items-center gap-4 sm:gap-5">
-      <Link href={board} className="shrink-0" aria-label={run.map}>
+    <header className="flex min-w-0 flex-1 basis-full items-start gap-3 sm:items-center sm:gap-4 @2xl:basis-auto">
+      <Link
+        href={board}
+        className="hidden shrink-0 sm:block"
+        aria-label={run.map}
+      >
         <MapImage image={run.map_image} size="tile" />
       </Link>
       <div className="flex min-w-0 flex-col gap-2">
         <div className="flex flex-wrap items-center gap-2">
-          <h1 className="min-w-0 truncate text-2xl font-bold sm:text-3xl">
+          <h1 className="font-display min-w-0 text-2xl font-bold wrap-anywhere sm:text-3xl">
             <Link href={board} className="hover:text-accent">
               {run.map}
             </Link>
@@ -114,62 +136,51 @@ function RunHeader({
   );
 }
 
-/** The time, large, with how far it is behind the record, and what has happened to the run since. */
 async function RunTime({
   run,
-  board,
+  worldRecord,
 }: {
   run: Schemas["RunDetail"];
-  board: string;
+  worldRecord: boolean;
 }) {
   const runnerUp = await recordRunnerUp(run);
   return (
-    <div className="flex flex-wrap items-end justify-between gap-4">
-      <div className="flex flex-col gap-1">
-        <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          <span className="text-4xl font-bold tabular-nums">
-            {formatTime(run.time)}
-          </span>
-          <RunDelta
-            time={run.time}
-            record={run.world_record_time}
-            runnerUp={runnerUp}
-          />
-          {/* Badges sit centred on the time; the gap above stays on its baseline, read as part of the time. */}
-          {run.rank === 1 && (
-            <Badge tone="accent" className="self-center">
-              WR
-            </Badge>
-          )}
-          {run.invalidated && (
-            <Badge tone="danger" className="self-center">
-              Invalidated
-            </Badge>
-          )}
+    <div className="flex min-w-0 flex-col gap-1 @2xl:items-end @2xl:text-right">
+      {worldRecord && (
+        <Badge tone="warning" className="self-start @2xl:self-end">
+          <Trophy aria-hidden />
+          World record
+        </Badge>
+      )}
+      {run.invalidated && (
+        <Badge tone="danger" className="self-start @2xl:self-end">
+          Invalidated
+        </Badge>
+      )}
+      <p
+        className={classNames(
+          "font-display text-3xl leading-none font-bold tabular-nums sm:text-4xl",
+          worldRecord && "text-gold",
+        )}
+      >
+        {formatTime(run.time)}
+      </p>
+      <RunDelta
+        time={run.time}
+        record={run.world_record_time}
+        runnerUp={runnerUp}
+      />
+      {run.invalidated ? (
+        <p className="text-text-muted text-sm">
+          Staff invalidated this run, so it isn&apos;t on the leaderboards.
         </p>
-        {run.invalidated ? (
+      ) : (
+        !run.personal_best && (
           <p className="text-text-muted text-sm">
-            Staff invalidated this run, so it isn&apos;t on the leaderboards.
+            This run is not {run.player.name}&apos;s current personal best.
           </p>
-        ) : (
-          !run.personal_best && (
-            <p className="text-text-muted text-sm">
-              This run is not {run.player.name}&apos;s current personal best.
-            </p>
-          )
-        )}
-      </div>
-      <div className="flex gap-2">
-        {run.replay && (
-          <ButtonLink href={`#${REPLAY_ANCHOR}`} variant="primary" size="sm">
-            <Play aria-hidden />
-            Watch replay
-          </ButtonLink>
-        )}
-        <ButtonLink href={board} size="sm">
-          Leaderboard
-        </ButtonLink>
-      </div>
+        )
+      )}
     </div>
   );
 }
@@ -177,34 +188,117 @@ async function RunTime({
 const number = new Intl.NumberFormat("en", { maximumFractionDigits: 1 });
 const speed = new Intl.NumberFormat("en", { maximumFractionDigits: 0 });
 
-/** The run's numbers in one row, and the server it was played on. */
 function RunNumbers({ run }: { run: Schemas["RunDetail"] }) {
+  const scroll = run.style === "scroll";
   return (
-    <Card className="flex flex-col gap-4">
-      <dl className="grid grid-cols-3 gap-x-6 gap-y-5 sm:grid-cols-4 lg:grid-cols-7">
-        <Stat term="Place">{run.rank == null ? "—" : `#${run.rank}`}</Stat>
-        <Stat term="Jumps">{run.jumps}</Stat>
-        <Stat term="Strafes">{run.strafes}</Stat>
-        <Stat term="Sync">{number.format(run.sync)}%</Stat>
-        <Stat term="Perfs">{number.format(run.perfs)}%</Stat>
-        <Stat term="Avg speed">{speed.format(run.avg_velocity)}</Stat>
-        <Stat term="Max speed">{speed.format(run.max_velocity)}</Stat>
-      </dl>
-      <p className="border-border text-text-muted border-t pt-3 text-sm">
-        {run.server_name}
-        {run.server_address && <> · {run.server_address}</>}
-      </p>
-    </Card>
+    <dl
+      className={classNames(
+        "border-border bg-border grid grid-cols-3 gap-px border-y",
+        scroll ? "@lg:grid-cols-4 @3xl:grid-cols-7" : "@3xl:grid-cols-6",
+      )}
+    >
+      <Stat
+        term="Place"
+        className={
+          scroll ? "col-span-3 @lg:col-span-2 @3xl:col-span-1" : undefined
+        }
+      >
+        {run.rank == null ? (
+          "—"
+        ) : (
+          <span className={placementTextColor(run.rank)}>#{run.rank}</span>
+        )}
+      </Stat>
+      <Stat term="Jumps">{number.format(run.jumps)}</Stat>
+      <Stat term="Strafes">{number.format(run.strafes)}</Stat>
+      <Stat term="Sync">{number.format(run.sync)}%</Stat>
+      {scroll && <Stat term="Perfs">{number.format(run.perfs)}%</Stat>}
+      <Stat term="Avg speed">
+        {speed.format(run.avg_velocity)}{" "}
+        <span className="text-text-muted text-xs font-normal">u/s</span>
+      </Stat>
+      <Stat term="Max speed">
+        {speed.format(run.max_velocity)}{" "}
+        <span className="text-text-muted text-xs font-normal">u/s</span>
+      </Stat>
+    </dl>
   );
 }
 
-function Stat({ term, children }: { term: string; children: ReactNode }) {
+function Stat({
+  term,
+  children,
+  className,
+}: {
+  term: string;
+  children: ReactNode;
+  className?: string;
+}) {
   return (
-    <div className="flex flex-col gap-1">
+    <div
+      className={classNames(
+        "bg-surface-inset flex min-w-0 flex-col gap-1 px-3 py-2.5 @lg:px-4 @lg:py-3",
+        className,
+      )}
+    >
       <dt>
-        <Label>{term}</Label>
+        <span className="text-text-muted text-xs uppercase">{term}</span>
       </dt>
-      <dd className="text-xl font-bold tabular-nums">{children}</dd>
+      <dd className="text-base font-bold tabular-nums @lg:text-lg">
+        {children}
+      </dd>
+    </div>
+  );
+}
+
+async function RunFooter({
+  run,
+  board,
+}: {
+  run: Schemas["RunDetail"];
+  board: string;
+}) {
+  const address = run.server_address;
+  const directory = address
+    ? await api.GET("/v1/servers").catch(() => undefined)
+    : undefined;
+  const country = directory?.data?.servers.find(
+    (server) => serverAddress(server) === address,
+  )?.country_code;
+
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-3 px-4 py-3 sm:px-5">
+      <div className="flex min-w-0 items-start gap-2 sm:items-center">
+        {country ? (
+          <Flag code={country} size="sm" className="mt-1 sm:mt-0" />
+        ) : (
+          <Server
+            aria-hidden
+            className="text-text-muted mt-0.5 size-4 shrink-0 sm:mt-0"
+          />
+        )}
+        <div className="text-text-muted flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs tabular-nums">
+          <span className="text-text text-sm font-medium wrap-anywhere max-sm:basis-full">
+            {run.server_name}
+          </span>
+          {address && (
+            <>
+              <span aria-hidden className="hidden sm:inline">
+                ·
+              </span>
+              <ServerAddress address={address} className="p-0!" />
+              <span aria-hidden>·</span>
+            </>
+          )}
+          <span>{number.format(run.tickrate)} tick</span>
+          <span aria-hidden>·</span>
+          <span>Ruleset v{run.ruleset_version}</span>
+        </div>
+      </div>
+      <ButtonLink href={board} size="sm">
+        <ListOrdered aria-hidden />
+        Leaderboard
+      </ButtonLink>
     </div>
   );
 }

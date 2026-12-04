@@ -1,13 +1,14 @@
 "use client";
 
-import { Trophy } from "lucide-react";
 import { useEffect, useState } from "react";
 import { api, type Schemas } from "@/api/client";
-import { formatTime, trackName } from "@/features/runs/time";
+import { RelativeDate } from "@/features/runs/RelativeDate";
 import { Button } from "@/ui/Button";
 import { Dialog } from "@/ui/Dialog";
-import { Link } from "@/ui/Link";
 import { ListFooter } from "@/ui/ListFooter";
+import { Medal } from "@/ui/Medal";
+import { ProfileRunCard } from "./ProfileRunCard";
+import { RunDialogLoading } from "./RunDialogLoading";
 
 function fetchRecords(player: string, cursor?: string, signal?: AbortSignal) {
   return api
@@ -105,9 +106,7 @@ function WorldRecordList({
         </Button>
       </div>
     ) : (
-      <p role="status" className="text-text-muted text-sm">
-        Loading world records…
-      </p>
+      <RunDialogLoading count={total} label="Loading world records…" />
     );
   }
 
@@ -116,35 +115,25 @@ function WorldRecordList({
   if (!entries.length)
     return <p className="text-text-muted text-sm">No world records yet.</p>;
   return (
-    <div className="grid gap-3">
-      <ol className="grid gap-2">
+    <div className="grid grid-cols-1 gap-3">
+      <ol className="grid grid-cols-1 gap-2">
         {entries.map((entry) => (
-          <li
+          <ProfileRunCard
             key={entry.run_id}
-            className="border-warning/35 bg-surface-raised hover:border-warning/65 focus-within:border-warning/65 relative isolate flex items-center justify-between gap-3 rounded-md border px-3 py-2.5"
-          >
-            <Link
-              href={`/runs/${entry.run_id}`}
-              aria-label={`View world record on ${entry.map}: ${formatTime(entry.time)}`}
-              className="peer/run absolute inset-0 rounded-md"
-            />
-            <div className="pointer-events-none relative min-w-0">
-              <Link
-                href={`/maps/${entry.map}?style=${encodeURIComponent(entry.style)}${entry.track ? `&track=${entry.track}` : ""}`}
-                className="hover:text-accent pointer-events-auto block w-fit max-w-full truncate text-sm font-semibold underline-offset-4 hover:underline"
-              >
-                {entry.map}
-              </Link>
-              <p className="text-text-muted text-xs">
-                {styleNames[entry.style] ?? entry.style} ·{" "}
-                {trackName(entry.track)}
-              </p>
-            </div>
-            <span className="text-gold pointer-events-none relative inline-flex shrink-0 items-center gap-1.5 text-sm font-semibold tabular-nums peer-hover/run:underline peer-focus-visible/run:underline">
-              <Trophy aria-hidden className="size-3.5" />
-              {formatTime(entry.time)}
-            </span>
-          </li>
+            run={entry}
+            styleName={styleNames[entry.style] ?? entry.style}
+            record="Current world record time"
+            placement={<Medal placement={1} />}
+            finishedAt={
+              entry.finished_at && (
+                <RelativeDate
+                  iso={entry.finished_at}
+                  timeOnAbsolute
+                  className="basis-full"
+                />
+              )
+            }
+          />
         ))}
       </ol>
       <ListFooter
