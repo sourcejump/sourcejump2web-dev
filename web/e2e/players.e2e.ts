@@ -619,9 +619,13 @@ test("the profile's world-record count opens all styles without changing table f
 
   await metric.click();
   const dialog = page.getByRole("dialog", { name: "World records" });
-  await expect(dialog.getByRole("link", { name: "bhop_first" })).toBeVisible();
+  await expect(
+    dialog.getByRole("link", { name: "bhop_first", exact: true }),
+  ).toBeVisible();
   await dialog.getByRole("button", { name: "Show more" }).click();
-  await expect(dialog.getByRole("link", { name: "bhop_second" })).toBeVisible();
+  await expect(
+    dialog.getByRole("link", { name: "bhop_second", exact: true }),
+  ).toBeVisible();
   await expect(dialog.getByText("Autosync · Bonus 1")).toBeVisible();
   expect([...new Set(styles)]).toEqual(["all"]);
   expect([...new Set(requestedCursors)]).toEqual([null, "next"]);
