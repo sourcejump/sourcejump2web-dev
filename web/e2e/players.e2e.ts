@@ -371,12 +371,19 @@ test("profiles fit narrow screens and show a full, keyboard-accessible activity 
         ),
       )
       .toBe(true);
-    const flag = title.locator("..").getByRole("img");
-    const nameBox = (await title.boundingBox())!;
-    const flagBox = (await flag.boundingBox())!;
-    expect(
-      Math.abs(nameBox.y + nameBox.height / 2 - flagBox.y - flagBox.height / 2),
-    ).toBeLessThanOrEqual(2);
+    await expect
+      .poll(() =>
+        title.evaluate((name) => {
+          const flag = name.parentElement?.querySelector('[role="img"]');
+          if (!flag) throw new Error("Profile country flag is missing");
+          const nameBox = name.getBoundingClientRect();
+          const flagBox = flag.getBoundingClientRect();
+          return Math.abs(
+            nameBox.y + nameBox.height / 2 - flagBox.y - flagBox.height / 2,
+          );
+        }),
+      )
+      .toBeLessThanOrEqual(2);
     await expect(activity).toBeVisible();
     await expect(days.last()).toBeVisible();
     const time = bests.getByRole("columnheader", { name: "Time" });
@@ -384,6 +391,20 @@ test("profiles fit narrow screens and show a full, keyboard-accessible activity 
       await expect(time).toBeVisible();
       expect((await time.boundingBox())!.x).toBeLessThan(width - 36);
     }
+  }
+
+  const selectedStyle = progress.getByRole("button", { pressed: true });
+  if (await selectedStyle.count()) {
+    const original = await selectedStyle.evaluate((button) => {
+      const style = getComputedStyle(button);
+      return { color: style.color, background: style.backgroundColor };
+    });
+    await selectedStyle.hover();
+    await expect(selectedStyle).toHaveCSS("color", original.color);
+    await expect(selectedStyle).toHaveCSS(
+      "background-color",
+      original.background,
+    );
   }
 
   const day = days.last();
@@ -437,6 +458,7 @@ test("activity opens and caches a day's runs with placement and record gaps", as
 
   let requestedDay: string | null = null;
   let dayRequests = 0;
+  const pending = Promise.withResolvers<void>();
   await page.route(
     `**/v1/players/${player.steamid64}/runs/by-day?**`,
     async (route) => {
@@ -466,7 +488,21 @@ test("activity opens and caches a day's runs with placement and record gaps", as
           finished_at: `${requestedDay}T10:00:00Z`,
         },
       ];
-      await route.fulfill({ json: runs });
+      const detail = runs[0]!;
+      await pending.promise;
+      await route.fulfill({
+        json: [
+          ...runs,
+          ...Array.from({ length: 12 }, (_, index) => ({
+            ...detail,
+            run_id: 9010 + index,
+            map: `bhop_test_extra_${index}`,
+            placement: null,
+            current_record_time: null,
+            world_record: false,
+          })),
+        ],
+      });
     },
   );
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -483,8 +519,14 @@ test("activity opens and caches a day's runs with placement and record gaps", as
   await day.press("Enter");
   const dialog = page.getByRole("dialog");
   await expect(dialog).toBeVisible();
-  await expect(dialog.getByRole("heading")).toContainText(displayDate);
-  await expect(dialog.getByRole("listitem")).toHaveCount(2);
+  const heading = dialog.getByRole("heading");
+  const close = dialog.getByRole("button", { name: "Close" });
+  await expect(heading).toContainText(displayDate);
+  const loading = dialog.getByRole("status");
+  await expect(loading.getByText("Loading runs…")).toBeVisible();
+  await expect(loading.locator("svg")).toHaveClass(/animate-spin/);
+  pending.resolve();
+  await expect(dialog.getByRole("listitem")).toHaveCount(14);
   await expect(
     dialog.getByRole("link", { name: /bhop_test_day/ }),
   ).toHaveAttribute("href", "/runs/9001");
@@ -508,12 +550,17 @@ test("activity opens and caches a day's runs with placement and record gaps", as
   expect(requestedDay).toBe(
     new Date(`${displayDate} UTC`).toISOString().slice(0, 10),
   );
+  const startY = (await heading.boundingBox())!.y;
+  const closeY = (await close.boundingBox())!.y;
+  await dialog.getByRole("listitem").last().scrollIntoViewIfNeeded();
+  expect((await heading.boundingBox())!.y).toBeCloseTo(startY, 0);
+  expect((await close.boundingBox())!.y).toBeCloseTo(closeY, 0);
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
   await expect(day).toBeFocused();
 
   await day.press("Enter");
-  await expect(dialog.getByRole("listitem")).toHaveCount(2);
+  await expect(dialog.getByRole("listitem")).toHaveCount(14);
   expect(dayRequests).toBe(1);
 });
 

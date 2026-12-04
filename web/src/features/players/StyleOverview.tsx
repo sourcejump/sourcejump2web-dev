@@ -32,10 +32,10 @@ export function StyleOverview({
               aria-pressed={selected === key}
               onClick={() => onSelect(key)}
               className={classNames(
-                "hover:border-border-strong hover:text-text flex min-h-7 items-center gap-1.5 rounded-md border px-2 text-xs transition-colors",
+                "flex min-h-7 items-center gap-1.5 rounded-md border px-2 text-xs transition-colors",
                 key === selected
-                  ? "border-accent/30 bg-accent-soft text-accent-hover"
-                  : "border-border bg-surface-raised text-text-muted",
+                  ? "border-accent/30 bg-accent-soft text-accent-hover hover:border-accent/60"
+                  : "border-border bg-surface-raised text-text-muted hover:border-border-strong hover:text-text",
               )}
             >
               {name} <span className="font-mono">{number.format(count)}</span>

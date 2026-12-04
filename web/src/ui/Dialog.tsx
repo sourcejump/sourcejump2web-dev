@@ -3,6 +3,7 @@
 import { X } from "lucide-react";
 import { type ReactNode, useEffect, useId, useRef } from "react";
 import { Button } from "./Button";
+import { classNames } from "./classNames";
 
 /**
  * Uses the native <dialog> element, which traps focus, makes the page behind it inert, closes on
@@ -15,12 +16,14 @@ export function Dialog({
   title,
   children,
   footer,
+  scrollBody = false,
 }: {
   open: boolean;
   onClose: () => void;
   title: ReactNode;
   children: ReactNode;
   footer?: ReactNode;
+  scrollBody?: boolean;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const closingQuietly = useRef(false);
@@ -62,9 +65,13 @@ export function Dialog({
       }}
       aria-labelledby={titleId}
       // The element sits wherever its opener is, such as a table cell, and would inherit that text layout.
-      className="border-border-strong bg-surface text-text shadow-dialog backdrop:bg-bg/75 open:motion-enter pointer-events-auto m-auto w-[min(100%-2rem,36rem)] rounded-lg border p-0 text-left text-base font-normal whitespace-normal"
+      className={classNames(
+        "border-border-strong bg-surface text-text shadow-dialog backdrop:bg-bg/75 open:motion-enter pointer-events-auto m-auto w-[min(100%-2rem,36rem)] rounded-lg border p-0 text-left text-base font-normal whitespace-normal",
+        scrollBody &&
+          "max-h-[calc(100dvh-2rem)] overflow-hidden open:flex open:flex-col",
+      )}
     >
-      <div className="border-border flex items-center justify-between gap-4 border-b px-5 py-3">
+      <div className="border-border flex shrink-0 items-center justify-between gap-4 border-b px-5 py-3">
         <h2 id={titleId} className="text-lg font-bold">
           {title}
         </h2>
@@ -72,9 +79,17 @@ export function Dialog({
           <X aria-hidden />
         </Button>
       </div>
-      <div className="px-5 py-4">{children}</div>
+      <div
+        className={classNames(
+          "px-5 py-4",
+          scrollBody &&
+            "min-h-0 scrollbar-thin overflow-y-auto overscroll-contain",
+        )}
+      >
+        {children}
+      </div>
       {footer && (
-        <div className="border-border flex justify-end gap-2 border-t px-5 py-3">
+        <div className="border-border flex shrink-0 justify-end gap-2 border-t px-5 py-3">
           {footer}
         </div>
       )}
