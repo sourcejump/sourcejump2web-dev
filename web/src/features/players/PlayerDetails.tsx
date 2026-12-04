@@ -24,17 +24,6 @@ export async function PlayerDetails({
       aria-label="Player setup"
       className="border-border @container border-t px-4 py-2.5 sm:px-5"
     >
-      <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-sm font-semibold">Setup</h2>
-        {(own || staff) && (
-          <EditDetails
-            player={player}
-            countries={countries}
-            staff={staff}
-            hasDetails={shown.length > 0}
-          />
-        )}
-      </div>
       {shown.length > 0 && (
         <dl className="grid grid-cols-2 gap-x-4 gap-y-2 @lg:grid-cols-4 @3xl:grid-cols-7">
           {shown.map(({ key, label }) => (
@@ -46,6 +35,16 @@ export async function PlayerDetails({
             </div>
           ))}
         </dl>
+      )}
+      {(own || staff) && (
+        <div className={shown.length > 0 ? "mt-2" : undefined}>
+          <EditDetails
+            player={player}
+            countries={countries}
+            staff={staff}
+            hasDetails={shown.length > 0}
+          />
+        </div>
       )}
     </section>
   );
