@@ -16,9 +16,14 @@ export type SortDirection = "asc" | "desc";
 export interface BoardSort {
   column: SortColumn;
   direction: SortDirection;
+  selected?: boolean;
 }
 
-export const DEFAULT_SORT: BoardSort = { column: "points", direction: "desc" };
+export const DEFAULT_SORT: BoardSort = {
+  column: "points",
+  direction: "desc",
+  selected: false,
+};
 
 export interface BoardParams {
   style?: string;
@@ -29,6 +34,24 @@ export interface BoardParams {
 
 export function initialDirection(column: SortColumn): SortDirection {
   return column === "rank" || column === "player" ? "asc" : "desc";
+}
+
+export function nextBoardSort(
+  current: BoardSort,
+  column: SortColumn,
+): BoardSort {
+  const initial = initialDirection(column);
+  if (current.selected && current.column === column) {
+    if (current.direction === initial) {
+      return {
+        column,
+        direction: initial === "asc" ? "desc" : "asc",
+        selected: true,
+      };
+    }
+    return DEFAULT_SORT;
+  }
+  return { column, direction: initial, selected: true };
 }
 
 export function apiOrdered(sort: BoardSort): boolean {
@@ -58,6 +81,7 @@ export function leaderboardHref(
 ): string {
   const query = new URLSearchParams();
   if (
+    sort.selected ||
     sort.column !== DEFAULT_SORT.column ||
     sort.direction !== DEFAULT_SORT.direction
   ) {
@@ -96,16 +120,19 @@ export function leaderboardRequest(
     (rank === undefined &&
       oldPoints === undefined &&
       oldCompleted !== undefined);
+  const requestedColumn = sortColumns.find(
+    (option) => option === single("sort"),
+  );
   const column =
-    sortColumns.find((option) => option === single("sort")) ??
-    (oldCompletions ? "finished" : DEFAULT_SORT.column);
+    requestedColumn ?? (oldCompletions ? "finished" : DEFAULT_SORT.column);
   const direction = single("direction");
   const sort: BoardSort = {
     column,
     direction:
-      direction === "asc" || direction === "desc"
+      requestedColumn && (direction === "asc" || direction === "desc")
         ? direction
         : initialDirection(column),
+    selected: requestedColumn !== undefined,
   };
   const oldPage = pageNumber(oldCompletions ? oldCompleted : oldPoints);
   const requestedPage = single("page");

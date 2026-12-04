@@ -1,6 +1,6 @@
 "use client";
 // Standings with fixed column positions and globally sortable headers.
-import { ArrowDown, ArrowDownUp, ArrowUp } from "lucide-react";
+import { ArrowDown, ArrowUp } from "lucide-react";
 import type { ReactNode } from "react";
 import { Avatar } from "@/ui/Avatar";
 import { classNames } from "@/ui/classNames";
@@ -19,8 +19,8 @@ import {
 import {
   type BoardParams,
   type BoardSort,
-  initialDirection,
   leaderboardHref,
+  nextBoardSort,
   type SortColumn,
 } from "./boardRoute";
 import type { StandingsQuery } from "./standingsData";
@@ -217,14 +217,9 @@ function SortHeader({
   enabled?: boolean;
   children: ReactNode;
 }) {
-  const active = enabled && sort.column === column;
+  const active = enabled && sort.selected === true && sort.column === column;
   const ascending = sort.direction === "asc";
-  const direction = active
-    ? ascending
-      ? "desc"
-      : "asc"
-    : initialDirection(column);
-  const Arrow = active ? (ascending ? ArrowUp : ArrowDown) : ArrowDownUp;
+  const Arrow = ascending ? ArrowUp : ArrowDown;
   const isPlayer = column === "player";
   return (
     <TableHeaderCell
@@ -235,23 +230,18 @@ function SortHeader({
     >
       {enabled ? (
         <Link
-          href={leaderboardHref(params, { column, direction })}
+          href={leaderboardHref(params, nextBoardSort(sort, column))}
           scroll={false}
           className={classNames(
-            "group hover:text-text focus-visible:outline-accent relative inline-flex h-9 items-center rounded-sm focus-visible:outline",
+            "hover:text-text focus-visible:outline-accent relative inline-flex h-9 items-center rounded-sm focus-visible:outline",
             active && "text-text font-semibold",
           )}
         >
           <span className="relative inline-flex items-center">
             {children}
-            <Arrow
-              aria-hidden
-              className={classNames(
-                "absolute left-full ml-0.5 size-3",
-                !active &&
-                  "opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100",
-              )}
-            />
+            {active && (
+              <Arrow aria-hidden className="absolute left-full ml-0.5 size-3" />
+            )}
           </span>
         </Link>
       ) : (

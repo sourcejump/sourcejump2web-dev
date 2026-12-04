@@ -1,6 +1,6 @@
 "use client";
 // Map personal bests with shareable sorting and pagination over the API's time-ordered pages.
-import { ArrowDown, ArrowDownUp, ArrowUp } from "lucide-react";
+import { ArrowDown, ArrowUp } from "lucide-react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { api, type Schemas } from "@/api/client";
@@ -29,6 +29,7 @@ import {
   apiTimeOrder,
   mapBoardOrder,
   mapFinishDate,
+  nextMapBoardOrder,
   orderMapBoard,
   type MapBoardColumn,
 } from "./mapBoardOrder";
@@ -190,18 +191,7 @@ export function Leaderboard({
   }
 
   function sortBy(column: MapBoardColumn) {
-    const current =
-      order?.column === column
-        ? order.direction
-        : order === null && column === "time"
-          ? "asc"
-          : undefined;
-    const direction =
-      current === "asc" ||
-      (!current && (column === "date" || column === "sync"))
-        ? "desc"
-        : "asc";
-    go(1, mapBoardOrder(column, direction));
+    go(1, nextMapBoardOrder(order, column));
   }
 
   return (
@@ -217,12 +207,7 @@ export function Leaderboard({
               .map(({ key, title, width }) => {
                 const direction =
                   order?.column === key ? order.direction : undefined;
-                const Arrow =
-                  direction === "asc"
-                    ? ArrowUp
-                    : direction === "desc"
-                      ? ArrowDown
-                      : ArrowDownUp;
+                const Arrow = direction === "asc" ? ArrowUp : ArrowDown;
                 return (
                   <TableHeaderCell
                     key={key}
@@ -240,19 +225,15 @@ export function Leaderboard({
                       type="button"
                       onClick={() => sortBy(key)}
                       className={classNames(
-                        "group hover:text-text relative inline-flex h-9 items-center rounded-sm",
+                        "hover:text-text relative inline-flex h-9 items-center rounded-sm",
                         direction && "text-text font-semibold",
                       )}
                     >
                       {title}
-                      {(key !== "time" || direction) && (
+                      {direction && (
                         <Arrow
                           aria-hidden
-                          className={classNames(
-                            "absolute left-full ml-0.5 size-3",
-                            !direction &&
-                              "opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100",
-                          )}
+                          className="absolute left-full ml-0.5 size-3"
                         />
                       )}
                     </button>
