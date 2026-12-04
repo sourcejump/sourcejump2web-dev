@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type APIRequestContext } from "@playwright/test";
 import type { Schemas } from "../src/api/client";
 import { formatTime } from "../src/features/runs/time";
 
@@ -283,3 +283,431 @@ test("typing a SteamID searches live and keeps the selected player history range
   await profiles.first().click();
   await expect(page).toHaveURL(new RegExp(`/players/${steamId}$`));
 });
+
+test("profiles fit narrow screens and show a full, keyboard-accessible activity year", async ({
+  page,
+  request,
+}) => {
+  const response = await request.get("/v1/players");
+  expect(response.ok()).toBeTruthy();
+  const { players }: Schemas["PlayerList"] = await response.json();
+  const player = players[0];
+  if (!player) throw new Error("No player available for the profile test");
+
+  const profileResponse = await request.get(`/v1/players/${player.steamid64}`);
+  expect(profileResponse.ok()).toBeTruthy();
+  const profile: Schemas["PlayerProfile"] = await profileResponse.json();
+  expect(profile.activity.length).toBeGreaterThan(0);
+
+  await page.setViewportSize({ width: 320, height: 900 });
+  await page.goto(`/players/${player.steamid64}`);
+  const activity = page.getByRole("region", { name: "Run activity" });
+  const progress = page.getByRole("region", { name: "Map progress" });
+  await expect(page.getByText("Maps completed", { exact: true })).toBeVisible();
+  const title = page.getByRole("heading", { level: 1, name: player.name });
+  const bests = page.getByRole("region", { name: "Personal bests" });
+  await expect(title).toBeVisible();
+  await expect(activity).toBeVisible();
+  await expect(progress).toBeVisible();
+  await expect(bests).toBeVisible();
+  expect((await activity.boundingBox())!.y).toBeLessThan(
+    (await bests.boundingBox())!.y,
+  );
+  expect((await progress.boundingBox())!.y).toBeLessThan(
+    (await bests.boundingBox())!.y,
+  );
+
+  const days = activity
+    .getByRole("group", { name: /Daily runs/ })
+    .getByRole("button");
+  await expect(days).toHaveCount(profile.activity.length);
+  await expect(days.last()).toBeInViewport();
+  const yearlyTotal = await days.evaluateAll((bars) =>
+    bars.reduce((total, bar) => {
+      const count = bar
+        .getAttribute("aria-label")
+        ?.match(/: ([\d,]+) runs?$/)?.[1];
+      if (!count) throw new Error("Activity day has no run count");
+      return total + Number(count.replaceAll(",", ""));
+    }, 0),
+  );
+  expect(yearlyTotal).toBe(
+    profile.activity.reduce((total, count) => total + count, 0),
+  );
+  await days.last().focus();
+  await days.last().press("ArrowLeft");
+  await expect(days.nth(-8)).toBeFocused();
+  await expect(days.nth(-8)).toHaveAttribute("aria-haspopup", "dialog");
+  const selectedLabel = (await days.nth(-8).getAttribute("aria-label"))!;
+  const tooltip = page.getByRole("tooltip");
+  await expect(activity.getByRole("paragraph")).toHaveText(selectedLabel);
+  await expect(tooltip).toHaveText(selectedLabel);
+  await days.nth(-8).press("Escape");
+  await expect(tooltip).toBeHidden();
+
+  for (const width of [320, 390, 768, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect
+      .poll(() =>
+        title.evaluate((element) => {
+          const text = document.createRange();
+          text.selectNodeContents(element);
+          const textBox = text.getBoundingClientRect();
+          const headingBox = element.getBoundingClientRect();
+          return (
+            textBox.left >= headingBox.left &&
+            textBox.right <= headingBox.right &&
+            textBox.bottom <= headingBox.bottom
+          );
+        }),
+      )
+      .toBe(true);
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () =>
+            document.documentElement.scrollWidth <=
+            document.documentElement.clientWidth,
+        ),
+      )
+      .toBe(true);
+    const flag = title.locator("..").getByRole("img");
+    const nameBox = (await title.boundingBox())!;
+    const flagBox = (await flag.boundingBox())!;
+    expect(
+      Math.abs(nameBox.y + nameBox.height / 2 - flagBox.y - flagBox.height / 2),
+    ).toBeLessThanOrEqual(2);
+    await expect(activity).toBeVisible();
+    await expect(days.last()).toBeVisible();
+    const time = bests.getByRole("columnheader", { name: "Time" });
+    if (await time.count()) {
+      await expect(time).toBeVisible();
+      expect((await time.boundingBox())!.x).toBeLessThan(width - 36);
+    }
+  }
+
+  const day = days.last();
+  await day.hover();
+  const hoveredLabel = (await day.getAttribute("aria-label"))!;
+  await expect(tooltip).toHaveText(hoveredLabel);
+  await expect(activity.getByRole("paragraph")).toHaveText(hoveredLabel);
+  await expect(day).toHaveCSS("border-top-left-radius", "2px");
+  const dayBox = (await day.boundingBox())!;
+  const tipBox = (await tooltip.boundingBox())!;
+  expect(tipBox.y + tipBox.height).toBeLessThan(dayBox.y);
+  await page.mouse.move(0, 0);
+  await expect(tooltip).toBeHidden();
+
+  const activityBottom = async () => {
+    const box = (await activity.boundingBox())!;
+    return box.y + box.height;
+  };
+  const progressBottom = async () => {
+    const box = (await progress.boundingBox())!;
+    return box.y + box.height;
+  };
+  expect(await progressBottom()).toBeCloseTo(await activityBottom(), 0);
+  const tiers = progress.getByRole("table");
+  if (await tiers.count()) {
+    const scrollArea = tiers.locator("..");
+    await tiers.locator("tbody").evaluate((body) => {
+      const row = body.lastElementChild!;
+      body.append(...Array.from({ length: 10 }, () => row.cloneNode(true)));
+    });
+    expect(await progressBottom()).toBeCloseTo(await activityBottom(), 0);
+    expect(
+      await scrollArea.evaluate((area) => area.scrollHeight),
+    ).toBeGreaterThan(await scrollArea.evaluate((area) => area.clientHeight));
+    await tiers.getByRole("row").last().scrollIntoViewIfNeeded();
+    expect(await scrollArea.evaluate((area) => area.scrollLeft)).toBe(0);
+    expect(await scrollArea.evaluate((area) => area.scrollTop)).toBeGreaterThan(
+      0,
+    );
+  }
+});
+
+test("activity opens and caches a day's runs with placement and record gaps", async ({
+  page,
+  request,
+}) => {
+  const response = await request.get("/v1/players");
+  const { players }: Schemas["PlayerList"] = await response.json();
+  const player = players[0];
+  if (!player) throw new Error("No player available for the activity test");
+
+  let requestedDay: string | null = null;
+  let dayRequests = 0;
+  await page.route(
+    `**/v1/players/${player.steamid64}/runs/by-day?**`,
+    async (route) => {
+      dayRequests += 1;
+      requestedDay = new URL(route.request().url()).searchParams.get("day");
+      const runs: Schemas["PlayerDayRun"][] = [
+        {
+          run_id: 9001,
+          map: "bhop_test_day",
+          style: "normal",
+          track: 0,
+          time: 12.5,
+          world_record: true,
+          placement: 1,
+          current_record_time: 12.5,
+          finished_at: `${requestedDay}T18:12:00Z`,
+        },
+        {
+          run_id: 9002,
+          map: "bhop_test_bonus",
+          style: "autosync",
+          track: 2,
+          time: 23,
+          world_record: false,
+          placement: 7,
+          current_record_time: 22,
+          finished_at: `${requestedDay}T10:00:00Z`,
+        },
+      ];
+      await route.fulfill({ json: runs });
+    },
+  );
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const profileResponse = await request.get(`/v1/players/${player.steamid64}`);
+  const profile: Schemas["PlayerProfile"] = await profileResponse.json();
+  await page.goto(`/players/${player.steamid64}`);
+  const badges = page.getByRole("list", { name: "Profile badges" });
+  if (profile.all_styles.world_records > 0) {
+    await expect(badges.getByText("World record holder")).toBeVisible();
+  } else {
+    await expect(badges.getByText("World record holder")).toHaveCount(0);
+  }
+  const activity = page.getByRole("region", { name: "Run activity" });
+  const day = activity
+    .getByRole("button", { name: /: [1-9][\d,]* runs?$/ })
+    .last();
+  const label = (await day.getAttribute("aria-label"))!;
+  const displayDate = label.slice(0, label.indexOf(":"));
+  await day.press("Enter");
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole("heading")).toContainText(displayDate);
+  await expect(dialog.getByRole("listitem")).toHaveCount(2);
+  await expect(
+    dialog.getByRole("link", { name: /bhop_test_day/ }),
+  ).toHaveAttribute("href", "/runs/9001");
+  await expect(dialog.getByText("Autosync · Bonus 2")).toBeVisible();
+  await expect(dialog.getByLabel("Placement 1")).toBeVisible();
+  await expect(dialog.getByText("#7", { exact: true })).toBeVisible();
+  const record = dialog.getByRole("link", { name: /bhop_test_day/ });
+  await record.hover();
+  const recordColor = await record.evaluate((element) => {
+    const probe = document.createElement("span");
+    probe.style.color =
+      "color-mix(in oklab, var(--color-warning) 65%, transparent)";
+    element.append(probe);
+    const color = getComputedStyle(probe).color;
+    probe.remove();
+    return color;
+  });
+  await expect(record).toHaveCSS("border-top-color", recordColor);
+  await expect(dialog.getByText("WR", { exact: true })).toBeVisible();
+  await expect(dialog.getByText("+1.000", { exact: true })).toBeVisible();
+  expect(requestedDay).toBe(
+    new Date(`${displayDate} UTC`).toISOString().slice(0, 10),
+  );
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(day).toBeFocused();
+
+  await day.press("Enter");
+  await expect(dialog.getByRole("listitem")).toHaveCount(2);
+  expect(dayRequests).toBe(1);
+});
+
+test("profiles show the best places across API pages before Show more", async ({
+  page,
+  request,
+}) => {
+  const found = await playerWithSeveralBests(request);
+  test.skip(!found, "The API sample has no personal best to use as a fixture.");
+  const { player, style } = found!;
+  const seed = style.personal_bests[0];
+  const row = (rank: number) => ({
+    ...seed,
+    rank,
+    run_id: rank,
+    map: `bhop_test_${rank}`,
+  });
+  await page.route(
+    `**/v1/players/${player.steamid64}/personal-bests?**`,
+    async (route) => {
+      const after = new URL(route.request().url()).searchParams.get("cursor");
+      await route.fulfill({
+        json: after
+          ? { personal_bests: [row(1)], next_cursor: null }
+          : {
+              personal_bests: Array.from({ length: 50 }, (_, i) => row(i + 2)),
+              next_cursor: "next",
+            },
+      });
+    },
+  );
+  await page.goto(
+    `/players/${player.steamid64}?style=${encodeURIComponent(style.style)}&q=test`,
+  );
+  const table = page.getByRole("table", { name: "Personal bests" });
+  const place = table.getByRole("columnheader", { name: "Place" });
+  const rows = table.locator("tbody tr");
+  await expect(place).toHaveAttribute("aria-sort", "ascending");
+  await expect(place.locator("svg")).toHaveCount(0);
+  await expect(rows).toHaveCount(50);
+  await expect(
+    rows.first().getByRole("link", { name: "bhop_test_1", exact: true }),
+  ).toBeVisible();
+
+  await page.getByRole("button", { name: "Show more" }).click();
+  await expect(rows).toHaveCount(51);
+  await expect(
+    rows.last().getByRole("link", { name: "bhop_test_51", exact: true }),
+  ).toBeVisible();
+  await place.getByRole("button").click();
+  await expect(place).toHaveAttribute("aria-sort", "descending");
+  await expect(place.locator("svg")).toHaveCount(1);
+  await expect(
+    rows.first().getByRole("link", { name: "bhop_test_51", exact: true }),
+  ).toBeVisible();
+  await place.getByRole("button").click();
+  await expect(place).toHaveAttribute("aria-sort", "ascending");
+  await expect(place.locator("svg")).toHaveCount(0);
+});
+
+test("profile personal-best headers sort twice and then restore their default", async ({
+  page,
+  request,
+}) => {
+  const found = await playerWithSeveralBests(request);
+  test.skip(!found, "The API sample has no profile with two personal bests.");
+  const { player, style } = found!;
+
+  await page.goto(
+    `/players/${player.steamid64}?style=${encodeURIComponent(style.style)}`,
+  );
+  const table = page.getByRole("table", { name: "Personal bests" });
+  await expect(table).toBeVisible();
+  const timeHeader = table.getByRole("columnheader", { name: "Time" });
+  const timeButton = timeHeader.getByRole("button", { name: "Time" });
+  const defaultMaps = await table
+    .locator("tbody tr")
+    .evaluateAll((rows) =>
+      rows.map((row) =>
+        (row as HTMLTableRowElement).cells[1]?.textContent?.trim(),
+      ),
+    );
+
+  await expect(timeHeader).toHaveAttribute("aria-sort", "none");
+  await expect(timeHeader.locator("svg")).toHaveCount(0);
+  await timeButton.click();
+  await expect(timeHeader).toHaveAttribute("aria-sort", "ascending");
+  await expect(timeHeader.locator("svg")).toHaveCount(1);
+  await timeButton.click();
+  await expect(timeHeader).toHaveAttribute("aria-sort", "descending");
+  await timeButton.click();
+  await expect(timeHeader).toHaveAttribute("aria-sort", "none");
+  await expect(timeHeader.locator("svg")).toHaveCount(0);
+  await expect
+    .poll(() =>
+      table
+        .locator("tbody tr")
+        .evaluateAll((rows) =>
+          rows.map((row) =>
+            (row as HTMLTableRowElement).cells[1]?.textContent?.trim(),
+          ),
+        ),
+    )
+    .toEqual(defaultMaps);
+});
+
+test("profile run dates update when the UTC day changes", async ({
+  page,
+  request,
+}) => {
+  const found = await playerWithSeveralBests(request);
+  test.skip(!found, "The API sample has no profile with multiple dated bests.");
+  const { player, style } = found!;
+  const pb = style.personal_bests.find((best) => best.finished_at != null);
+  test.skip(!pb?.finished_at, "The API sample has no dated personal best.");
+
+  const finishedAt = pb!.finished_at!;
+  const date = new Date(finishedAt);
+  const beforeMidnight = new Date(
+    Date.UTC(
+      date.getUTCFullYear(),
+      date.getUTCMonth(),
+      date.getUTCDate() + 3,
+      23,
+      59,
+    ),
+  );
+  await page.clock.install({ time: beforeMidnight });
+  await page.goto(
+    `/players/${player.steamid64}?style=${encodeURIComponent(style.style)}`,
+  );
+  const table = page.getByRole("table", { name: "Personal bests" });
+  const dateLabel = table.locator(`time[datetime="${finishedAt}"]`).first();
+  await expect(dateLabel).toHaveText("3 days ago");
+  await page.clock.fastForward(2 * 60 * 1000);
+  await expect(dateLabel).toHaveText("4 days ago");
+});
+
+test("player directory last-active dates update when the UTC day changes", async ({
+  page,
+  request,
+}) => {
+  const response = await request.get("/v1/players");
+  expect(response.ok()).toBeTruthy();
+  const { players }: Schemas["PlayerList"] = await response.json();
+  const player = players.find((item) => item.latest_run);
+  if (!player?.latest_run) throw new Error("No recent player run available");
+
+  const finishedAt = player.latest_run.finished_at;
+  const date = new Date(finishedAt);
+  const beforeMidnight = new Date(
+    Date.UTC(
+      date.getUTCFullYear(),
+      date.getUTCMonth(),
+      date.getUTCDate() + 3,
+      23,
+      59,
+    ),
+  );
+  await page.clock.install({ time: beforeMidnight });
+  await page.goto(`/players?q=${player.steamid64}`);
+  const table = page.getByRole("table", {
+    name: "Players and their latest runs",
+  });
+  const row = table.getByRole("row").filter({
+    has: page.locator(`a[href="/players/${player.steamid64}"]`),
+  });
+  const dateLabel = row.locator(`time[datetime="${finishedAt}"]`).first();
+  await expect(dateLabel).toHaveText("3 days ago");
+  await page.clock.fastForward(2 * 60 * 1000);
+  await expect(dateLabel).toHaveText("4 days ago");
+});
+
+async function playerWithSeveralBests(request: APIRequestContext) {
+  const response = await request.get("/v1/players");
+  expect(response.ok()).toBeTruthy();
+  const { players }: Schemas["PlayerList"] = await response.json();
+  for (const player of players.slice(0, 8)) {
+    const profileResponse = await request.get(
+      `/v1/players/${player.steamid64}`,
+    );
+    if (!profileResponse.ok()) continue;
+    const profile: Schemas["PlayerProfile"] = await profileResponse.json();
+    const style = profile.styles.find(
+      (item) =>
+        item.personal_bests.filter((best) => best.finished_at != null).length >=
+        2,
+    );
+    if (style) return { player, style };
+  }
+  return undefined;
+}

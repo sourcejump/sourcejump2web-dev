@@ -7,7 +7,10 @@ export default function PlayerLayout({
   children,
 }: LayoutProps<"/players/[steamid]">) {
   return (
-    <Page className="gap-8">
+    <Page
+      width="fill"
+      className="mx-auto max-w-(--breakpoint-2xl) gap-4 px-4 py-5 lg:px-6 lg:py-6"
+    >
       {params.then(({ steamid }) => (
         <PlayerHeader steamid={decodeURIComponent(steamid)} />
       ))}

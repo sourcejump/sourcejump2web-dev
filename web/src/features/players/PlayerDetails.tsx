@@ -20,15 +20,13 @@ export async function PlayerDetails({
   const countries = own || staff ? await countryOptions() : [];
 
   return (
-    <section className="flex flex-col gap-8">
+    <section className="flex flex-col gap-4">
       <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-4">
         {shown.length > 0 ? (
-          <dl className="grid grid-cols-2 gap-x-8 gap-y-3 sm:grid-cols-4 lg:flex lg:flex-wrap lg:gap-x-10">
+          <dl className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4 lg:flex lg:flex-wrap lg:gap-x-8">
             {shown.map(({ key, label }) => (
               <div key={key} className="flex min-w-0 flex-col gap-0.5">
-                <dt className="text-text-muted text-xs tracking-widest uppercase">
-                  {label}
-                </dt>
+                <dt className="text-text-muted text-xs">{label}</dt>
                 <dd className="truncate tabular-nums">
                   {String(details?.[key])}
                 </dd>
@@ -52,7 +50,7 @@ export async function PlayerDetails({
         )}
       </div>
       {player.details_from_old_site && (
-        <p className="text-text-subtle -mt-6 text-xs">
+        <p className="text-text-subtle text-xs">
           From the old site{own ? ", until you save your own" : ""}.
         </p>
       )}
