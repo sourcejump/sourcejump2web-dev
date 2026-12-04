@@ -36,6 +36,7 @@ import { PlayerActivity } from "./PlayerActivity";
 import { loadRuns, RunsDialog, type RunsDialogBoard } from "./RunsDialog";
 import { StyleOverview } from "./StyleOverview";
 import { TierProgress } from "./TierProgress";
+import { WorldRecordLead } from "./WorldRecordLead";
 import {
   defaultPlayerBestOrder,
   nextPlayerBestOrder,
@@ -213,6 +214,7 @@ export function PlayerStyles({
               label="World records"
               icon={Trophy}
               value={counts?.world_records ?? 0}
+              gold={(counts?.world_records ?? 0) > 0}
               onClick={() =>
                 choose({
                   style: ANY,
@@ -427,6 +429,7 @@ function Figure({
   icon: Icon,
   detail,
   rank = false,
+  gold = false,
   href,
   onClick,
 }: {
@@ -435,19 +438,30 @@ function Figure({
   icon: LucideIcon;
   detail?: string;
   rank?: boolean;
+  gold?: boolean;
 } & (
   { href: string; onClick?: never } | { href?: never; onClick: () => void }
 )) {
   const content = (
     <>
       <span className="text-text-muted max-compact:min-h-8 max-compact:items-start flex min-h-5 items-center gap-1.5 text-xs font-medium">
-        <Icon aria-hidden className="hidden size-3.5 shrink-0 sm:block" />
+        <Icon
+          aria-hidden
+          className={classNames(
+            "hidden size-3.5 shrink-0 sm:block",
+            gold && "text-gold",
+          )}
+        />
         {label}
       </span>
       <span
         className={classNames(
           "font-display text-2xl leading-none font-bold tabular-nums",
-          rank && value != null ? "text-accent-hover" : "text-text",
+          gold
+            ? "text-gold"
+            : rank && value != null
+              ? "text-accent-hover"
+              : "text-text",
         )}
       >
         {rank && value != null && "#"}
@@ -840,24 +854,35 @@ function PersonalBests({
                   ) : (
                     <RunLink
                       runId={pb.run_id}
-                      className="decoration-white underline-offset-4 hover:underline focus-visible:underline"
+                      className={classNames(
+                        "inline-flex items-center gap-1 underline-offset-4 hover:underline focus-visible:underline",
+                        pb.rank === 1 && "text-gold font-semibold",
+                      )}
                     >
+                      {pb.rank === 1 && (
+                        <>
+                          <Trophy aria-hidden className="size-3 shrink-0" />
+                          <span className="sr-only">World record </span>
+                        </>
+                      )}
                       {formatTime(pb.time)}
                     </RunLink>
                   )}
-                  {pb.world_record_time != null && (
+                  {pb.rank === 1 ? (
+                    <WorldRecordLead
+                      map={pb.map}
+                      style={pb.style}
+                      track={pb.track}
+                      time={pb.time}
+                    />
+                  ) : pb.world_record_time != null ? (
                     <span
-                      className={classNames(
-                        "text-xs tabular-nums",
-                        pb.time <= pb.world_record_time
-                          ? "text-success"
-                          : "text-danger",
-                      )}
+                      className="text-danger text-xs tabular-nums"
                       aria-label={`World record gap ${formatGap(pb.time - pb.world_record_time)}`}
                     >
                       ({formatGap(pb.time - pb.world_record_time)})
                     </span>
-                  )}
+                  ) : null}
                 </span>
               </TableCell>
               <ReplayCell runId={pb.run_id} hasReplay={pb.has_replay} />
