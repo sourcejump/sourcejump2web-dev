@@ -1,5 +1,4 @@
-// A player's profile, under their header: their details, then their personal bests by style and tier, their
-// year of runs, and per style their personal bests.
+// The player profile below its identity header, followed by setup details.
 import { notFound, redirect } from "next/navigation";
 import { signedInPlayer } from "@/features/auth/signedInPlayer";
 import { currentStyles } from "@/features/ruleset/styles";
@@ -32,7 +31,6 @@ export async function PlayerProfile({ steamid }: { steamid: string }) {
 
   return (
     <>
-      <PlayerDetails player={player} me={me} />
       {player.styles.length === 0 && player.legacy_maps === 0 ? (
         <Card className="text-text-muted">
           No personal bests yet. They show here once a run is finished on a
@@ -41,7 +39,7 @@ export async function PlayerProfile({ steamid }: { steamid: string }) {
       ) : (
         <PlayerStyles
           player={player}
-          // The API counts activity by UTC day; the calendar dates its squares from the same day.
+          // Match the API’s UTC day boundary for activity counts.
           today={new Date().toISOString().slice(0, 10)}
           styleOrder={styles.keys}
           styleNames={Object.fromEntries(
@@ -49,6 +47,7 @@ export async function PlayerProfile({ steamid }: { steamid: string }) {
           )}
         />
       )}
+      <PlayerDetails player={player} me={me} />
     </>
   );
 }

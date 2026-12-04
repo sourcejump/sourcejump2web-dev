@@ -18,10 +18,12 @@ export function MapImage({
   image,
   size,
   className,
+  priority = false,
 }: {
   image: Schemas["MapImage"] | null | undefined;
   size: keyof typeof sizes;
   className?: string;
+  priority?: boolean;
 }) {
   const classes = classNames(
     "bg-surface-raised shrink-0 overflow-hidden object-cover",
@@ -36,7 +38,8 @@ export function MapImage({
       <img
         src={size === "banner" ? image.url : image.thumbnail_url}
         alt=""
-        loading="lazy"
+        loading={priority ? "eager" : "lazy"}
+        fetchPriority={priority ? "high" : "auto"}
         className={classes}
         style={
           size === "banner"

@@ -1,14 +1,10 @@
 "use client";
 import type { Schemas } from "@/api/client";
 import { MapImage } from "@/features/maps/MapImage";
+import { RelativeDate } from "@/features/runs/RelativeDate";
 import { runMapHref } from "@/features/runs/runMapHref";
 import { RunLink } from "@/features/runs/RunLink";
-import {
-  formatDateTime,
-  formatSince,
-  formatTime,
-  trackName,
-} from "@/features/runs/time";
+import { formatTime, trackName } from "@/features/runs/time";
 import { Avatar } from "@/ui/Avatar";
 import { Badge } from "@/ui/Badge";
 import { Flag } from "@/ui/Flag";
@@ -86,7 +82,7 @@ export function PlayerList({
                     </span>
                     {lastActive && (
                       <span className="text-text-muted block truncate text-xs font-normal @xl:hidden">
-                        <Since iso={lastActive} />
+                        <RelativeDate iso={lastActive} />
                       </span>
                     )}
                     {player.country_code && (
@@ -172,26 +168,13 @@ export function PlayerList({
                 numeric
                 className="text-text-muted hidden px-3 text-xs @xl:table-cell"
               >
-                {lastActive ? <Since iso={lastActive} /> : "–"}
+                {lastActive ? <RelativeDate iso={lastActive} /> : "–"}
               </TableCell>
             </TableRow>
           );
         })}
       </TableBody>
     </Table>
-  );
-}
-
-/** How long ago the run finished. Counted from now, which differs between the server's render and the browser's. */
-function Since({ iso }: { iso: string }) {
-  return (
-    <time
-      dateTime={iso}
-      data-tooltip={formatDateTime(iso)}
-      suppressHydrationWarning
-    >
-      {formatSince(iso)}
-    </time>
   );
 }
 

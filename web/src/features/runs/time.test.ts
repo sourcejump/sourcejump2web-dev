@@ -4,6 +4,7 @@ import {
   formatDate,
   formatAge,
   formatAgo,
+  formatDaySince,
   formatDateTime,
   formatGap,
   formatSince,
@@ -80,6 +81,26 @@ describe("formatSince", () => {
 
   it("adds the year to dates from another year", () => {
     expect(formatSince("2025-12-30T08:00:00Z", now)).toBe("Dec 30, 2025");
+  });
+
+  it("counts calendar days and advances at UTC midnight", () => {
+    const finishedAt = "2026-10-18T23:59:00Z";
+    expect(formatSince(finishedAt, new Date("2026-10-21T00:01:00Z"))).toBe(
+      "3 days ago",
+    );
+    expect(formatSince(finishedAt, new Date("2026-10-22T00:01:00Z"))).toBe(
+      "4 days ago",
+    );
+  });
+});
+
+describe("formatDaySince", () => {
+  const now = new Date("2026-10-21T12:00:00Z");
+
+  it("labels calendar-only dates without assuming a time of day", () => {
+    expect(formatDaySince("2026-10-21T00:00:00Z", now)).toBe("Today");
+    expect(formatDaySince("2026-10-20T00:00:00Z", now)).toBe("Yesterday");
+    expect(formatDaySince("2026-10-18T00:00:00Z", now)).toBe("3 days ago");
   });
 });
 
