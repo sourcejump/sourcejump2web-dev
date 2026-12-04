@@ -3,7 +3,8 @@
 @import "../ui/tokens.css";
 @import "../ui/motion.css";
 @import "../ui/controls.css";
-@import "../features/home/HomeBeginnerGuide.css";
+@import "../features/help/BeginnerHero.css";
+@import "../features/help/HelpGuide.css";
 
 /* Styles for when the side panel is collapsed: `<html data-rail="collapsed">`, set by RailToggle. */
 @custom-variant rail-collapsed (&:where([data-rail="collapsed"], [data-rail="collapsed"] *));

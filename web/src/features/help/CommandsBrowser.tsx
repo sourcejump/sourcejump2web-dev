@@ -37,8 +37,8 @@ const audiences = [
 ] satisfies { value: Audience; label: string }[];
 
 /** The table on screens wide enough for its columns; the card below that. */
-const wideOnly = "hidden md:block";
-const narrowOnly = "md:hidden";
+const wideOnly = "hidden @3xl:block";
+const narrowOnly = "@3xl:hidden";
 
 export function CommandsBrowser() {
   const [query, setQuery] = useState("");
@@ -73,8 +73,8 @@ export function CommandsBrowser() {
   ];
 
   return (
-    <div className="grid gap-8 lg:grid-cols-4">
-      <aside className="flex flex-col gap-4 lg:sticky lg:top-20 lg:self-start">
+    <div className="grid gap-8 @5xl:grid-cols-4">
+      <aside className="flex flex-col gap-4 @5xl:sticky @5xl:top-20 @5xl:self-start">
         <Input
           icon={Search}
           type="search"
@@ -89,19 +89,19 @@ export function CommandsBrowser() {
           value={audience}
           onChange={(value) => setAudience(value as Audience)}
           fillOnPhones
-          className="lg:flex"
+          className="@5xl:flex"
         />
         <nav aria-label="Sections">
           {/* A column with counts beside the commands; on a phone, a few rows of names above them. */}
-          <ul className="text-text-muted flex flex-wrap gap-x-4 gap-y-1 text-sm lg:flex-col lg:gap-0">
+          <ul className="text-text-muted flex flex-wrap gap-x-4 gap-y-1 text-sm @5xl:flex-col @5xl:gap-0">
             {sections.map(({ id, title, count }) => (
               <li key={id}>
                 <a
                   href={`#${id}`}
-                  className="hover:text-accent flex justify-between gap-4 lg:py-1"
+                  className="hover:text-accent flex justify-between gap-4 @5xl:py-1"
                 >
                   <span>{title}</span>
-                  <span className="text-text-subtle hidden tabular-nums lg:inline">
+                  <span className="text-text-subtle hidden tabular-nums @5xl:inline">
                     {count}
                   </span>
                 </a>
@@ -111,7 +111,7 @@ export function CommandsBrowser() {
         </nav>
       </aside>
 
-      <div className="flex min-w-0 flex-col gap-10 lg:col-span-3">
+      <div className="flex min-w-0 flex-col gap-10 @5xl:col-span-3">
         {groups.map((group) => (
           <GroupSection key={group.id} group={group} />
         ))}

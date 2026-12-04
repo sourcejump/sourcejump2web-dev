@@ -11,13 +11,7 @@ export const metadata: Metadata = {
 
 export default function HelpPage() {
   return (
-    // A reading width: the help layout around it is as wide as the Commands page's tables need.
-    <PageView className="max-w-3xl">
-      <h1 className="sr-only">Getting started</h1>
-      <p>
-        A guide for new players: what bunnyhopping is, what SourceJump is, and
-        how to start bhopping.
-      </p>
+    <PageView className="help-guide">
       <HelpGuide />
     </PageView>
   );
