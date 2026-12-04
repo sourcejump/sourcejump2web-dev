@@ -295,7 +295,7 @@
     transparent 70%
   );
   background-size: 220% 100%;
-  animation: sj-skeleton-sweep 1.4s linear infinite;
+  animation: sj-skeleton-sweep 1.4s ease-in-out infinite alternate;
 }
 
 @keyframes sj-skeleton-sweep {

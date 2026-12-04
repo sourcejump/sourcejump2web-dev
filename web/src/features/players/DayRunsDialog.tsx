@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUpRight, Trophy } from "lucide-react";
+import { ArrowUpRight, LoaderCircle, Trophy } from "lucide-react";
 import { useEffect, useState } from "react";
 import { api, type Schemas } from "@/api/client";
 import {
@@ -209,7 +209,13 @@ export function DayRunsDialog({
         </p>
       ) : !runs ? (
         <div role="status" className="grid gap-2">
-          <span className="sr-only">Loading runs…</span>
+          <p className="text-text-muted flex items-center gap-2 pb-1 text-sm">
+            <LoaderCircle
+              aria-hidden
+              className="text-accent-hover size-4 motion-safe:animate-spin"
+            />
+            Loading runs…
+          </p>
           {Array.from({ length: Math.min(count ?? 1, 4) }, (_, index) => (
             <div
               key={index}

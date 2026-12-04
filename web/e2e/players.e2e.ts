@@ -524,6 +524,7 @@ test("activity opens and caches a day's runs with placement and record gaps", as
   await expect(heading).toContainText(displayDate);
   const loading = dialog.getByRole("status");
   await expect(loading.getByText("Loading runs…")).toBeVisible();
+  await expect(loading.locator("svg")).toHaveClass(/animate-spin/);
   await expect(
     loading.locator("span.motion-safe\\:motion-skeleton").first(),
   ).toBeVisible();
@@ -618,9 +619,13 @@ test("the profile's world-record count opens all styles without changing table f
 
   await metric.click();
   const dialog = page.getByRole("dialog", { name: "World records" });
-  await expect(dialog.getByRole("link", { name: "bhop_first" })).toBeVisible();
+  await expect(
+    dialog.getByRole("link", { name: "bhop_first", exact: true }),
+  ).toBeVisible();
   await dialog.getByRole("button", { name: "Show more" }).click();
-  await expect(dialog.getByRole("link", { name: "bhop_second" })).toBeVisible();
+  await expect(
+    dialog.getByRole("link", { name: "bhop_second", exact: true }),
+  ).toBeVisible();
   await expect(dialog.getByText("Autosync · Bonus 1")).toBeVisible();
   expect([...new Set(styles)]).toEqual(["all"]);
   expect([...new Set(requestedCursors)]).toEqual([null, "next"]);
@@ -629,6 +634,18 @@ test("the profile's world-record count opens all styles without changing table f
   await expect(dialog).toBeHidden();
   await expect(metric).toBeFocused();
   await expect(page).toHaveURL(new RegExp(`${path}$`));
+  await metric.click();
+  const map = dialog.getByRole("link", { name: "bhop_first", exact: true });
+  await expect(map).toHaveAttribute("href", "/maps/bhop_first?style=normal");
+  const run = dialog.getByRole("link", {
+    name: /View world record on bhop_first/,
+  });
+  await expect(run).toHaveAttribute("href", "/runs/1");
+  const time = (await dialog
+    .getByText("12.000", { exact: true })
+    .boundingBox())!;
+  await page.mouse.click(time.x + time.width / 2, time.y + time.height / 2);
+  await expect(page).toHaveURL(/\/runs\/1$/);
 });
 
 test("profiles show the best places across API pages before Show more", async ({

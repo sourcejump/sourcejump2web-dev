@@ -121,12 +121,17 @@ function WorldRecordList({
         {entries.map((entry) => (
           <li
             key={entry.run_id}
-            className="border-border bg-surface-raised flex items-center justify-between gap-3 rounded-md border px-3 py-2.5"
+            className="border-warning/35 bg-surface-raised hover:border-warning/65 focus-within:border-warning/65 relative isolate flex items-center justify-between gap-3 rounded-md border px-3 py-2.5"
           >
-            <div className="min-w-0">
+            <Link
+              href={`/runs/${entry.run_id}`}
+              aria-label={`View world record on ${entry.map}: ${formatTime(entry.time)}`}
+              className="peer/run absolute inset-0 rounded-md"
+            />
+            <div className="pointer-events-none relative min-w-0">
               <Link
                 href={`/maps/${entry.map}?style=${encodeURIComponent(entry.style)}${entry.track ? `&track=${entry.track}` : ""}`}
-                className="hover:text-accent block truncate text-sm font-semibold"
+                className="hover:text-accent pointer-events-auto block w-fit max-w-full truncate text-sm font-semibold underline-offset-4 hover:underline"
               >
                 {entry.map}
               </Link>
@@ -135,13 +140,10 @@ function WorldRecordList({
                 {trackName(entry.track)}
               </p>
             </div>
-            <Link
-              href={`/runs/${entry.run_id}`}
-              className="text-gold inline-flex shrink-0 items-center gap-1.5 text-sm font-semibold tabular-nums underline-offset-4 hover:underline"
-            >
+            <span className="text-gold pointer-events-none relative inline-flex shrink-0 items-center gap-1.5 text-sm font-semibold tabular-nums peer-hover/run:underline peer-focus-visible/run:underline">
               <Trophy aria-hidden className="size-3.5" />
               {formatTime(entry.time)}
-            </Link>
+            </span>
           </li>
         ))}
       </ol>
