@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUpRight, LoaderCircle, Trophy } from "lucide-react";
+import { ArrowUpRight, Trophy } from "lucide-react";
 import { useEffect, useState } from "react";
 import { api, type Schemas } from "@/api/client";
 import {
@@ -20,6 +20,12 @@ const utcTime = new Intl.DateTimeFormat("en-GB", {
   minute: "2-digit",
   timeZone: "UTC",
 });
+
+const rowLayout =
+  "bg-surface-raised grid items-start gap-x-3 gap-y-1 rounded-md border px-3 py-2.5";
+const rowColumns = { gridTemplateColumns: "minmax(0, 1fr) auto" };
+const placeholder =
+  "bg-border-strong block rounded-sm motion-safe:motion-skeleton";
 
 export type ActivityDay = { day: string; count: number };
 type DayRun = Schemas["PlayerDayRun"] & { gapWhenSet?: number | null };
@@ -203,21 +209,29 @@ export function DayRunsDialog({
         </p>
       ) : !runs ? (
         <div role="status" className="grid gap-2">
-          <p className="text-text-muted flex items-center gap-2 pb-1 text-sm">
-            <LoaderCircle
-              aria-hidden
-              className="text-accent-hover size-4 motion-safe:animate-spin"
-            />
-            Loading runs…
-          </p>
+          <span className="sr-only">Loading runs…</span>
           {Array.from({ length: Math.min(count ?? 1, 4) }, (_, index) => (
             <div
               key={index}
-              className="border-border bg-surface-raised flex h-16 items-center justify-between rounded-md border px-3 motion-safe:animate-pulse"
               aria-hidden
+              className={classNames(rowLayout, "border-border")}
+              style={rowColumns}
             >
-              <span className="bg-border-strong h-3 w-28 rounded-sm" />
-              <span className="bg-border-strong h-3 w-12 rounded-sm" />
+              <div className="flex h-6 items-center gap-2">
+                <span
+                  className={classNames(placeholder, "size-6 rounded-full")}
+                />
+                <span className={classNames(placeholder, "h-3 w-24")} />
+              </div>
+              <div className="flex h-5 items-center justify-end">
+                <span className={classNames(placeholder, "h-3 w-12")} />
+              </div>
+              <div className="flex h-4 items-center">
+                <span className={classNames(placeholder, "h-2.5 w-28")} />
+              </div>
+              <div className="flex h-4 items-center justify-end">
+                <span className={classNames(placeholder, "h-2.5 w-10")} />
+              </div>
             </div>
           ))}
         </div>
@@ -232,9 +246,10 @@ export function DayRunsDialog({
               <li key={run.run_id}>
                 <Link
                   href={`/runs/${run.run_id}`}
-                  style={{ gridTemplateColumns: "minmax(0, 1fr) auto" }}
+                  style={rowColumns}
                   className={classNames(
-                    "bg-surface-raised group grid items-start gap-x-3 gap-y-1 rounded-md border px-3 py-2.5",
+                    rowLayout,
+                    "group",
                     run.world_record
                       ? "border-warning/35 hover:border-warning/65 focus-visible:border-warning/65"
                       : "border-border hover:border-border-strong",

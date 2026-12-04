@@ -1,5 +1,5 @@
 // The top of a player's profile: their setup as they describe it (mouse, DPI, sensitivity and so on), with a
-// way to change it for the player themself and for staff who manage bans. A line sets it apart from runs.
+// way to change it for the player themself and for staff who manage bans.
 import { api, type Schemas } from "@/api/client";
 import type { signedInPlayer } from "@/features/auth/signedInPlayer";
 import { detailFields } from "./detailFields";
@@ -20,26 +20,12 @@ export async function PlayerDetails({
   const countries = own || staff ? await countryOptions() : [];
 
   return (
-    <section className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-4">
-        {shown.length > 0 ? (
-          <dl className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4 lg:flex lg:flex-wrap lg:gap-x-8">
-            {shown.map(({ key, label }) => (
-              <div key={key} className="flex min-w-0 flex-col gap-0.5">
-                <dt className="text-text-muted text-xs">{label}</dt>
-                <dd className="truncate tabular-nums">
-                  {String(details?.[key])}
-                </dd>
-              </div>
-            ))}
-          </dl>
-        ) : (
-          <p className="text-text-muted text-sm">
-            {own
-              ? "Add your setup, so others can see what you play with."
-              : "No details yet."}
-          </p>
-        )}
+    <section
+      aria-label="Player setup"
+      className="border-border bg-bg/90 flex w-full min-w-0 flex-col gap-2 rounded-lg border px-3.5 py-3 lg:max-w-lg lg:flex-1"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-sm font-semibold">Setup</h2>
         {(own || staff) && (
           <EditDetails
             player={player}
@@ -49,12 +35,29 @@ export async function PlayerDetails({
           />
         )}
       </div>
+      {shown.length > 0 ? (
+        <dl className="grid grid-cols-2 gap-x-3 gap-y-2 sm:grid-cols-3">
+          {shown.map(({ key, label }) => (
+            <div key={key} className="min-w-0">
+              <dt className="text-text-muted text-xs">{label}</dt>
+              <dd className="text-text text-sm font-medium wrap-anywhere tabular-nums">
+                {String(details?.[key])}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      ) : (
+        <p className="text-text-muted text-sm">
+          {own
+            ? "Add your setup, so others can see what you play with."
+            : "No details yet."}
+        </p>
+      )}
       {player.details_from_old_site && (
         <p className="text-text-subtle text-xs">
           From the old site{own ? ", until you save your own" : ""}.
         </p>
       )}
-      <hr className="border-border" />
     </section>
   );
 }

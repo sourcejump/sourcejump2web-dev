@@ -1,17 +1,14 @@
-// The player profile below its identity header, followed by setup details.
+// The player profile dashboard below its identity header.
 import { notFound, redirect } from "next/navigation";
-import { signedInPlayer } from "@/features/auth/signedInPlayer";
 import { currentStyles } from "@/features/ruleset/styles";
 import { Card } from "@/ui/Card";
 import { getPlayer } from "./playerDetail";
-import { PlayerDetails } from "./PlayerDetails";
 import { PlayerStyles } from "./PlayerStyles";
 
 export async function PlayerProfile({ steamid }: { steamid: string }) {
-  const [result, styles, me] = await Promise.all([
+  const [result, styles] = await Promise.all([
     getPlayer(steamid),
     currentStyles(),
-    signedInPlayer(),
   ]);
 
   if (!result) {
@@ -47,7 +44,6 @@ export async function PlayerProfile({ steamid }: { steamid: string }) {
           )}
         />
       )}
-      <PlayerDetails player={player} me={me} />
     </>
   );
 }

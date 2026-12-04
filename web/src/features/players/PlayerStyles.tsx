@@ -37,6 +37,7 @@ import { loadRuns, RunsDialog, type RunsDialogBoard } from "./RunsDialog";
 import { StyleOverview } from "./StyleOverview";
 import { TierProgress } from "./TierProgress";
 import { WorldRecordLead } from "./WorldRecordLead";
+import { WorldRecordsDialog } from "./WorldRecordsDialog";
 import {
   defaultPlayerBestOrder,
   nextPlayerBestOrder,
@@ -87,6 +88,7 @@ export function PlayerStyles({
   styleOrder: string[];
   styleNames: Record<string, string>;
 }) {
+  const [worldRecordsOpen, setWorldRecordsOpen] = useState(false);
   const params = useSearchParams();
   const q = params.get("q")?.trim() ?? "";
   const hasLegacy = player.legacy_maps > 0;
@@ -213,15 +215,9 @@ export function PlayerStyles({
             <Figure
               label="World records"
               icon={Trophy}
-              value={counts?.world_records ?? 0}
-              gold={(counts?.world_records ?? 0) > 0}
-              onClick={() =>
-                choose({
-                  style: ANY,
-                  tracks: ANY,
-                  records: true,
-                })
-              }
+              value={player.all_styles.world_records}
+              gold={player.all_styles.world_records > 0}
+              onClick={() => setWorldRecordsOpen(true)}
             />
           </section>
           <PlayerActivity
@@ -293,6 +289,14 @@ export function PlayerStyles({
           />
         </Card>
       </div>
+
+      <WorldRecordsDialog
+        open={worldRecordsOpen}
+        player={player.steamid64}
+        total={player.all_styles.world_records}
+        styleNames={styleNames}
+        onClose={() => setWorldRecordsOpen(false)}
+      />
 
       <section
         aria-labelledby="profile-bests-title"
@@ -479,7 +483,12 @@ function Figure({
       {content}
     </Link>
   ) : (
-    <button type="button" onClick={onClick} className={className}>
+    <button
+      type="button"
+      aria-haspopup="dialog"
+      onClick={onClick}
+      className={className}
+    >
       {content}
     </button>
   );
