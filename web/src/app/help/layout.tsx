@@ -1,16 +1,12 @@
-// The help pages: their tabs stay while the page under them changes. Add a page here and as a route under app/help.
-import { PathTabs } from "@/ui/PathTabs";
+// Shared page width and spacing for the beginner guide and command directory.
 import { Page } from "@/ui/Page";
-
-const helpPages = [
-  { href: "/help", label: "Getting started" },
-  { href: "/help/commands", label: "Commands" },
-];
 
 export default function HelpLayout({ children }: LayoutProps<"/help">) {
   return (
-    <Page className="gap-6">
-      <PathTabs label="Help pages" tabs={helpPages} className="self-start" />
+    <Page
+      width="fill"
+      className="mx-auto max-w-(--breakpoint-2xl) gap-5 px-4 py-5 lg:px-6 lg:py-6"
+    >
       {children}
     </Page>
   );
