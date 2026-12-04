@@ -371,12 +371,19 @@ test("profiles fit narrow screens and show a full, keyboard-accessible activity 
         ),
       )
       .toBe(true);
-    const flag = title.locator("..").getByRole("img");
-    const nameBox = (await title.boundingBox())!;
-    const flagBox = (await flag.boundingBox())!;
-    expect(
-      Math.abs(nameBox.y + nameBox.height / 2 - flagBox.y - flagBox.height / 2),
-    ).toBeLessThanOrEqual(2);
+    await expect
+      .poll(() =>
+        title.evaluate((name) => {
+          const flag = name.parentElement?.querySelector('[role="img"]');
+          if (!flag) throw new Error("Profile country flag is missing");
+          const nameBox = name.getBoundingClientRect();
+          const flagBox = flag.getBoundingClientRect();
+          return Math.abs(
+            nameBox.y + nameBox.height / 2 - flagBox.y - flagBox.height / 2,
+          );
+        }),
+      )
+      .toBeLessThanOrEqual(2);
     await expect(activity).toBeVisible();
     await expect(days.last()).toBeVisible();
     const time = bests.getByRole("columnheader", { name: "Time" });
@@ -384,6 +391,20 @@ test("profiles fit narrow screens and show a full, keyboard-accessible activity 
       await expect(time).toBeVisible();
       expect((await time.boundingBox())!.x).toBeLessThan(width - 36);
     }
+  }
+
+  const selectedStyle = progress.getByRole("button", { pressed: true });
+  if (await selectedStyle.count()) {
+    const original = await selectedStyle.evaluate((button) => {
+      const style = getComputedStyle(button);
+      return { color: style.color, background: style.backgroundColor };
+    });
+    await selectedStyle.hover();
+    await expect(selectedStyle).toHaveCSS("color", original.color);
+    await expect(selectedStyle).toHaveCSS(
+      "background-color",
+      original.background,
+    );
   }
 
   const day = days.last();
