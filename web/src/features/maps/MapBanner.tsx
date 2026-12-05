@@ -38,6 +38,7 @@ export function MapBanner({
           <MapImage
             image={cover}
             size="banner"
+            priority
             className="transition-transform duration-(--duration-slow) ease-(--ease-out) motion-safe:group-hover:scale-105"
           />
         </button>
