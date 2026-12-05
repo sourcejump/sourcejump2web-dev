@@ -1,0 +1,45 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        WITH bounds AS (\n            SELECT make_interval(mins => $1) AS bucket,\n                   date_bin(make_interval(mins => $1), now(), TIMESTAMPTZ '2000-01-01') AS current\n        ), buckets AS (\n            SELECT generate_series(current - $2 * bucket, current - bucket, bucket) AS at FROM bounds\n        ), per_server AS (\n            SELECT date_bin(bounds.bucket, h.received_at, TIMESTAMPTZ '2000-01-01') AS at,\n                   h.ip, h.port, avg(h.players) AS players\n            FROM server_heartbeat_log h\n            CROSS JOIN bounds\n            JOIN server_listings l ON l.ip = h.ip AND l.port = h.port\n            WHERE h.received_at >= bounds.current - $2 * bounds.bucket AND h.received_at < bounds.current\n            GROUP BY 1, 2, 3\n        ), samples AS (\n            SELECT b.at AS bucket_at, s.at AS sample_at\n            FROM buckets b\n            CROSS JOIN bounds\n            CROSS JOIN LATERAL generate_series(b.at, b.at + bounds.bucket - interval '5 minutes', interval '5 minutes') AS s(at)\n        ), sample_players AS (\n            -- Same semantics as server_activity_players_at() for every sample at once: the latest\n            -- heartbeat per listed server in (sample_at - 15 minutes, sample_at], summed.\n            SELECT bucket_at, sample_at, sum(players) AS players\n            FROM (\n                SELECT sm.bucket_at, sm.sample_at, h.players,\n                       row_number() OVER (PARTITION BY sm.sample_at, h.ip, h.port ORDER BY h.received_at DESC) AS rn\n                FROM samples sm\n                JOIN server_heartbeat_log h\n                    ON h.received_at > sm.sample_at - interval '15 minutes' AND h.received_at <= sm.sample_at\n                JOIN server_listings l ON l.ip = h.ip AND l.port = h.port\n            ) latest\n            WHERE rn = 1\n            GROUP BY bucket_at, sample_at\n        ), peaks AS (\n            -- Every bucket gets a peak, even with no heartbeats at all: 0, like the function's coalesce.\n            SELECT sm.bucket_at AS at, coalesce(max(sp.players), 0)::int AS players\n            FROM samples sm\n            LEFT JOIN sample_players sp ON sp.sample_at = sm.sample_at\n            GROUP BY sm.bucket_at\n        )\n        SELECT b.at AS \"at!\", count(p.ip)::int AS \"servers!\", coalesce(round(sum(p.players)), 0)::int AS \"players!\",\n               pk.players AS \"peak_players?\"\n        FROM buckets b\n        JOIN peaks pk ON pk.at = b.at\n        LEFT JOIN per_server p ON p.at = b.at\n        GROUP BY b.at, pk.players\n        ORDER BY b.at\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "at!",
+        "type_info": "Timestamptz",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "servers!",
+        "type_info": "Int4",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "players!",
+        "type_info": "Int4",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "peak_players?",
+        "type_info": "Int4",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int4",
+        "Float8"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "68cb80de1d10fbdf446d6f32cc35cf1d68a9aefc4fb5125211d7188c5d817ea3"
+}

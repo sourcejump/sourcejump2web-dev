@@ -113,12 +113,31 @@ async fn by_bucket(
             JOIN server_listings l ON l.ip = h.ip AND l.port = h.port
             WHERE h.received_at >= bounds.current - $2 * bounds.bucket AND h.received_at < bounds.current
             GROUP BY 1, 2, 3
-        ), peaks AS (
-            SELECT b.at, max(server_activity_players_at(sample.at)) AS players
+        ), samples AS (
+            SELECT b.at AS bucket_at, s.at AS sample_at
             FROM buckets b
             CROSS JOIN bounds
-            CROSS JOIN LATERAL generate_series(b.at, b.at + bounds.bucket - interval '5 minutes', interval '5 minutes') AS sample(at)
-            GROUP BY b.at
+            CROSS JOIN LATERAL generate_series(b.at, b.at + bounds.bucket - interval '5 minutes', interval '5 minutes') AS s(at)
+        ), sample_players AS (
+            -- Same semantics as server_activity_players_at() for every sample at once: the latest
+            -- heartbeat per listed server in (sample_at - 15 minutes, sample_at], summed.
+            SELECT bucket_at, sample_at, sum(players) AS players
+            FROM (
+                SELECT sm.bucket_at, sm.sample_at, h.players,
+                       row_number() OVER (PARTITION BY sm.sample_at, h.ip, h.port ORDER BY h.received_at DESC) AS rn
+                FROM samples sm
+                JOIN server_heartbeat_log h
+                    ON h.received_at > sm.sample_at - interval '15 minutes' AND h.received_at <= sm.sample_at
+                JOIN server_listings l ON l.ip = h.ip AND l.port = h.port
+            ) latest
+            WHERE rn = 1
+            GROUP BY bucket_at, sample_at
+        ), peaks AS (
+            -- Every bucket gets a peak, even with no heartbeats at all: 0, like the function's coalesce.
+            SELECT sm.bucket_at AS at, coalesce(max(sp.players), 0)::int AS players
+            FROM samples sm
+            LEFT JOIN sample_players sp ON sp.sample_at = sm.sample_at
+            GROUP BY sm.bucket_at
         )
         SELECT b.at AS "at!", count(p.ip)::int AS "servers!", coalesce(round(sum(p.players)), 0)::int AS "players!",
                pk.players AS "peak_players?"
