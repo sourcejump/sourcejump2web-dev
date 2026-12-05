@@ -13,6 +13,20 @@ const NEAR_MISS_THRESHOLD: f64 = 0.5;
 /// Searches shorter than this have too few trigrams for a near miss to mean anything.
 const NEAR_MISS_MIN_CHARS: usize = 3;
 
+/// Longest search accepted, in characters. Map and player names are far shorter; the cap keeps a huge `q`
+/// from turning a search into an expensive scan.
+pub const MAX_QUERY_CHARS: usize = 80;
+
+/// Errors when a search is longer than [`MAX_QUERY_CHARS`].
+pub fn check_query(q: Option<&str>) -> Result<(), String> {
+    match q {
+        Some(q) if q.chars().count() > MAX_QUERY_CHARS => Err(format!(
+            "search must be at most {MAX_QUERY_CHARS} characters"
+        )),
+        _ => Ok(()),
+    }
+}
+
 /// A transaction whose queries use the near-miss threshold. The `<%` operator, which the trigram indexes
 /// serve, reads its threshold from a setting rather than taking it as an argument.
 pub async fn begin(db: &PgPool) -> Result<Transaction<'static, Postgres>, sqlx::Error> {
@@ -59,5 +73,12 @@ mod tests {
     fn short_searches_have_no_near_misses() {
         assert_eq!(near_miss_term("ab"), None);
         assert_eq!(near_miss_term("abc"), Some("abc"));
+    }
+
+    #[test]
+    fn searches_over_the_cap_are_rejected() {
+        assert!(check_query(None).is_ok());
+        assert!(check_query(Some(&"a".repeat(MAX_QUERY_CHARS))).is_ok());
+        assert!(check_query(Some(&"a".repeat(MAX_QUERY_CHARS + 1))).is_err());
     }
 }

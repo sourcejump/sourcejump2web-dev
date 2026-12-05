@@ -31,7 +31,8 @@ const ACTIVITY_DAYS: i32 = 30;
 #[derive(Debug, Deserialize, IntoParams)]
 pub struct PlayersQuery {
     /// A case-insensitive name substring, or a Steam ID in any form. Leave out for recently active players.
-    /// Exact names come first, then names starting with the search, then names containing it.
+    /// Exact names come first, then names starting with the search, then names containing it. At most 80
+    /// characters.
     q: Option<String>,
     /// 1 to 100. Default 20.
     limit: Option<i64>,
@@ -147,7 +148,7 @@ impl RunRow {
     params(PlayersQuery),
     responses(
         (status = OK, body = PlayerList),
-        (status = UNPROCESSABLE_ENTITY, description = "Limit or cursor not valid", body = ErrorBody),
+        (status = UNPROCESSABLE_ENTITY, description = "Limit, cursor or search not valid", body = ErrorBody),
     ),
 )]
 pub async fn list_players(
@@ -160,6 +161,7 @@ pub async fn list_players(
             "limit must be between 1 and {MAX_LIMIT}"
         )));
     }
+    name_search::check_query(query.q.as_deref()).map_err(ApiError::Invalid)?;
     let search = query.q.as_deref().map(str::trim).filter(|q| !q.is_empty());
     let cursor = query.cursor.as_deref();
 
@@ -465,6 +467,18 @@ mod tests {
         assert_eq!(names(&db, "/v1/players?q=__").await, Vec::<String>::new());
         assert_eq!(names(&db, "/v1/players?q=%5BU:1:22202%5D").await, ["gabe"]);
         assert_eq!(names(&db, "/v1/players?q=g").await, ["gabe"]);
+        assert_eq!(
+            test_client::get(&db, &format!("/v1/players?q={}", "a".repeat(81)))
+                .await
+                .status,
+            422
+        );
+        assert_eq!(
+            test_client::get(&db, &format!("/v1/players?q={}", "a".repeat(80)))
+                .await
+                .status,
+            200
+        );
     }
 
     #[sqlx::test]

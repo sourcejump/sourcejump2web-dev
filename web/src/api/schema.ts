@@ -4249,7 +4249,7 @@ export interface operations {
                 /**
                  * @description Part of a map name. Case doesn't matter, and spaces stand for underscores. The map of exactly that
                  *     name comes first, then maps with a word starting with it, then other matches, each in the chosen
-                 *     sort; near misses for a typo come last, closest first.
+                 *     sort; near misses for a typo come last, closest first. At most 80 characters.
                  */
                 q?: string | null;
                 /** @description Default `name`. */
@@ -4297,7 +4297,7 @@ export interface operations {
                     "application/json": components["schemas"]["MapList"];
                 };
             };
-            /** @description Limit or offset out of range, a `player` that isn't a SteamID, or `completed` without `player` */
+            /** @description Limit or offset out of range, a search longer than 80 characters, a `player` that isn't a SteamID, or `completed` without `player` */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -4581,7 +4581,8 @@ export interface operations {
             query?: {
                 /**
                  * @description A case-insensitive name substring, or a Steam ID in any form. Leave out for recently active players.
-                 *     Exact names come first, then names starting with the search, then names containing it.
+                 *     Exact names come first, then names starting with the search, then names containing it. At most 80
+                 *     characters.
                  */
                 q?: string | null;
                 /** @description 1 to 100. Default 20. */
@@ -4603,7 +4604,7 @@ export interface operations {
                     "application/json": components["schemas"]["PlayerList"];
                 };
             };
-            /** @description Limit or cursor not valid */
+            /** @description Limit, cursor or search not valid */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -4790,7 +4791,10 @@ export interface operations {
                 view?: ("current" | "all" | "legacy") | null;
                 /** @description True for only the personal bests that rank first: their world records, ties included. 2.0 runs only. */
                 records?: boolean | null;
-                /** @description Only maps whose name contains this, as the map list searches (spaces match underscores). No near misses. */
+                /**
+                 * @description Only maps whose name contains this, as the map list searches (spaces match underscores). No near misses.
+                 *     At most 80 characters.
+                 */
                 q?: string | null;
             };
             header?: never;
@@ -4819,7 +4823,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description Not a SteamID, or not a valid limit or cursor */
+            /** @description Not a SteamID, or not a valid limit, cursor or search */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -6586,7 +6590,7 @@ export interface operations {
     list_staff_maps: {
         parameters: {
             query?: {
-                /** @description Part of a map name. */
+                /** @description Part of a map name. At most 80 characters. */
                 q?: string | null;
                 /** @description Maps to skip, for paging. Default 0. */
                 offset?: number | null;
@@ -6618,6 +6622,15 @@ export interface operations {
             };
             /** @description Needs manage_maps or manage_zones */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Search longer than 80 characters */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

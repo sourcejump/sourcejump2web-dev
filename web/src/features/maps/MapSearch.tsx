@@ -9,6 +9,9 @@ import { Input } from "@/ui/Input";
 /** Long enough to skip the keystrokes in the middle of a word, short enough to feel like it follows along. */
 const PAUSE_MS = 300;
 
+/** Matches the API's cap on search length (`name_search::MAX_QUERY_CHARS`). */
+const MAX_CHARS = 80;
+
 export function MapSearch({
   q,
   keep,
@@ -76,6 +79,7 @@ export function MapSearch({
         }}
         placeholder="Search maps"
         aria-label="Search maps, or enter a SteamID"
+        maxLength={MAX_CHARS}
         size="sm"
       />
     </Form>
