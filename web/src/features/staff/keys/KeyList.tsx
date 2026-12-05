@@ -1,17 +1,9 @@
-// Every server SourceJump issued a key to, one row each: its current key, its runs and when it was last heard,
-// with Restore for the invalidations of its runs that still hold some out.
+import { Server as ServerIcon } from "lucide-react";
 import { api, type Schemas } from "@/api/client";
 import { signedInPlayer } from "@/features/auth/signedInPlayer";
 import { formatDate, formatDateTime, formatSince } from "@/features/runs/time";
-import { Card } from "@/ui/Card";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeaderCell,
-  TableRow,
-} from "@/ui/Table";
+import { Badge } from "@/ui/Badge";
+import { Page } from "@/ui/Page";
 import { Tooltip } from "@/ui/Tooltip";
 import { ReadFailure } from "../ReadFailure";
 import { RestoreInvalidation } from "../runs/RestoreInvalidation";
@@ -20,16 +12,31 @@ import { IssueKey } from "./IssueKey";
 import { RevokeKey } from "./RevokeKey";
 
 type Server = Schemas["KeyedServer"];
+type Invalidation = Schemas["InvalidationEntry"];
 
-export async function KeyList() {
+export function StaffKeysPage() {
+  return (
+    <Page width="fill" className="gap-4">
+      <KeyList />
+    </Page>
+  );
+}
+
+async function KeyList() {
   const [result, me] = await Promise.all([
     readAsStaff((headers) => api.GET("/v1/staff/keys", { headers })),
     signedInPlayer(),
   ]);
-  if (!("data" in result)) return <ReadFailure failure={result} />;
+  if (!("data" in result)) {
+    return (
+      <>
+        <h1 className="font-display text-3xl font-bold">API keys</h1>
+        <ReadFailure failure={result} />
+      </>
+    );
+  }
   const { servers } = result.data;
   const mayInvalidate = me?.privileges.includes("invalidate_runs") ?? false;
-  // Only servers with invalidated runs can have an invalidation to restore; there are few of them.
   const restorable = new Map(
     mayInvalidate
       ? await Promise.all(
@@ -52,124 +59,160 @@ export async function KeyList() {
       : [],
   );
 
-  if (servers.length === 0) {
-    return (
-      <Card className="text-text-muted">
-        No server has a key yet. Issue one when a server owner asks for it.
-      </Card>
-    );
-  }
   return (
-    <Table>
-      <TableHead>
-        <TableRow>
-          <TableHeaderCell>Server</TableHeaderCell>
-          <TableHeaderCell>Key</TableHeaderCell>
-          <TableHeaderCell numeric>Runs</TableHeaderCell>
-          <TableHeaderCell>Last heard</TableHeaderCell>
-          <TableHeaderCell>
-            <span className="sr-only">Actions</span>
-          </TableHeaderCell>
-        </TableRow>
-      </TableHead>
-      <TableBody>
-        {servers.map((server) => (
-          <ServerRow
-            key={server.id}
-            server={server}
-            mayInvalidate={mayInvalidate}
-            restorable={restorable.get(server.id) ?? []}
-          />
-        ))}
-      </TableBody>
-    </Table>
+    <KeyInventory
+      servers={servers}
+      mayInvalidate={mayInvalidate}
+      restorable={restorable}
+    />
   );
 }
 
-function ServerRow({
+function KeyInventory({
+  servers,
+  mayInvalidate = false,
+  restorable,
+}: {
+  servers: Server[];
+  mayInvalidate?: boolean;
+  restorable?: Map<number, Invalidation[]>;
+}) {
+  return (
+    <>
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+          <h1 className="font-display text-3xl font-bold">API keys</h1>
+        </div>
+        <IssueKey />
+      </header>
+      {servers.length === 0 ? (
+        <p className="border-border bg-surface text-text-muted rounded-xl border p-4 text-sm">
+          No server has a key yet. Issue one when a server owner asks for it.
+        </p>
+      ) : (
+        <div className="@container">
+          <ul className="grid gap-3 @3xl:grid-cols-2">
+            {servers.map((server) => (
+              <ServerKeyCard
+                key={server.id}
+                server={server}
+                mayInvalidate={mayInvalidate}
+                restorable={restorable?.get(server.id) ?? []}
+              />
+            ))}
+          </ul>
+        </div>
+      )}
+    </>
+  );
+}
+
+function ServerKeyCard({
   server,
   mayInvalidate,
   restorable,
 }: {
   server: Server;
   mayInvalidate: boolean;
-  /** Invalidations of this server's runs that still hold some out. */
-  restorable: Schemas["InvalidationEntry"][];
+  restorable: Invalidation[];
 }) {
-  const { key, last_heartbeat: heard } = server;
+  const { key, last_heartbeat: heard, revoked_at: revokedAt } = server;
   const validRuns = server.runs - server.invalidated_runs;
   return (
-    <TableRow>
-      <TableCell wrap className="py-2">
-        <p className={key ? undefined : "text-text-muted"}>{server.name}</p>
-        <p className="text-text-subtle text-xs tabular-nums">
-          {heard ? heard.address : "Never heard from"}
-        </p>
-      </TableCell>
-      <TableCell className="py-2">
-        {key ? (
-          <>
-            <code className="text-text-muted tabular-nums">{key.prefix}…</code>
-            <p className="text-text-subtle text-xs">
-              Issued {formatDate(key.created_at)}
+    <li className="border-border bg-surface flex min-w-0 flex-col rounded-xl border">
+      <div className="flex flex-wrap items-start justify-between gap-2 px-4 py-3">
+        <div className="flex min-w-0 items-start gap-2">
+          <ServerIcon
+            aria-hidden
+            className="text-accent mt-0.5 size-4 shrink-0"
+          />
+          <div className="min-w-0">
+            <h2 className="font-display text-sm font-bold wrap-anywhere">
+              {server.name}
+            </h2>
+            <p className="text-text-muted text-xs wrap-anywhere tabular-nums">
+              {heard ? heard.address : "Never heard from"}
             </p>
-          </>
-        ) : (
-          <>
-            <p className="text-text-muted">No key</p>
-            {server.revoked_at && (
-              <p className="text-text-subtle text-xs">
-                Revoked {formatDate(server.revoked_at)}
+          </div>
+        </div>
+        <Badge tone={key ? "success" : revokedAt ? "danger" : "neutral"}>
+          {key ? "Active" : revokedAt ? "Revoked" : "No key"}
+        </Badge>
+      </div>
+      <dl className="border-border grid grow grid-cols-2 gap-3 border-y px-4 py-3 sm:grid-cols-3">
+        <div className="min-w-0">
+          <dt className="text-text-muted text-xs">Key</dt>
+          <dd className="mt-1 text-sm">
+            {key ? (
+              <>
+                <code className="font-mono wrap-anywhere tabular-nums">
+                  {key.prefix}…
+                </code>
+                <p className="text-text-muted text-xs">
+                  Issued {formatDate(key.created_at)}
+                </p>
+              </>
+            ) : (
+              <>
+                <span className="text-text-muted">No key</span>
+                {revokedAt && (
+                  <p className="text-text-muted text-xs">
+                    Revoked {formatDate(revokedAt)}
+                  </p>
+                )}
+              </>
+            )}
+          </dd>
+        </div>
+        <div className="min-w-0">
+          <dt className="text-text-muted text-xs">Runs</dt>
+          <dd className="mt-1 text-sm tabular-nums">
+            {server.runs.toLocaleString("en")}
+            {server.invalidated_runs > 0 && (
+              <p className="text-text-muted text-xs">
+                {server.invalidated_runs.toLocaleString("en")} invalidated
               </p>
             )}
-          </>
-        )}
-      </TableCell>
-      <TableCell numeric className="py-2">
-        {server.runs.toLocaleString("en")}
-        {server.invalidated_runs > 0 && (
-          <p className="text-text-subtle text-xs">
-            {server.invalidated_runs.toLocaleString("en")} invalidated
-          </p>
-        )}
-        {restorable.map((entry) => (
-          <RestoreInvalidation
-            key={entry.id}
-            target={{ invalidation: entry.id }}
-            runs={entry.still_invalid}
-          />
-        ))}
-      </TableCell>
-      <TableCell className="text-text-muted py-2">
-        {heard ? (
-          <Tooltip content={formatDateTime(heard.received_at)}>
-            <time
-              dateTime={heard.received_at}
-              tabIndex={0}
-              className="rounded-sm"
-            >
-              {formatSince(heard.received_at)}
-            </time>
-          </Tooltip>
-        ) : (
-          "—"
-        )}
-      </TableCell>
-      <TableCell className="py-2 text-right">
-        {/* Wrapping keeps the table within the page when a row has several actions. */}
-        <div className="flex flex-wrap justify-end gap-1">
-          <IssueKey
-            server={{ id: server.id, name: server.name, current: key?.prefix }}
-          />
-          {key && (
-            <RevokeKey
-              prefix={key.prefix}
-              serverName={server.name}
-              validRuns={mayInvalidate ? validRuns : 0}
-            />
-          )}
+            {restorable.map((entry) => (
+              <RestoreInvalidation
+                key={entry.id}
+                target={{ invalidation: entry.id }}
+                runs={entry.still_invalid}
+              />
+            ))}
+          </dd>
         </div>
-      </TableCell>
-    </TableRow>
+        <div className="min-w-0">
+          <dt className="text-text-muted text-xs">Last heard</dt>
+          <dd className="mt-1 text-sm">
+            {heard ? (
+              <Tooltip content={formatDateTime(heard.received_at)}>
+                <time
+                  dateTime={heard.received_at}
+                  tabIndex={0}
+                  className="rounded-sm tabular-nums"
+                >
+                  {formatSince(heard.received_at)}
+                </time>
+              </Tooltip>
+            ) : (
+              <span className="text-text-muted">Never</span>
+            )}
+          </dd>
+        </div>
+      </dl>
+      <div className="flex flex-wrap items-center justify-end gap-2 px-4 py-2">
+        <IssueKey
+          server={{ id: server.id, name: server.name, current: key?.prefix }}
+        />
+        {key && (
+          <RevokeKey
+            prefix={key.prefix}
+            serverName={server.name}
+            validRuns={mayInvalidate ? validRuns : 0}
+          />
+        )}
+      </div>
+    </li>
   );
 }

@@ -1312,6 +1312,65 @@
         }
       }
     },
+    "/v1/players/{player}/background": {
+      "put": {
+        "tags": [
+          "players"
+        ],
+        "operationId": "put_background",
+        "parameters": [
+          {
+            "name": "player",
+            "in": "path",
+            "description": "The signed-in player",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BackgroundInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {},
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/players/{player}/details": {
       "put": {
         "tags": [
@@ -1690,6 +1749,45 @@
           },
           "422": {
             "description": "Not a SteamID or UTC date",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/players/{player}/showcase": {
+      "get": {
+        "tags": [
+          "players"
+        ],
+        "operationId": "get_showcase",
+        "parameters": [
+          {
+            "name": "player",
+            "in": "path",
+            "description": "SteamID64, SteamID2 or SteamID3",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlayerShowcase"
+                }
+              }
+            }
+          },
+          "422": {
             "content": {
               "application/json": {
                 "schema": {
@@ -4962,6 +5060,160 @@
         }
       }
     },
+    "/v1/staff/players/{player}/badges": {
+      "post": {
+        "tags": [
+          "staff"
+        ],
+        "operationId": "award_badge",
+        "parameters": [
+          {
+            "name": "player",
+            "in": "path",
+            "description": "The recipient's SteamID",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AwardBadgeInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileBadge"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/staff/players/{player}/badges/{id}": {
+      "delete": {
+        "tags": [
+          "staff"
+        ],
+        "operationId": "remove_badge",
+        "parameters": [
+          {
+            "name": "player",
+            "in": "path",
+            "description": "The recipient's SteamID",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Badge ID",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RemoveBadgeInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {},
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/staff/players/{player}/bans": {
       "post": {
         "tags": [
@@ -6222,6 +6474,14 @@
             "format": "date-time",
             "description": "Where the bucket starts."
           },
+          "peak_players": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Highest observed simultaneous player count across listed servers. Counts the latest heartbeat per\nserver within 15 minutes. Sampled every five minutes up to a month, and also at heartbeats for daily\npeaks after migration. Null for UTC days older than the available peak history."
+          },
           "players": {
             "type": "integer",
             "format": "int32",
@@ -6265,6 +6525,47 @@
           "16:9",
           "21:9",
           "32:9"
+        ]
+      },
+      "AwardBadgeInput": {
+        "type": "object",
+        "required": [
+          "title",
+          "icon",
+          "reason"
+        ],
+        "properties": {
+          "icon": {
+            "$ref": "#/components/schemas/BadgeIcon"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        }
+      },
+      "BackgroundInput": {
+        "type": "object",
+        "properties": {
+          "image_id": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "ID of an existing SourceJump map screenshot. Null restores the default."
+          }
+        }
+      },
+      "BadgeIcon": {
+        "type": "string",
+        "enum": [
+          "badge",
+          "star",
+          "medal",
+          "trophy"
         ]
       },
       "Ban": {
@@ -8918,6 +9219,30 @@
           }
         }
       },
+      "PlayerShowcase": {
+        "type": "object",
+        "required": [
+          "badges"
+        ],
+        "properties": {
+          "background": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ProfileBackground"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "badges": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProfileBadge"
+            }
+          }
+        }
+      },
       "PlayerStyle": {
         "type": "object",
         "description": "What the player has done in one style.",
@@ -9443,6 +9768,41 @@
           }
         }
       },
+      "ProfileBackground": {
+        "type": "object",
+        "required": [
+          "map",
+          "image"
+        ],
+        "properties": {
+          "image": {
+            "$ref": "#/components/schemas/MapImage"
+          },
+          "map": {
+            "type": "string"
+          }
+        }
+      },
+      "ProfileBadge": {
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "icon"
+        ],
+        "properties": {
+          "icon": {
+            "$ref": "#/components/schemas/BadgeIcon"
+          },
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "title": {
+            "type": "string"
+          }
+        }
+      },
       "PublishZonesRequest": {
         "type": "object",
         "required": [
@@ -9909,6 +10269,17 @@
               "null"
             ],
             "description": "Why staff removed it. None when its author did."
+          }
+        }
+      },
+      "RemoveBadgeInput": {
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "properties": {
+          "reason": {
+            "type": "string"
           }
         }
       },
@@ -10824,6 +11195,8 @@
         "description": "What a staff member did. Stored by name, so a variant keeps its name for good; new actions are added as\nthe staff tools grow.",
         "enum": [
           "grant_privileges",
+          "award_profile_badge",
+          "remove_profile_badge",
           "revoke_privileges",
           "issue_key",
           "revoke_key",

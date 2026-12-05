@@ -14,6 +14,7 @@ Players sign in with Steam (OpenID 2.0); the endpoints answer browsers (redirect
 - Profiles accept any SteamID form and return SteamID64. Placements rank personal bests per board; equal times share a place.
 - Per style, profiles count main-track completions (by tier in `maps_by_tier`), bonuses and world records; includes the first 50 main-track PBs by map. `…/personal-bests?style=&tracks=main|bonuses&q=&cursor=` pages on (`q`: map); `records=true` keeps only 2.0 records. Fields: `world_record_time`, `has_replay`. No `style`: all styles, newest first; `all_styles` counts them. `…/runs?map=&style=&track=` lists valid board runs, fastest first; `…/runs/by-day?day=` lists that UTC day's valid runs, newest first. `activity`: runs per day for a year (`players/activity.rs`). Ranks: `main_standing`, `bonus_standing` (lead, 2026-11-04).
 - `PUT /v1/players/{player}/details` (`players/details.rs`): setup and a country (`GET /v1/countries`), a save per 5 s; others' need `manage_bans` and a logged reason. Old-site setup shows first.
+- [Profile backgrounds and badges](player-showcase.md) use the showcase endpoints.
 - Avatar, country (unless picked) and name (until a run gives one) come from Steam's profile XML, fetched at sign-in, after a run if never fetched, and on viewing one a day old (1 h after failing): 1 request per 2 s, 50 queued. Countries map to ISO codes in `players/countries.rs`.
 - Privileges are a bitmap in `players.privileges` (`players/privileges.rs`). Bit positions never change; the API sends names, never numbers. `players.restrictions` is unused (bans hold restrictions). The CLI's `privileges grant <steamid> <name>…`, `revoke`, `list` and the staff tools share `staff/privileges.rs`.
 
@@ -43,7 +44,7 @@ Players sign in with Steam (OpenID 2.0); the endpoints answer browsers (redirect
 
 ## Server list
 - `GET /v1/servers` shows only addresses in `server_listings`, kept by staff (lead, 2026-10-20), heard from within the `servers` policy's `listed_hours` (24); `online` means within `online_minutes` (25). Without the policy the list is empty. *Connected*: the latest heartbeat had a still-valid key. Compliance and versions aren't public. `whitelist` (staff-set: only approved players join) puts it under the Whitelist tab.
-- Listed servers' heartbeats also go to `server_heartbeat_log` (players, 30 days) and `server_activity_daily` (per-server UTC-day totals, 400 days). `…/activity?range=day|week|month` buckets the log (20 min, 2 h, 8 h); `year` reads the daily totals. Per bucket: servers heard from, and their average players summed.
+- [`GET /v1/servers/activity`](server-activity.md) returns completed buckets of server counts, average players, and peak players.
 - Staff with `manage_servers` see every server on `/servers`: unlisted ones dimmed, toggles to list or unlist and to mark whitelist, and a dialog with its last report (versions, plugins, compliance, reported IP, key), loaded in the browser, never in the server render. The CLI's `servers seen|list|unlist` do the same.
 
 ## Community posts

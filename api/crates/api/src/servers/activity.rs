@@ -1,6 +1,6 @@
 //! `GET /v1/servers/activity`: players and servers online over time, across listed servers, for the chart on
 //! the Servers page. Up to a month is built from `server_heartbeat_log`, which keeps 30 days; a year from
-//! `server_activity_daily`.
+//! `server_activity_daily` and `server_activity_peaks`.
 
 use axum::{
     Json,
@@ -59,6 +59,10 @@ pub struct ActivityPoint {
     pub servers: i32,
     /// The average player count of each of those servers during the bucket, summed.
     pub players: i32,
+    /// Highest observed simultaneous player count across listed servers. Counts the latest heartbeat per
+    /// server within 15 minutes. Sampled every five minutes up to a month, and also at heartbeats for daily
+    /// peaks after migration. Null for UTC days older than the available peak history.
+    pub peak_players: Option<i32>,
 }
 
 /// Players and servers online over the last day, week, month or year.
@@ -109,11 +113,19 @@ async fn by_bucket(
             JOIN server_listings l ON l.ip = h.ip AND l.port = h.port
             WHERE h.received_at >= bounds.current - $2 * bounds.bucket AND h.received_at < bounds.current
             GROUP BY 1, 2, 3
+        ), peaks AS (
+            SELECT b.at, max(server_activity_players_at(sample.at)) AS players
+            FROM buckets b
+            CROSS JOIN bounds
+            CROSS JOIN LATERAL generate_series(b.at, b.at + bounds.bucket - interval '5 minutes', interval '5 minutes') AS sample(at)
+            GROUP BY b.at
         )
-        SELECT b.at AS "at!", count(p.ip)::int AS "servers!", coalesce(round(sum(p.players)), 0)::int AS "players!"
+        SELECT b.at AS "at!", count(p.ip)::int AS "servers!", coalesce(round(sum(p.players)), 0)::int AS "players!",
+               pk.players AS "peak_players?"
         FROM buckets b
+        JOIN peaks pk ON pk.at = b.at
         LEFT JOIN per_server p ON p.at = b.at
-        GROUP BY b.at
+        GROUP BY b.at, pk.players
         ORDER BY b.at
         "#,
         minutes,
@@ -123,7 +135,7 @@ async fn by_bucket(
     .await
 }
 
-/// The last `count` whole UTC days from the daily totals; today is still in progress, so it's left out.
+/// The last `count` whole UTC days; days before peak recording have no peak value.
 async fn by_day(db: &PgPool, count: i32) -> Result<Vec<ActivityPoint>, sqlx::Error> {
     sqlx::query_as!(
         ActivityPoint,
@@ -134,11 +146,14 @@ async fn by_day(db: &PgPool, count: i32) -> Result<Vec<ActivityPoint>, sqlx::Err
         )
         SELECT days.day::timestamp AT TIME ZONE 'UTC' AS "at!",
                count(d.ip)::int AS "servers!",
-               coalesce(round(sum(d.players_sum::float8 / d.heartbeats)), 0)::int AS "players!"
+               coalesce(round(sum(d.players_sum::float8 / d.heartbeats)), 0)::int AS "players!",
+               CASE WHEN days.day >= (SELECT min(day) FROM server_activity_peaks)
+                    THEN coalesce(pk.players, 0) END AS "peak_players?"
         FROM days
         LEFT JOIN server_activity_daily d ON d.day = days.day
             AND EXISTS (SELECT 1 FROM server_listings l WHERE l.ip = d.ip AND l.port = d.port)
-        GROUP BY days.day
+        LEFT JOIN server_activity_peaks pk ON pk.day = days.day
+        GROUP BY days.day, pk.players
         ORDER BY days.day
         "#,
         count
@@ -179,6 +194,10 @@ mod tests {
             .execute(&db)
             .await
             .unwrap();
+        sqlx::query("UPDATE server_heartbeat_log SET received_at = received_at + interval '1 minute' WHERE players = 20")
+            .execute(&db)
+            .await
+            .unwrap();
 
         let activity: ServerActivity = test_client::get(&db, "/v1/servers/activity").await.json();
 
@@ -188,36 +207,75 @@ mod tests {
             .points
             .iter()
             .filter(|p| p.servers > 0)
-            .map(|p| (p.servers, p.players))
+            .map(|p| (p.servers, p.players, p.peak_players))
             .collect();
-        // .1 averaged (12 + 20) / 2 = 16, .2 had 12; .3 isn't listed.
-        assert_eq!(busy, [(2, 28)]);
+        assert_eq!(busy, [(2, 28, Some(32))]);
     }
 
     #[sqlx::test]
-    async fn a_year_is_daily_averages(db: PgPool) {
+    async fn separate_server_highs_are_not_added_together(db: PgPool) {
+        for ip in ["203.0.113.1", "203.0.113.2"] {
+            listing::list(&db, format!("{ip}:27015").parse().unwrap(), None)
+                .await
+                .unwrap();
+        }
+        sqlx::query(
+            r"INSERT INTO server_heartbeat_log (ip, port, players, received_at)
+               SELECT ip::inet, 27015, players, date_bin('2 hours', now(), '2000-01-01') - interval '2 hours' + offset_minutes * interval '1 minute'
+               FROM (VALUES ('203.0.113.1', 20, 0), ('203.0.113.1', 4, 5),
+                            ('203.0.113.2', 30, 10), ('203.0.113.2', 50, 110),
+                            ('203.0.113.3', 100, 110)) AS beats(ip, players, offset_minutes)",
+        )
+        .execute(&db)
+        .await
+        .unwrap();
+
+        let week: ServerActivity = test_client::get(&db, "/v1/servers/activity?range=week")
+            .await
+            .json();
+        let last = week.points.last().unwrap();
+        assert_eq!(
+            (last.servers, last.players, last.peak_players),
+            (2, 52, Some(50))
+        );
+    }
+
+    #[sqlx::test]
+    async fn a_year_keeps_the_daily_peak_and_unknown_history(db: PgPool) {
         listing::list(&db, "203.0.113.1:27015".parse().unwrap(), None)
+            .await
+            .unwrap();
+        listing::list(&db, "203.0.113.2:27015".parse().unwrap(), None)
             .await
             .unwrap();
         let mut quiet = report(27015);
         quiet["players"] = serde_json::json!(4);
-        beat(&db, "203.0.113.1", None, &report(27015)).await;
+        let first = report(27015);
+        tokio::join!(
+            beat(&db, "203.0.113.1", None, &first),
+            beat(&db, "203.0.113.2", None, &first),
+        );
         beat(&db, "203.0.113.1", None, &quiet).await;
-        beat(&db, "203.0.113.2", None, &report(27015)).await;
-        // Today is left out of the year, so move today's totals to yesterday.
-        sqlx::query("UPDATE server_activity_daily SET day = day - 1")
-            .execute(&db)
-            .await
-            .unwrap();
+        beat(&db, "203.0.113.3", None, &first).await;
+        for sql in [
+            "UPDATE server_activity_daily SET day = day - 2",
+            "UPDATE server_activity_peaks SET day = day - 2",
+        ] {
+            sqlx::query(sql).execute(&db).await.unwrap();
+        }
 
         let year: ServerActivity = test_client::get(&db, "/v1/servers/activity?range=year")
             .await
             .json();
 
         assert_eq!((year.bucket_minutes, year.points.len()), (1440, 365));
-        let last = year.points.last().unwrap();
-        // (12 + 4) / 2 players on average, on the one listed server.
-        assert_eq!((last.servers, last.players), (1, 8));
+        let observed = &year.points[363];
+        assert_eq!(
+            (observed.servers, observed.players, observed.peak_players),
+            (2, 20, Some(24))
+        );
+        assert_eq!(year.points[362].peak_players, None);
+        assert_eq!(year.points[364].peak_players, Some(0));
     }
 
     #[sqlx::test]
@@ -226,7 +284,11 @@ mod tests {
             .await
             .json();
         assert_eq!((week.bucket_minutes, week.points.len()), (120, 84));
-        assert!(week.points.iter().all(|p| p.servers == 0 && p.players == 0));
+        assert!(
+            week.points
+                .iter()
+                .all(|p| p.servers == 0 && p.players == 0 && p.peak_players == Some(0))
+        );
         let status = test_client::get(&db, "/v1/servers/activity?range=decade")
             .await
             .status;

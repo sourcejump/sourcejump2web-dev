@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            INSERT INTO server_activity_peaks AS p (day, players)\n            VALUES (($1::timestamptz AT TIME ZONE 'UTC')::date, server_activity_players_at($1))\n            ON CONFLICT (day) DO UPDATE SET players = greatest(p.players, excluded.players)\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "f5f841e6d4c72479817d50bb28c997ad10771f981cec29d504dd1611dc589a61"
+}

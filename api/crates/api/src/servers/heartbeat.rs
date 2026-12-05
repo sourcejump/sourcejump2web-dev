@@ -171,32 +171,61 @@ async fn heartbeat(
         // Still answered: the server's key status doesn't depend on being stored.
         tracing::warn!(%ip, port = report.port, "heartbeat not stored: too many ports on one IP");
     }
-    // Only listed servers feed the activity chart, which is all it shows; it also keeps unlisted
-    // senders, which anyone can be, from growing the log. The log serves up to a month, the daily totals
-    // a year.
-    sqlx::query!(
-        r#"
-        WITH listed AS (
-            SELECT ip, port FROM server_listings WHERE ip = $1::inet AND port = $2
-        ), logged AS (
-            INSERT INTO server_heartbeat_log (ip, port, players) SELECT ip, port, $3 FROM listed
-        )
-        INSERT INTO server_activity_daily AS d (day, ip, port, players_sum, heartbeats)
-        SELECT (now() AT TIME ZONE 'UTC')::date, ip, port, $3, 1 FROM listed
-        ON CONFLICT (day, ip, port) DO UPDATE
-            SET players_sum = d.players_sum + excluded.players_sum, heartbeats = d.heartbeats + 1
-        "#,
-        ip.to_string() as _,
-        i32::from(report.port),
-        i16::from(report.players)
-    )
-    .execute(&state.db)
-    .await?;
+    record_activity(&state.db, &ip.to_string(), report.port, report.players).await?;
 
     Ok(Json(HeartbeatResponse {
         key,
         next_heartbeat_seconds: HEARTBEAT_SECONDS,
     }))
+}
+
+async fn record_activity(db: &PgPool, ip: &str, port: u16, players: u8) -> Result<(), sqlx::Error> {
+    let port = i32::from(port);
+    let mut transaction = db.begin().await?;
+    // Serialize listed samples so simultaneous beats cannot miss each other or record a partial peak.
+    let listed = sqlx::query!(
+        r#"SELECT pg_advisory_xact_lock(hashtextextended('server_activity_peaks', 0))::text AS locked
+           FROM server_listings WHERE ip = $1::inet AND port = $2"#,
+        ip as _,
+        port
+    )
+    .fetch_optional(&mut *transaction)
+    .await?;
+    if listed.is_some()
+        && let Some(logged) = sqlx::query!(
+        r#"
+        WITH logged AS (
+            INSERT INTO server_heartbeat_log (ip, port, players, received_at)
+            SELECT ip, port, $3, statement_timestamp()
+            FROM server_listings WHERE ip = $1::inet AND port = $2
+            RETURNING ip, port, players, received_at
+        ), daily AS (
+            INSERT INTO server_activity_daily AS d (day, ip, port, players_sum, heartbeats)
+            SELECT (received_at AT TIME ZONE 'UTC')::date, ip, port, players, 1 FROM logged
+            ON CONFLICT (day, ip, port) DO UPDATE
+                SET players_sum = d.players_sum + excluded.players_sum, heartbeats = d.heartbeats + 1
+        )
+        SELECT received_at FROM logged
+        "#,
+        ip as _,
+        port,
+        i16::from(players)
+    )
+    .fetch_optional(&mut *transaction)
+    .await?
+    {
+        sqlx::query!(
+            r#"
+            INSERT INTO server_activity_peaks AS p (day, players)
+            VALUES (($1::timestamptz AT TIME ZONE 'UTC')::date, server_activity_players_at($1))
+            ON CONFLICT (day) DO UPDATE SET players = greatest(p.players, excluded.players)
+            "#,
+            logged.received_at
+        )
+        .execute(&mut *transaction)
+        .await?;
+    }
+    transaction.commit().await
 }
 
 /// Hostnames are shown on the site, so they're kept to one short line of printable text.
@@ -210,8 +239,7 @@ fn clean_hostname(hostname: &str) -> String {
         .to_owned()
 }
 
-/// Prunes every hour, for as long as the API runs. Not on each heartbeat: anyone can send those, and each
-/// would cost three deletes.
+/// Prunes every hour, for as long as the API runs.
 pub async fn run(db: PgPool) {
     let mut ticks = tokio::time::interval(PRUNE_INTERVAL);
     ticks.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
@@ -223,8 +251,7 @@ pub async fn run(db: PgPool) {
     }
 }
 
-/// Forgets unlisted servers silent for a week, logged heartbeats after 30 days and daily totals after 400
-/// days.
+/// Forgets unlisted servers silent for a week, logged heartbeats after 30 days, and daily aggregates after 400.
 async fn prune(db: &PgPool) -> Result<(), sqlx::Error> {
     sqlx::query!("DELETE FROM server_heartbeat_log WHERE received_at < now() - interval '30 days'")
         .execute(db)
@@ -232,6 +259,11 @@ async fn prune(db: &PgPool) -> Result<(), sqlx::Error> {
     sqlx::query!("DELETE FROM server_activity_daily WHERE day < current_date - 400")
         .execute(db)
         .await?;
+    sqlx::query!(
+        "DELETE FROM server_activity_peaks WHERE day < (now() AT TIME ZONE 'UTC')::date - 400"
+    )
+    .execute(db)
+    .await?;
     sqlx::query!(
         r#"
         DELETE FROM server_heartbeats h

@@ -12,14 +12,20 @@ export default function CommunityPage({
   searchParams,
 }: PageProps<"/community">) {
   return (
-    <Page className="gap-6" width="narrow">
-      <h1 className="sr-only">Community</h1>
+    <Page width="fill" className="mx-auto max-w-5xl px-4 py-5 lg:px-6 lg:py-6">
       {searchParams.then((params) => (
         <PostList
           params={{
             kind: first(params.kind),
-            before: first(params.before),
+            before: Array.isArray(params.before)
+              ? params.before.filter(Boolean)
+              : params.before
+                ? [params.before]
+                : [],
           }}
+          preview={
+            process.env.NODE_ENV === "development" && params.preview === "mock"
+          }
         />
       ))}
     </Page>

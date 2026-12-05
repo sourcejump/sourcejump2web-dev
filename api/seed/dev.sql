@@ -209,6 +209,12 @@ CROSS JOIN generate_series(current_date - 365, current_date - 31, interval '1 da
 WHERE d >= current_date - s.days
 ON CONFLICT DO NOTHING;
 
+DELETE FROM server_activity_peaks;
+INSERT INTO server_activity_peaks (day, players)
+SELECT (sample.at AT TIME ZONE 'UTC')::date, max(server_activity_players_at(sample.at))
+FROM (SELECT DISTINCT received_at AS at FROM server_heartbeat_log) sample
+GROUP BY 1;
+
 -- Sample community posts by sample players. The video IDs are made up (they open YouTube's "unavailable"
 -- page), so no sample links to a real person's video. The texts are placeholders, not announcements. Oldest
 -- first, so IDs grow with time as they do for real posts (lists sort by ID).

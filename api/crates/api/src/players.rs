@@ -9,6 +9,7 @@ pub mod privileges;
 mod profile;
 pub mod restrictions;
 mod runs;
+pub mod showcase;
 pub mod steam_profile;
 
 use std::fmt;
@@ -29,6 +30,8 @@ pub fn routes() -> OpenApiRouter<AppState> {
         .routes(routes!(runs::player_runs))
         .routes(routes!(runs::player_day_runs))
         .routes(routes!(details::update_player_details))
+        .routes(routes!(showcase::get_showcase))
+        .routes(routes!(showcase::put_background))
         .routes(routes!(countries::list_countries))
 }
 

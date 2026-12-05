@@ -68,6 +68,8 @@ pub fn routes() -> OpenApiRouter<AppState> {
         .routes(routes!(players::list_bans))
         .routes(routes!(players::get_staff_player))
         .routes(routes!(players::get_player_log))
+        .routes(routes!(crate::players::showcase::award_badge))
+        .routes(routes!(crate::players::showcase::remove_badge))
         .routes(routes!(anticheat::get_player_detections))
         .routes(routes!(players::post_ban))
         .routes(routes!(players::post_lift_ban))

@@ -27,6 +27,7 @@ export function Pager({
   href,
   param = "page",
   onPageChange,
+  showJump = true,
 }: {
   page: number;
   pageCount: number;
@@ -38,6 +39,7 @@ export function Pager({
   /** The address's name for the page, for a page with more than one list: `?page=` unless given. */
   param?: string;
   onPageChange?: (page: number) => void;
+  showJump?: boolean;
 }) {
   const box = useId();
   if (pageCount <= 1 && !more) return null;
@@ -121,53 +123,56 @@ export function Pager({
           <ChevronRight aria-hidden className="size-4" />
         </Arrow>
       </span>
-      <Form
-        action={base.pathname}
-        scroll={false}
-        prefetch={false}
-        onSubmit={
-          onPageChange
-            ? (event) => {
-                event.preventDefault();
-                const page = Number(
-                  new FormData(event.currentTarget).get(param),
-                );
-                if (Number.isSafeInteger(page) && page >= 1) onPageChange(page);
-                event.currentTarget.reset();
-              }
-            : undefined
-        }
-        className="flex items-center gap-2 max-sm:hidden"
-      >
-        {[...base.searchParams].map(([name, value]) => (
-          <input key={name} type="hidden" name={name} value={value} />
-        ))}
-        <label htmlFor={box} className="text-text-subtle text-sm">
-          Go to
-        </label>
-        <input
-          id={box}
-          type="number"
-          name={param}
-          min={1}
-          max={more ? undefined : pageCount}
-          placeholder="#"
-          aria-label="Page number"
-          required
-          className={classNames(
-            fieldSurface,
-            fieldInteraction,
-            "peer h-8 w-10 cursor-text [appearance:textfield] px-1 text-center tabular-nums [&::-webkit-inner-spin-button]:appearance-none",
-          )}
-        />
-        {/* Lights up and takes clicks once the box holds a page it can go to; empty or out of range, it stays dim. */}
-        <button
-          type="submit"
-          className="border-border bg-bg text-text-subtle peer-valid:border-accent/40 peer-valid:bg-accent-soft peer-valid:text-accent peer-valid:hover:bg-accent/20 h-8 rounded-md border px-3 text-sm font-bold transition-colors duration-(--duration-fast) peer-invalid:pointer-events-none"
+      {showJump && (
+        <Form
+          action={base.pathname}
+          scroll={false}
+          prefetch={false}
+          onSubmit={
+            onPageChange
+              ? (event) => {
+                  event.preventDefault();
+                  const page = Number(
+                    new FormData(event.currentTarget).get(param),
+                  );
+                  if (Number.isSafeInteger(page) && page >= 1)
+                    onPageChange(page);
+                  event.currentTarget.reset();
+                }
+              : undefined
+          }
+          className="flex items-center gap-2 max-sm:hidden"
         >
-          Go
-        </button>
-      </Form>
+          {[...base.searchParams].map(([name, value]) => (
+            <input key={name} type="hidden" name={name} value={value} />
+          ))}
+          <label htmlFor={box} className="text-text-subtle text-sm">
+            Go to
+          </label>
+          <input
+            id={box}
+            type="number"
+            name={param}
+            min={1}
+            max={more ? undefined : pageCount}
+            placeholder="#"
+            aria-label="Page number"
+            required
+            className={classNames(
+              fieldSurface,
+              fieldInteraction,
+              "peer h-8 w-10 cursor-text [appearance:textfield] px-1 text-center tabular-nums [&::-webkit-inner-spin-button]:appearance-none",
+            )}
+          />
+          {/* Lights up and takes clicks once the box holds a page it can go to; empty or out of range, it stays dim. */}
+          <button
+            type="submit"
+            className="border-border bg-bg text-text-subtle peer-valid:border-accent/40 peer-valid:bg-accent-soft peer-valid:text-accent peer-valid:hover:bg-accent/20 h-8 rounded-md border px-3 text-sm font-bold transition-colors duration-(--duration-fast) peer-invalid:pointer-events-none"
+          >
+            Go
+          </button>
+        </Form>
+      )}
     </nav>
   );
 }

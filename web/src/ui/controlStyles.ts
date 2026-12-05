@@ -4,6 +4,8 @@ export const fieldSurface =
 export const fieldInteraction =
   "placeholder:text-text-subtle hover:border-border-strong focus:border-border-strong transition-colors duration-(--duration-fast) focus:outline-hidden";
 
+export const accentButtonHover = "hover:bg-accent-hover hover:text-bg";
+
 export const dropdownHover =
   "hover:bg-[color-mix(in_srgb,var(--color-bg),var(--color-text)_2%)]";
 

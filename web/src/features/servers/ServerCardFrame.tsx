@@ -2,6 +2,7 @@ import { ArrowRight } from "lucide-react";
 import type { ReactNode } from "react";
 import type { Schemas } from "@/api/client";
 import { classNames } from "@/ui/classNames";
+import { accentButtonHover } from "@/ui/controlStyles";
 import { Link } from "@/ui/Link";
 import { connectHref } from "./serverAddressFormat";
 
@@ -30,30 +31,32 @@ export function ServerCardFrame({
   return (
     <div
       className={classNames(
-        "border-border bg-surface hover:border-border-strong group relative overflow-hidden rounded-xl border transition-colors duration-(--duration-fast)",
+        "border-border bg-surface hover:border-border-strong group relative isolate overflow-hidden rounded-xl border transition-colors duration-(--duration-fast)",
         className,
       )}
     >
       {server.map_image && (
-        // Map images are pre-sized by the file host.
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={server.map_image.thumbnail_url}
-          alt=""
-          loading={eager ? "eager" : "lazy"}
-          style={{ objectPosition: `50% ${server.map_image.focus}%` }}
-          className={classNames(
-            "absolute inset-0 size-full object-cover",
-            server.online
-              ? "opacity-90 transition duration-(--duration-slow) ease-(--ease-out) group-hover:opacity-100 motion-safe:group-hover:scale-105"
-              : "opacity-25 grayscale",
+        <div aria-hidden className="pointer-events-none absolute inset-0">
+          {/* Map images are pre-sized by the file host. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={server.map_image.thumbnail_url}
+            alt=""
+            loading={eager ? "eager" : "lazy"}
+            style={{ objectPosition: `50% ${server.map_image.focus}%` }}
+            className={classNames(
+              "absolute inset-0 size-full object-cover",
+              server.online
+                ? "transition-transform duration-(--duration-slow) ease-(--ease-out) motion-safe:group-hover:scale-105"
+                : "opacity-25 grayscale",
+            )}
+          />
+          {server.online && (
+            <span className="bg-bg/25 absolute inset-0 transition-colors duration-(--duration-base) group-hover:bg-transparent" />
           )}
-        />
+          <span className="from-surface/95 via-surface/60 absolute inset-0 bg-linear-to-r to-transparent" />
+        </div>
       )}
-      <span
-        aria-hidden
-        className="from-surface/95 via-surface/60 absolute inset-0 bg-linear-to-r to-transparent"
-      />
       {mapHref ? (
         <Link
           href={mapHref}
@@ -86,7 +89,8 @@ export function ServerJoin({
       href={connectHref(server)}
       aria-label={`Join ${server.hostname}`}
       className={classNames(
-        "bg-surface/90 border-border-strong text-text hover:bg-accent hover:border-accent hover:text-on-accent focus-visible:ring-accent group/join pointer-events-auto relative z-10 flex shrink-0 items-center justify-center gap-1.5 rounded-lg border text-xs font-semibold shadow-sm backdrop-blur-sm transition-colors duration-(--duration-fast) focus-visible:ring-2 focus-visible:outline-none",
+        "bg-surface/90 border-border-strong text-text hover:border-accent-hover focus-visible:ring-accent group/join pointer-events-auto relative z-10 flex shrink-0 items-center justify-center gap-1.5 rounded-lg border text-xs font-semibold shadow-sm backdrop-blur-sm transition-colors duration-(--duration-fast) focus-visible:ring-2 focus-visible:outline-none",
+        accentButtonHover,
         compact ? "h-7 w-16" : "h-8 px-3",
       )}
     >

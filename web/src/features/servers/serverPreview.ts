@@ -132,12 +132,6 @@ export function serverPreview() {
     whitelist: true,
     players: 2,
   });
-  const staffOnly = example({
-    ip: "192.0.2.44",
-    hostname: "North America · Testing",
-    connected: false,
-  });
-  const listedAt = new Date(now - 86_400_000).toISOString();
   const preview: ServerPreview = {
     rosters: {
       [serverAddress(full)]: { state: "loaded", players: people },
@@ -149,23 +143,7 @@ export function serverPreview() {
       [serverAddress(practice)]: { state: "loaded", players: [] },
       [serverAddress(rosterError)]: { state: "failed" },
       [serverAddress(whitelist)]: { state: "loaded", players: people.slice(2) },
-      [serverAddress(staffOnly)]: { state: "loaded", players: [] },
     },
-    staffCases: [
-      {
-        address: serverAddress(staffOnly),
-        server: staffOnly,
-        report: {
-          compliant: false,
-          problems: ["Ruleset version differs"],
-          plugin_version: "0.0.0",
-          sourcemod_version: "1.12",
-          shavit_version: "3.3",
-          plugins: [],
-        },
-      },
-      { address: "192.0.2.50:27015", listing: { listed_at: listedAt } },
-    ],
   };
 
   function activity(
@@ -178,11 +156,17 @@ export function serverPreview() {
     return {
       range,
       bucket_minutes: bucket,
-      points: Array.from({ length: count }, (_, i) => ({
-        at: new Date(end - (count - i) * ms).toISOString(),
-        servers: 4 + (i % 11 > 3 ? 2 : 0),
-        players: Math.round(7 + 4 * Math.sin(i / 7) + 2 * Math.cos(i / 2.8)),
-      })),
+      points: Array.from({ length: count }, (_, i) => {
+        const players = Math.round(
+          7 + 4 * Math.sin(i / 7) + 2 * Math.cos(i / 2.8),
+        );
+        return {
+          at: new Date(end - (count - i) * ms).toISOString(),
+          servers: 4 + (i % 11 > 3 ? 2 : 0),
+          players,
+          peak_players: range === "year" && i < count - 30 ? null : players + 3,
+        };
+      }),
     };
   }
 

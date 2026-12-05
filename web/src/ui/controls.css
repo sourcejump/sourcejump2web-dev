@@ -4,6 +4,10 @@
     appearance: base-select;
   }
 
+  .form-select {
+    align-items: center;
+  }
+
   .form-select::picker(select) {
     @apply border-border-strong bg-bg text-text shadow-popover mt-1 overflow-y-auto rounded-lg border p-1 text-sm;
   }

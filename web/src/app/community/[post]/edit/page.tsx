@@ -12,8 +12,7 @@ export default function EditPostPage({
   params,
 }: PageProps<"/community/[post]/edit">) {
   return (
-    <Page className="gap-6" width="narrow">
-      <h1 className="sr-only">Edit post</h1>
+    <Page className="gap-6">
       {params.then(({ post }) => (
         <WritePost path={decodeURIComponent(post)} />
       ))}

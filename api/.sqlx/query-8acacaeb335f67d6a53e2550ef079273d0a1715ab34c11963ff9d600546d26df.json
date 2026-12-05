@@ -1,0 +1,12 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM server_activity_peaks WHERE day < (now() AT TIME ZONE 'UTC')::date - 400",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": []
+  },
+  "hash": "8acacaeb335f67d6a53e2550ef079273d0a1715ab34c11963ff9d600546d26df"
+}

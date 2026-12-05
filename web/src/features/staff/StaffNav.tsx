@@ -20,7 +20,10 @@ export function StaffNav({
 
   return (
     <>
-      <nav aria-label="Staff" className="hidden w-48 shrink-0 lg:block">
+      <nav
+        aria-label="Staff"
+        className="border-border bg-surface hidden w-44 shrink-0 self-start rounded-xl border p-2 lg:block"
+      >
         <ul className="flex flex-col gap-1">
           {sections.map(({ href, label, icon: Icon }) => {
             const isCurrent = current?.href === href;

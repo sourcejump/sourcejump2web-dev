@@ -32,7 +32,7 @@ export function DescriptionForm({
   }
 
   return (
-    <form onSubmit={save} className="flex flex-col gap-2">
+    <form onSubmit={save} className="flex flex-1 flex-col gap-2">
       <label htmlFor={`description-${map}`} className="sr-only">
         Description
       </label>
@@ -42,7 +42,7 @@ export function DescriptionForm({
         onChange={(event) => setText(event.target.value)}
         maxLength={MAX_CHARS}
         placeholder="Who made it, what it's like, anything players should know."
-        className="min-h-24"
+        className="flex-1"
       />
       <div className="flex items-center justify-between gap-3">
         <span className="text-text-subtle text-xs tabular-nums">

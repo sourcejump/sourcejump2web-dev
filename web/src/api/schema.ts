@@ -397,6 +397,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/players/{player}/background": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["put_background"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/players/{player}/details": {
         parameters: {
             query?: never;
@@ -457,6 +473,22 @@ export interface paths {
         };
         /** Valid runs finished by the player on one UTC day, newest first. */
         get: operations["player_day_runs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/players/{player}/showcase": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_showcase"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1202,6 +1234,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/staff/players/{player}/badges": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["award_badge"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/staff/players/{player}/badges/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["remove_badge"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/staff/players/{player}/bans": {
         parameters: {
             query?: never;
@@ -1529,6 +1593,13 @@ export interface components {
             at: string;
             /**
              * Format: int32
+             * @description Highest observed simultaneous player count across listed servers. Counts the latest heartbeat per
+             *     server within 15 minutes. Sampled every five minutes up to a month, and also at heartbeats for daily
+             *     peaks after migration. Null for UTC days older than the available peak history.
+             */
+            peak_players?: number | null;
+            /**
+             * Format: int32
              * @description The average player count of each of those servers during the bucket, summed.
              */
             players: number;
@@ -1549,6 +1620,20 @@ export interface components {
          * @enum {string}
          */
         Aspect: "4:3" | "5:4" | "16:10" | "16:9" | "21:9" | "32:9";
+        AwardBadgeInput: {
+            icon: components["schemas"]["BadgeIcon"];
+            reason: string;
+            title: string;
+        };
+        BackgroundInput: {
+            /**
+             * Format: int64
+             * @description ID of an existing SourceJump map screenshot. Null restores the default.
+             */
+            image_id?: number | null;
+        };
+        /** @enum {string} */
+        BadgeIcon: "badge" | "star" | "medal" | "trophy";
         /** @description A ban, as staff see it. */
         Ban: {
             /** @description Whether it's in force now: not lifted, and its end hasn't passed. */
@@ -2665,6 +2750,10 @@ export interface components {
              */
             total: number;
         };
+        PlayerShowcase: {
+            background?: components["schemas"]["ProfileBackground"] | null;
+            badges: components["schemas"]["ProfileBadge"][];
+        };
         /** @description What the player has done in one style. */
         PlayerStyle: {
             bonus_standing?: components["schemas"]["StyleStanding"] | null;
@@ -2876,6 +2965,16 @@ export interface components {
             reason: string;
             /** @description Privileges to take away. Any but `manage_privileges`. */
             revoke?: components["schemas"]["Privilege"][];
+        };
+        ProfileBackground: {
+            image: components["schemas"]["MapImage"];
+            map: string;
+        };
+        ProfileBadge: {
+            icon: components["schemas"]["BadgeIcon"];
+            /** Format: int64 */
+            id: number;
+            title: string;
         };
         PublishZonesRequest: {
             /**
@@ -3098,6 +3197,9 @@ export interface components {
             hidden_by?: components["schemas"]["PlayerRef"] | null;
             /** @description Why staff removed it. None when its author did. */
             reason?: string | null;
+        };
+        RemoveBadgeInput: {
+            reason: string;
         };
         /**
          * Format: binary
@@ -3490,7 +3592,7 @@ export interface components {
          *     the staff tools grow.
          * @enum {string}
          */
-        StaffAction: "grant_privileges" | "revoke_privileges" | "issue_key" | "revoke_key" | "replace_key" | "list_server" | "unlist_server" | "mark_server_whitelist" | "mark_server_public" | "publish_ruleset" | "publish_policy" | "set_tier" | "set_map_image" | "add_map_image" | "remove_map_image" | "order_map_images" | "set_banner_focus" | "set_map_description" | "set_map_release" | "publish_zones" | "upload_viewer_file" | "invalidate_run" | "invalidate_player_runs" | "invalidate_key_runs" | "invalidate_server_runs" | "restore_run" | "restore_runs" | "ban_player" | "lift_ban" | "hide_post" | "restore_post" | "edit_post" | "edit_player_details" | "hide_run_comment" | "restore_run_comment";
+        StaffAction: "grant_privileges" | "award_profile_badge" | "remove_profile_badge" | "revoke_privileges" | "issue_key" | "revoke_key" | "replace_key" | "list_server" | "unlist_server" | "mark_server_whitelist" | "mark_server_public" | "publish_ruleset" | "publish_policy" | "set_tier" | "set_map_image" | "add_map_image" | "remove_map_image" | "order_map_images" | "set_banner_focus" | "set_map_description" | "set_map_release" | "publish_zones" | "upload_viewer_file" | "invalidate_run" | "invalidate_player_runs" | "invalidate_key_runs" | "invalidate_server_runs" | "restore_run" | "restore_runs" | "ban_player" | "lift_ban" | "hide_post" | "restore_post" | "edit_post" | "edit_player_details" | "hide_run_comment" | "restore_run_comment";
         StaffLog: {
             /** @description Newest first. */
             entries: components["schemas"]["StaffLogEntry"][];
@@ -4552,6 +4654,54 @@ export interface operations {
             };
         };
     };
+    put_background: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The signed-in player */
+                player: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BackgroundInput"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     update_player_details: {
         parameters: {
             query?: never;
@@ -4753,6 +4903,36 @@ export interface operations {
                 };
             };
             /** @description Not a SteamID or UTC date */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    get_showcase: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description SteamID64, SteamID2 or SteamID3 */
+                player: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlayerShowcase"];
+                };
+            };
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -7179,6 +7359,122 @@ export interface operations {
                 };
             };
             /** @description Not a SteamID */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    award_badge: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The recipient's SteamID */
+                player: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AwardBadgeInput"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileBadge"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    remove_badge: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The recipient's SteamID */
+                player: string;
+                /** @description Badge ID */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RemoveBadgeInput"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
             422: {
                 headers: {
                     [name: string]: unknown;

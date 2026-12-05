@@ -21,32 +21,39 @@ type Form = Record<(typeof detailFields)[number]["key"], string> & {
   country: string;
 };
 
-export function EditDetails({
+type DetailsEditorProps = {
+  player: Schemas["PlayerProfile"];
+  countries: { code: string; name: string }[];
+  staff: boolean;
+};
+
+export function EditDetails(
+  props: DetailsEditorProps & { hasDetails: boolean },
+) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button size="sm" onClick={() => setOpen(true)}>
+        <Pencil aria-hidden />
+        {props.hasDetails || props.staff ? "Edit details" : "Add details"}
+      </Button>
+      {open && <EditDetailsDialog {...props} onClose={() => setOpen(false)} />}
+    </>
+  );
+}
+
+export function EditDetailsDialog({
   player,
   countries,
   staff,
-  hasDetails,
-}: {
-  player: Schemas["PlayerProfile"];
-  /** The countries the API accepts, named and in the order to list them. */
-  countries: { code: string; name: string }[];
-  /** Changing someone else's, as staff. */
-  staff: boolean;
-  hasDetails: boolean;
-}) {
+  onClose,
+}: DetailsEditorProps & { onClose: () => void }) {
   const router = useRouter();
   const formId = useId();
-  const [open, setOpen] = useState(false);
   const [form, setForm] = useState<Form>(() => initial(player));
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  function openDialog() {
-    setForm(initial(player));
-    setError(null);
-    setOpen(true);
-  }
 
   const set = (key: keyof Form) => (value: string) =>
     setForm((current) => ({ ...current, [key]: value }));
@@ -84,8 +91,7 @@ export function EditDetails({
       );
       return;
     }
-    setOpen(false);
-    setReason("");
+    onClose();
     router.refresh();
   }
 
@@ -105,106 +111,93 @@ export function EditDetails({
   );
 
   return (
-    <>
-      <Button size="sm" onClick={openDialog}>
-        <Pencil aria-hidden />
-        {hasDetails || staff ? "Edit details" : "Add details"}
-      </Button>
-      <Dialog
-        open={open}
-        onClose={() => setOpen(false)}
-        title={staff ? `${player.name}'s details` : "Your details"}
-        footer={
-          <>
-            <Button variant="ghost" onClick={() => setOpen(false)}>
-              Cancel
-            </Button>
-            <Button
-              variant="primary"
-              type="submit"
-              form={formId}
-              disabled={busy}
-            >
-              {busy ? "Saving…" : "Save"}
-            </Button>
-          </>
-        }
+    <Dialog
+      open
+      onClose={onClose}
+      title={staff ? `${player.name}'s details` : "Your details"}
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button variant="primary" type="submit" form={formId} disabled={busy}>
+            {busy ? "Saving…" : "Save"}
+          </Button>
+        </>
+      }
+    >
+      <form
+        id={formId}
+        onSubmit={save}
+        className="grid grid-cols-1 gap-4 sm:grid-cols-2"
       >
-        <form
-          id={formId}
-          onSubmit={save}
-          className="grid grid-cols-1 gap-4 sm:grid-cols-2"
-        >
-          <Field label="Country" wide>
-            <Select
-              value={form.country}
-              onChange={(event) => set("country")(event.target.value)}
-            >
-              <option value="">From Steam</option>
-              {countries.map(({ code, name }) => (
-                <option key={code} value={code}>
-                  {name}
-                </option>
-              ))}
-            </Select>
-          </Field>
-          {textField("mouse", "Your mouse")}
-          {textField("mouse_pad", "Your mouse pad")}
-          <Field label={label("dpi")}>
+        <Field label="Country" wide>
+          <Select
+            value={form.country}
+            onChange={(event) => set("country")(event.target.value)}
+          >
+            <option value="">From Steam</option>
+            {countries.map(({ code, name }) => (
+              <option key={code} value={code}>
+                {name}
+              </option>
+            ))}
+          </Select>
+        </Field>
+        {textField("mouse", "Your mouse")}
+        {textField("mouse_pad", "Your mouse pad")}
+        <Field label={label("dpi")}>
+          <Input
+            type="number"
+            inputMode="numeric"
+            min={50}
+            max={64000}
+            step={1}
+            value={form.dpi}
+            onChange={(event) => set("dpi")(event.target.value)}
+            placeholder="800"
+          />
+        </Field>
+        <Field label={label("sensitivity")}>
+          <Input
+            type="number"
+            inputMode="decimal"
+            min={0.0001}
+            max={100}
+            step="any"
+            value={form.sensitivity}
+            onChange={(event) => set("sensitivity")(event.target.value)}
+            placeholder="In-game, e.g. 1.5"
+          />
+        </Field>
+        {textField("keyboard", "Your keyboard")}
+        {textField("monitor", "Your monitor")}
+        <Field label={label("aspect")}>
+          <Select
+            value={form.aspect}
+            onChange={(event) => set("aspect")(event.target.value)}
+          >
+            <option value="">Not set</option>
+            {ASPECTS.map((aspect) => (
+              <option key={aspect} value={aspect}>
+                {aspect}
+              </option>
+            ))}
+          </Select>
+        </Field>
+        {staff && (
+          <Field label="Reason, for staff only" wide>
             <Input
-              type="number"
-              inputMode="numeric"
-              min={50}
-              max={64000}
-              step={1}
-              value={form.dpi}
-              onChange={(event) => set("dpi")(event.target.value)}
-              placeholder="800"
+              value={reason}
+              onChange={(event) => setReason(event.target.value)}
+              maxLength={500}
+              required
             />
           </Field>
-          <Field label={label("sensitivity")}>
-            <Input
-              type="number"
-              inputMode="decimal"
-              min={0.0001}
-              max={100}
-              step="any"
-              value={form.sensitivity}
-              onChange={(event) => set("sensitivity")(event.target.value)}
-              placeholder="In-game, e.g. 1.5"
-            />
-          </Field>
-          {textField("keyboard", "Your keyboard")}
-          {textField("monitor", "Your monitor")}
-          <Field label={label("aspect")}>
-            <Select
-              value={form.aspect}
-              onChange={(event) => set("aspect")(event.target.value)}
-            >
-              <option value="">Not set</option>
-              {ASPECTS.map((aspect) => (
-                <option key={aspect} value={aspect}>
-                  {aspect}
-                </option>
-              ))}
-            </Select>
-          </Field>
-          {staff && (
-            <Field label="Reason, for staff only" wide>
-              <Input
-                value={reason}
-                onChange={(event) => setReason(event.target.value)}
-                maxLength={500}
-                required
-              />
-            </Field>
-          )}
-          {error && (
-            <p className="text-danger text-sm sm:col-span-2">{error}</p>
-          )}
-        </form>
-      </Dialog>
-    </>
+        )}
+        {error && <p className="text-danger text-sm sm:col-span-2">{error}</p>}
+      </form>
+    </Dialog>
   );
 }
 

@@ -83,6 +83,7 @@ export function RecentRunTable({
               : currentGap >= 0
                 ? currentGap
                 : null;
+          const firstRecord = run.world_record && run.gap == null;
           const gapLabel = currentRecord
             ? "Improvement over the previous world record"
             : currentTime != null
@@ -184,7 +185,16 @@ export function RecentRunTable({
                       {formatTime(run.time)}
                     </span>
                   </RunLink>
-                  {gap != null && <Gap gap={gap} label={gapLabel} />}
+                  {firstRecord ? (
+                    <span
+                      className="text-success shrink-0 text-xs font-bold"
+                      data-tooltip="First world record on this board"
+                    >
+                      NEW
+                    </span>
+                  ) : (
+                    gap != null && <Gap gap={gap} label={gapLabel} />
+                  )}
                 </div>
               </TableCell>
               <ReplayCell runId={run.run_id} hasReplay={run.has_replay} />

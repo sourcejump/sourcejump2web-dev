@@ -129,7 +129,7 @@ export function ViewerFileCard({
       >
         {work === null ? (
           <>
-            <span className="text-text-muted">
+            <span className="text-text-muted wrap-anywhere">
               Drop {map}.bsp or {map}.bsp.bz2 here, from the game&apos;s{" "}
               <code>cstrike/maps</code> or <code>cstrike/download/maps</code>{" "}
               folder.
