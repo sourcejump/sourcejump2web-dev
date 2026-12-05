@@ -578,7 +578,7 @@
           {
             "name": "q",
             "in": "query",
-            "description": "Part of a map name. Case doesn't matter, and spaces stand for underscores. The map of exactly that\nname comes first, then maps with a word starting with it, then other matches, each in the chosen\nsort; near misses for a typo come last, closest first.",
+            "description": "Part of a map name. Case doesn't matter, and spaces stand for underscores. The map of exactly that\nname comes first, then maps with a word starting with it, then other matches, each in the chosen\nsort; near misses for a typo come last, closest first. At most 80 characters.",
             "required": false,
             "schema": {
               "type": [
@@ -728,7 +728,7 @@
             }
           },
           "422": {
-            "description": "Limit or offset out of range, a `player` that isn't a SteamID, or `completed` without `player`",
+            "description": "Limit or offset out of range, a search longer than 80 characters, a `player` that isn't a SteamID, or `completed` without `player`",
             "content": {
               "application/json": {
                 "schema": {
@@ -1203,7 +1203,7 @@
           {
             "name": "q",
             "in": "query",
-            "description": "A case-insensitive name substring, or a Steam ID in any form. Leave out for recently active players.\nExact names come first, then names starting with the search, then names containing it.",
+            "description": "A case-insensitive name substring, or a Steam ID in any form. Leave out for recently active players.\nExact names come first, then names starting with the search, then names containing it. At most 80\ncharacters.",
             "required": false,
             "schema": {
               "type": [
@@ -1249,7 +1249,7 @@
             }
           },
           "422": {
-            "description": "Limit or cursor not valid",
+            "description": "Limit, cursor or search not valid",
             "content": {
               "application/json": {
                 "schema": {
@@ -1568,7 +1568,7 @@
           {
             "name": "q",
             "in": "query",
-            "description": "Only maps whose name contains this, as the map list searches (spaces match underscores). No near misses.",
+            "description": "Only maps whose name contains this, as the map list searches (spaces match underscores). No near misses.\nAt most 80 characters.",
             "required": false,
             "schema": {
               "type": [
@@ -1599,7 +1599,7 @@
             }
           },
           "422": {
-            "description": "Not a SteamID, or not a valid limit or cursor",
+            "description": "Not a SteamID, or not a valid limit, cursor or search",
             "content": {
               "application/json": {
                 "schema": {
@@ -4045,7 +4045,7 @@
           {
             "name": "q",
             "in": "query",
-            "description": "Part of a map name.",
+            "description": "Part of a map name. At most 80 characters.",
             "required": false,
             "schema": {
               "type": [
@@ -4102,6 +4102,16 @@
           },
           "403": {
             "description": "Needs manage_maps or manage_zones",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Search longer than 80 characters",
             "content": {
               "application/json": {
                 "schema": {
