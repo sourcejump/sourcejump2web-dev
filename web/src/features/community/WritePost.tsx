@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { api } from "@/api/client";
 import { signedInPlayer } from "@/features/auth/signedInPlayer";
 import { Card } from "@/ui/Card";
+import { BackToCommunity } from "./PostContent";
 import { PostForm } from "./PostForm";
 import { canChange, canPost } from "./posts";
 
@@ -19,23 +20,27 @@ export async function WritePost({ path }: { path?: string }) {
   if (path && result?.response.status === 404) notFound();
   const post = result?.data;
   if (path && !post) {
-    return <p>This post couldn&apos;t be loaded. Try again in a moment.</p>;
+    return (
+      <WriteUnavailable editing>
+        {"This post couldn't be loaded. Try again in a moment."}
+      </WriteUnavailable>
+    );
   }
   if (!me) {
     return (
-      <Card className="text-text-muted">
+      <WriteUnavailable editing={!!path}>
         Sign in with Steam to write posts.
-      </Card>
+      </WriteUnavailable>
     );
   }
   const allowed = post ? canChange(me, post) : canPost(me);
   if (!allowed) {
     return (
-      <Card className="text-text-muted">
+      <WriteUnavailable editing={!!path}>
         {post
           ? "Only this post's author or staff can change it."
           : "Posting is open to players staff have allowed to post."}
-      </Card>
+      </WriteUnavailable>
     );
   }
   return (
@@ -43,5 +48,23 @@ export async function WritePost({ path }: { path?: string }) {
       post={post}
       asStaff={!!post && post.author.steamid64 !== me.steamid64}
     />
+  );
+}
+
+function WriteUnavailable({
+  editing,
+  children,
+}: {
+  editing: boolean;
+  children: string;
+}) {
+  return (
+    <div className="flex flex-col gap-4">
+      <BackToCommunity />
+      <h1 className="font-display text-3xl font-bold">
+        {editing ? "Edit post" : "New post"}
+      </h1>
+      <Card className="text-text-muted self-start">{children}</Card>
+    </div>
   );
 }

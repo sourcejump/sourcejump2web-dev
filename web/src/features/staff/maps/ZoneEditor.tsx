@@ -220,6 +220,8 @@ export function ZoneEditor({
   const [phase, setPhase] = useState<Phase>({ kind: "loading" });
   const [reviewing, setReviewing] = useState(false);
   const viewRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLDivElement>(null);
+  const docked = Boolean(edit && !fullscreen);
   // The wheel's height steps are in the grid's units; the session's handlers are made once, so they read it here.
   const gridRef = useRef(grid);
   useEffect(() => {
@@ -232,7 +234,7 @@ export function ZoneEditor({
     let canvas: HTMLCanvasElement | undefined;
     (async () => {
       const { startZoneEditor } = await import("./zoneEditorSession");
-      const view = viewRef.current;
+      const view = canvasRef.current;
       if (!view || abort.signal.aborted) return;
       // Each session gets a canvas of its own: disposing a renderer loses its WebGL context for good, and a
       // canvas React kept across a remount or a navigation would hand the next session that dead context.
@@ -319,8 +321,12 @@ export function ZoneEditor({
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    // Typing a value in the panel isn't a command.
-    if ((event.target as HTMLElement).closest("input")) return;
+    if (
+      (event.target as HTMLElement).closest(
+        "input, textarea, select, button, a, [role=menuitem]",
+      )
+    )
+      return;
     if (textureCap.onKey(event)) event.preventDefault();
     else if (!edit) return;
     else if (event.key === "Escape") dispatch({ kind: "cancel" });
@@ -351,37 +357,47 @@ export function ZoneEditor({
         ref={viewRef}
         tabIndex={-1}
         onKeyDown={onKeyDown}
-        style={
-          fullscreen
-            ? undefined
-            : {
-                aspectRatio: "2.2 / 1",
-                minHeight: "12rem",
-                maxHeight: "min(65vh, 35rem)",
-              }
-        }
+        style={fullscreen || docked ? undefined : VIEWPORT_SIZE}
         className={classNames(
-          "bg-bg relative w-full overflow-hidden outline-none",
-          fullscreen ? "h-full" : "border-border rounded-lg border",
-          state.adding && "cursor-crosshair",
+          "relative w-full outline-none",
+          docked
+            ? "grid min-w-0 grid-cols-1 items-start gap-3 xl:grid-cols-4"
+            : "bg-bg overflow-hidden",
+          fullscreen && "h-full",
+          !fullscreen && !docked && "border-border rounded-lg border",
+          !docked && state.adding && "cursor-crosshair",
         )}
       >
-        {phase.kind === "loading" && (
-          <div className="text-text-muted absolute inset-0 flex items-center justify-center gap-2 text-sm">
-            <LoaderCircle className="size-4 animate-spin" />
-            Loading the map
-          </div>
-        )}
-        {phase.kind === "failed" && (
-          <div className="absolute inset-0 flex items-center justify-center p-6 text-center text-sm">
-            {phase.message}
-          </div>
-        )}
-        {textureCap.label}
+        <div
+          ref={canvasRef}
+          style={docked ? VIEWPORT_SIZE : undefined}
+          className={
+            docked
+              ? classNames(
+                  "border-border bg-bg relative w-full min-w-0 overflow-hidden rounded-lg xl:col-span-3 xl:col-start-1 xl:row-start-1",
+                  state.adding && "cursor-crosshair",
+                )
+              : "absolute inset-0"
+          }
+        >
+          {phase.kind === "loading" && (
+            <div className="text-text-muted absolute inset-0 flex items-center justify-center gap-2 text-sm">
+              <LoaderCircle className="size-4 animate-spin" />
+              Loading the map
+            </div>
+          )}
+          {phase.kind === "failed" && (
+            <div className="absolute inset-0 flex items-center justify-center p-6 text-center text-sm">
+              {phase.message}
+            </div>
+          )}
+          {textureCap.label}
+        </div>
         {session && (
           <>
             {edit ? (
               <Steps
+                docked={docked}
                 adding={state.adding}
                 placing={state.placing}
                 refused={state.refused}
@@ -439,6 +455,7 @@ export function ZoneEditor({
               </div>
             )}
             <ZoneList
+              docked={docked}
               zones={state.zones.filter((zone) => zone.track === track)}
               selected={state.selected}
               adding={state.adding}
@@ -495,9 +512,10 @@ export function ZoneEditor({
             />
             <div
               className={classNames(
-                PANEL,
-                "bottom-3 flex flex-wrap items-center gap-2 text-xs",
-                edit ? "left-3" : "right-3",
+                "flex flex-wrap items-center gap-2 text-xs",
+                docked
+                  ? `${DOCK} xl:col-span-3 xl:col-start-1 xl:row-start-3`
+                  : `${PANEL} bottom-3 ${edit ? "left-3" : "right-3"}`,
               )}
             >
               {edit && (
@@ -537,8 +555,10 @@ export function ZoneEditor({
             {edit && (
               <div
                 className={classNames(
-                  PANEL,
-                  "right-3 bottom-3 flex items-center gap-2",
+                  "flex flex-wrap items-center gap-2",
+                  docked
+                    ? `${DOCK} xl:col-span-3 xl:col-start-1 xl:row-start-4`
+                    : `${PANEL} right-3 bottom-3`,
                 )}
               >
                 <span className="text-text-muted text-xs">
@@ -590,7 +610,13 @@ function Keycap({ children }: { children: string }) {
   );
 }
 
+const VIEWPORT_SIZE = {
+  aspectRatio: "2.2 / 1",
+  minHeight: "12rem",
+  maxHeight: "min(65vh, 35rem)",
+};
 const PANEL = "bg-surface border-border absolute rounded-md border p-3 text-sm";
+const DOCK = "bg-surface border-border min-w-0 rounded-lg border p-3 text-sm";
 
 const MOVING =
   "WASD move · Q/E up or down · right-drag to look · scroll to move.";
@@ -609,10 +635,12 @@ const STEPS = {
 
 /** What to do next while a zone is being drawn. */
 function Steps({
+  docked,
   adding,
   placing,
   refused,
 }: {
+  docked: boolean;
   adding: Adding | null;
   placing: Placing;
   refused: boolean;
@@ -621,8 +649,10 @@ function Steps({
     return (
       <div
         className={classNames(
-          PANEL,
-          "top-3 left-3 flex max-w-72 flex-col gap-1.5",
+          "flex flex-col gap-1.5",
+          docked
+            ? `${DOCK} xl:col-span-3 xl:col-start-1 xl:row-start-2`
+            : `${PANEL} top-3 left-3 max-w-72`,
         )}
       >
         <p className="text-text">
@@ -639,7 +669,14 @@ function Steps({
       ? steps.length - 1
       : ["first", "second", "height"].indexOf(placing.step);
   return (
-    <div className={classNames(PANEL, "motion-enter top-3 left-3 w-72")}>
+    <div
+      className={classNames(
+        "motion-enter",
+        docked
+          ? `${DOCK} xl:col-span-3 xl:col-start-1 xl:row-start-2`
+          : `${PANEL} top-3 left-3 w-72`,
+      )}
+    >
       <p className="text-text mb-1.5 text-xs font-semibold">
         {adding.replacing ? "Redraw" : "New"} {kind.label.toLowerCase()} ·{" "}
         {trackName(adding.track)}
@@ -683,6 +720,7 @@ interface ZoneEdits {
 /** One track's zones, picked with the track switch above them. Picking one shows it; while editing, a picked
  * zone can also be redrawn, deleted, or have its value set. */
 function ZoneList({
+  docked,
   zones,
   selected,
   adding,
@@ -693,6 +731,7 @@ function ZoneList({
   editing,
   addMenu,
 }: {
+  docked: boolean;
   zones: Zone[];
   selected: Zone | null;
   adding: Adding | null;
@@ -706,10 +745,12 @@ function ZoneList({
   return (
     <div
       className={classNames(
-        PANEL,
-        "top-3 right-3 flex max-h-3/4 w-fit max-w-full flex-col gap-2 overflow-y-auto",
+        "flex flex-col gap-2 overflow-y-auto",
+        docked
+          ? `${DOCK} max-h-96 xl:col-start-4 xl:row-span-4 xl:row-start-1`
+          : `${PANEL} top-3 right-3 max-h-3/4 w-fit max-w-full`,
       )}
-      style={{ maxWidth: "min(90vw, 32rem)" }}
+      style={docked ? undefined : { maxWidth: "min(90vw, 32rem)" }}
     >
       <Segmented
         label="Track"
@@ -776,7 +817,7 @@ function ZoneList({
                         onChange={(data) => editing.onValue(zone, data)}
                       />
                     )}
-                    <div className="flex gap-1">
+                    <div className="flex flex-wrap gap-1">
                       <Button
                         size="sm"
                         variant="ghost"

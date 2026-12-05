@@ -5,19 +5,17 @@ import { notFound } from "next/navigation";
 import type { Schemas } from "@/api/client";
 import { signedInPlayer } from "@/features/auth/signedInPlayer";
 import { getMap } from "@/features/maps/mapDetail";
-import { MapImage } from "@/features/maps/MapImage";
 import { RelativeDate } from "@/features/runs/RelativeDate";
-import { RunLink } from "@/features/runs/RunLink";
-import { formatTime } from "@/features/runs/time";
 import { getStaffPlayer } from "@/features/staff/players/staffPlayer";
 import { Avatar } from "@/ui/Avatar";
 import { Badge } from "@/ui/Badge";
 import { Flag } from "@/ui/Flag";
-import { Link } from "@/ui/Link";
-import { placementTextColor } from "@/ui/Medal";
 import { PathTabs } from "@/ui/PathTabs";
 import { getPlayer } from "./playerDetail";
-import { PlayerDetails } from "./PlayerDetails";
+import { PlayerDetails, countryOptions } from "./PlayerDetails";
+import { ProfileBadges } from "./ProfileBadges";
+import { FeaturedProfileMap, ProfileBanner } from "./ProfileBanner";
+import { getPlayerShowcase } from "./playerShowcase";
 
 export async function PlayerHeader({ steamid }: { steamid: string }) {
   const [result, me] = await Promise.all([
@@ -25,11 +23,14 @@ export async function PlayerHeader({ steamid }: { steamid: string }) {
     signedInPlayer(),
   ]);
   const profile = result?.data;
+  const ownsProfile = !!profile && me?.steamid64 === profile.steamid64;
   const featured = profile ? featuredBest(profile) : undefined;
   const manager = managesPlayers(me?.privileges);
-  const [staffResult, mapResult] = await Promise.all([
+  const [staffResult, mapResult, showcase, countries] = await Promise.all([
     manager ? getStaffPlayer(steamid) : undefined,
     featured ? getMap(featured.map) : undefined,
+    profile ? getPlayerShowcase(profile.steamid64) : undefined,
+    ownsProfile ? countryOptions() : [],
   ]);
   const staffView =
     staffResult && "data" in staffResult ? staffResult.data : undefined;
@@ -42,30 +43,19 @@ export async function PlayerHeader({ steamid }: { steamid: string }) {
   }
   const isOwn = me?.steamid64 === player.steamid64;
   const banned = staffView?.bans?.some((ban) => ban.active) ?? false;
-  const cover = mapResult?.data?.images[0];
+  const badges = showcase?.badges ?? [];
 
   return (
     <div className="border-border bg-surface overflow-hidden rounded-xl border">
-      <div className="relative isolate flex min-h-44 sm:min-h-48">
-        {cover && (
-          <>
-            <MapImage
-              image={cover}
-              size="banner"
-              priority
-              className="absolute inset-0"
-            />
-            <div
-              aria-hidden
-              className="from-bg via-bg/85 to-bg/20 pointer-events-none absolute inset-0 bg-linear-to-r"
-            />
-            <div
-              aria-hidden
-              className="from-bg/35 to-bg/10 pointer-events-none absolute inset-0 bg-linear-to-t via-transparent"
-            />
-          </>
-        )}
-        <header className="motion-enter relative flex w-full flex-wrap items-end justify-between gap-4 p-4 sm:p-5">
+      <ProfileBanner
+        key={`${player.steamid64}:${showcase?.background?.image.id ?? ""}`}
+        steamid={player.steamid64}
+        background={showcase?.background ?? null}
+        defaultMap={featured?.map}
+        defaultImage={mapResult?.data?.images[0]}
+        settings={ownsProfile ? { player: profile, countries } : undefined}
+      >
+        <header className="motion-enter relative mt-auto flex w-full flex-wrap items-end justify-between gap-4 p-4 sm:p-5">
           <div className="flex min-w-0 flex-1 items-center gap-3 sm:gap-4">
             <Avatar
               name={player.name}
@@ -108,32 +98,7 @@ export async function PlayerHeader({ steamid }: { steamid: string }) {
                   </span>
                 )}
               </div>
-              {featured && (
-                <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs leading-5">
-                  <span className="text-text-muted">Featured PB</span>
-                  <Link
-                    href={`/maps/${featured.map}?style=${featured.style}`}
-                    className="hover:text-accent min-w-0 font-semibold break-words"
-                  >
-                    {featured.map}
-                  </Link>
-                  <span className="inline-flex items-center gap-2">
-                    <span
-                      className={
-                        placementTextColor(featured.rank) ?? "text-text-muted"
-                      }
-                    >
-                      #{featured.rank}
-                    </span>
-                    <RunLink
-                      runId={featured.run_id}
-                      className="text-text tabular-nums decoration-white underline-offset-4 hover:underline focus-visible:underline"
-                    >
-                      {formatTime(featured.time)}
-                    </RunLink>
-                  </span>
-                </div>
-              )}
+              <FeaturedProfileMap />
             </div>
           </div>
           {/* A player SourceJump hasn't seen has no profile to switch to. */}
@@ -151,7 +116,8 @@ export async function PlayerHeader({ steamid }: { steamid: string }) {
             />
           )}
         </header>
-      </div>
+      </ProfileBanner>
+      {profile && <ProfileBadges badges={badges} />}
       {profile && <PlayerDetails player={profile} me={me} />}
     </div>
   );

@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        WITH logged AS (\n            INSERT INTO server_heartbeat_log (ip, port, players, received_at)\n            SELECT ip, port, $3, statement_timestamp()\n            FROM server_listings WHERE ip = $1::inet AND port = $2\n            RETURNING ip, port, players, received_at\n        ), daily AS (\n            INSERT INTO server_activity_daily AS d (day, ip, port, players_sum, heartbeats)\n            SELECT (received_at AT TIME ZONE 'UTC')::date, ip, port, players, 1 FROM logged\n            ON CONFLICT (day, ip, port) DO UPDATE\n                SET players_sum = d.players_sum + excluded.players_sum, heartbeats = d.heartbeats + 1\n        )\n        SELECT received_at FROM logged\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "received_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "server_heartbeat_log",
+            "name": "received_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Inet",
+        "Int4",
+        "Int2"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "d3c1c7bc094f91bed2d519886955c6ade3c5b9f0c45d0245919e9ab204d4d718"
+}

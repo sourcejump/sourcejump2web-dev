@@ -1,15 +1,20 @@
 // One staff log entry as one line: who did what to whom, how long ago, and why when a reason was given.
 import type { Schemas } from "@/api/client";
+import { Terminal } from "lucide-react";
 import { formatReleaseDate } from "@/features/maps/releaseDate";
 import { RunLink } from "@/features/runs/RunLink";
 import {
   formatDateTime,
   formatSince,
   formatTime,
+  formatUtcTime,
   trackName,
 } from "@/features/runs/time";
+import { Avatar } from "@/ui/Avatar";
+import { classNames } from "@/ui/classNames";
 import { Link } from "@/ui/Link";
 import { Tooltip } from "@/ui/Tooltip";
+import { StaffActor } from "./StaffActor";
 import { restrictionList, restrictionsIn } from "./players/restrictions";
 import { privilegeLabels, privilegesIn } from "./privileges";
 
@@ -19,17 +24,42 @@ type Entry = Schemas["StaffLogEntry"];
  * "How long ago" counts from when the page was read. `run` is the run whose page shows the entry, which it
  * then calls "this run".
  */
-export function LogEntry({ entry, run }: { entry: Entry; run?: number }) {
+export function LogEntry({
+  entry,
+  run,
+  audit = false,
+}: {
+  entry: Entry;
+  run?: number;
+  audit?: boolean;
+}) {
   return (
-    <li className="flex items-baseline gap-4 py-3">
-      <div className="flex min-w-0 flex-1 flex-col gap-1">
+    <li
+      className={classNames(
+        "flex py-3",
+        audit ? "items-start gap-3 px-4" : "items-baseline gap-4",
+      )}
+    >
+      {audit &&
+        (entry.actor ? (
+          <Avatar
+            name={entry.actor.name}
+            src={entry.actor.avatar_url ?? undefined}
+            size="sm"
+          />
+        ) : (
+          <span className="border-border bg-bg text-text-muted grid size-6 shrink-0 place-items-center rounded-md border">
+            <Terminal aria-hidden className="size-3.5" />
+          </span>
+        ))}
+      <div
+        className={classNames(
+          "flex min-w-0 flex-1 flex-col gap-1",
+          audit && "text-sm leading-5 wrap-anywhere",
+        )}
+      >
         <p>
-          {entry.actor ? (
-            <PlayerName player={entry.actor} />
-          ) : (
-            <span className="text-text-muted">Command line</span>
-          )}{" "}
-          {describe(entry, run)}
+          <StaffActor player={entry.actor} /> {describe(entry, run)}
         </p>
         {entry.reason && (
           <p className="text-text-subtle text-sm">
@@ -44,9 +74,14 @@ export function LogEntry({ entry, run }: { entry: Entry; run?: number }) {
           dateTime={entry.at}
           tabIndex={0}
           suppressHydrationWarning
-          className="text-text-subtle rounded-sm text-sm whitespace-nowrap"
+          className={classNames(
+            "rounded-sm whitespace-nowrap",
+            audit
+              ? "text-text-muted text-xs leading-5 tabular-nums"
+              : "text-text-subtle text-sm",
+          )}
         >
-          {formatSince(entry.at)}
+          {audit ? formatUtcTime(entry.at) : formatSince(entry.at)}
         </time>
       </Tooltip>
     </li>
@@ -56,6 +91,16 @@ export function LogEntry({ entry, run }: { entry: Entry; run?: number }) {
 function describe(entry: Entry, run?: number) {
   const action = entry.action;
   switch (action) {
+    case "award_profile_badge":
+    case "remove_profile_badge":
+      return (
+        <>
+          {action === "award_profile_badge" ? "awarded" : "removed"}{" "}
+          {textIn(entry.detail.title) ?? "a badge"}{" "}
+          {action === "award_profile_badge" ? "to" : "from"}{" "}
+          <Target entry={entry} />
+        </>
+      );
     case "grant_privileges":
       return (
         <>

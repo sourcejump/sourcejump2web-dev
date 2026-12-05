@@ -11,11 +11,9 @@ import { ServerRow } from "./ServerRow";
 import { serverAddress } from "./serverAddressFormat";
 
 type Server = Schemas["ListedServer"];
-type StaffServer = Schemas["StaffServer"];
-type View = "public" | "whitelist" | "staff";
+type View = "public" | "whitelist";
 export interface ServerPreview {
   rosters: Record<string, ServerPlayersPreview>;
-  staffCases: StaffServer[];
 }
 
 export function ServerRows({
@@ -48,19 +46,15 @@ function ServerDirectory({
 }) {
   const params = useSearchParams();
   const requested = params.get("view");
-  const view: View =
-    requested === "whitelist" || (requested === "staff" && preview)
-      ? requested
-      : "public";
+  const view: View = requested === "whitelist" ? "whitelist" : "public";
   const whitelist = view === "whitelist";
-  const staffRows = view === "staff" ? preview?.staffCases : staff?.servers;
+  const staffRows = staff?.servers;
   const hasWhitelist = staff
     ? staff.servers.some(({ server }) => server?.whitelist)
     : servers.some(({ whitelist }) => whitelist);
   const shown = staffRows
     ? staffRows.filter(
-        ({ server }) =>
-          view === "staff" || (server?.whitelist ?? false) === whitelist,
+        ({ server }) => (server?.whitelist ?? false) === whitelist,
       )
     : servers.filter((server) => server.whitelist === whitelist);
 
@@ -68,7 +62,6 @@ function ServerDirectory({
     { value: "public", label: "Public" },
     { value: "whitelist", label: "Whitelist" },
   ];
-  if (preview) tabs.push({ value: "staff", label: "Staff cases" });
 
   return (
     <section

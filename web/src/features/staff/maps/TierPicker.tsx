@@ -28,7 +28,7 @@ export function TierPicker({
   }
 
   return (
-    <div className="flex flex-col items-end gap-1">
+    <div className="flex flex-col items-start gap-1">
       <Segmented
         label={`Tier of ${trackName(track.track)}`}
         value={track.tier != null ? String(track.tier) : ""}

@@ -49,7 +49,15 @@ export function ServerActivity({
     options[0]?.value ?? "day",
   );
   const current = activity[range];
-  const points = current?.points ?? [];
+  const usesPeaks = current?.points.some(
+    (point) => point.peak_players !== undefined,
+  );
+  const points = (current?.points ?? []).flatMap((point) => {
+    const players = usesPeaks ? point.peak_players : point.players;
+    return players == null
+      ? []
+      : [{ at: point.at, servers: point.servers, players }];
+  });
   const first = points[0];
   const last = points.at(-1);
   const shown = active == null ? undefined : points[active];
@@ -92,7 +100,8 @@ export function ServerActivity({
             <LineChart
               key={range}
               size="xs"
-              label={`Average players online over ${label}. Use the arrow keys to read each point.`}
+              variant="activity"
+              label={`${usesPeaks ? "Peak" : "Average"} players online over ${label}. Use the arrow keys to read each point.`}
               points={points.map((point) => ({
                 x: Date.parse(point.at),
                 y: point.players,
@@ -103,10 +112,15 @@ export function ServerActivity({
             />
             <div
               aria-hidden
-              className="text-text-muted flex justify-between gap-2 pl-12 text-xs tabular-nums"
+              className="text-text-muted pl-9 text-xs tabular-nums"
             >
-              <span>{edge(first.at, range)}</span>
-              <span>{edge(last.at, range)}</span>
+              <div className="relative flex justify-between gap-2">
+                <span>{edge(first.at, range)}</span>
+                <span className="absolute left-1/2 hidden -translate-x-1/2 @lg:inline">
+                  {edge(points[Math.floor(points.length / 2)]!.at, range)}
+                </span>
+                <span>{edge(last.at, range)}</span>
+              </div>
             </div>
           </>
         ) : (
@@ -134,7 +148,7 @@ export function ServerActivity({
             >
               {shown?.players ?? players}
             </strong>{" "}
-            {shown ? "avg. players" : "playing"}
+            {shown ? (usesPeaks ? "peak players" : "avg. players") : "playing"}
           </span>
           <span>
             <strong

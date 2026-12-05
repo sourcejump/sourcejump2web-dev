@@ -1,12 +1,9 @@
 "use client";
-// The staff log's entries about one run, player or map: the first 50 as the page read them, then Load more
-// for the next 50 at a time, read in the browser. Callers key it by the newest entry, so a change that adds
-// one starts the list over.
-import { useState } from "react";
 import { api, type Schemas } from "@/api/client";
-import { Button } from "@/ui/Button";
 import { DividedList } from "@/ui/Divided";
+import { Pager } from "@/ui/Pager";
 import { LogEntry } from "./LogEntry";
+import { useStaffPages } from "./useStaffPages";
 
 type Page = Schemas["LogEntries"];
 export type EntriesAbout =
@@ -39,23 +36,11 @@ export function EntryList({
   /** What to say when there are no entries. */
   empty: string;
 }) {
-  const [pages, setPages] = useState<Page[]>([first]);
-  const [loading, setLoading] = useState(false);
-  const [failed, setFailed] = useState(false);
-
-  const entries = pages.flatMap((page) => page.entries);
-  const older = pages[pages.length - 1]?.older;
-
-  async function loadMore() {
-    if (!older) return;
-    setLoading(true);
-    setFailed(false);
-    const result = await readOlder(about, older).catch(() => undefined);
-    setLoading(false);
-    const page = result?.data;
-    if (page) setPages((current) => [...current, page]);
-    else setFailed(true);
-  }
+  const { current, page, pageCount, more, loading, failed, go } = useStaffPages(
+    first,
+    (cursor) => readOlder(about, cursor),
+  );
+  const { entries } = current;
 
   if (entries.length === 0) {
     return <p className="text-text-muted text-sm">{empty}</p>;
@@ -73,20 +58,22 @@ export function EntryList({
       </DividedList>
       {failed && (
         <p className="text-danger text-sm">
-          Older entries couldn&apos;t be loaded. Try again.
+          This page of entries couldn&apos;t be loaded. Try again.
         </p>
       )}
-      {older && (
-        <Button
-          size="sm"
-          variant="ghost"
-          className="self-center"
-          onClick={loadMore}
-          disabled={loading}
-        >
-          {loading ? "Loading…" : "Load more"}
-        </Button>
+      {loading && (
+        <p role="status" className="text-text-muted text-sm">
+          Loading entries…
+        </p>
       )}
+      <Pager
+        page={page}
+        pageCount={pageCount}
+        more={more}
+        showJump={false}
+        href={() => "#"}
+        onPageChange={go}
+      />
     </div>
   );
 }

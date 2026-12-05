@@ -28,6 +28,8 @@ const PAGE_SIZE: i64 = 50;
 pub enum StaffAction {
     /// Gave a player privileges. Target: their SteamID64; detail: `privileges`.
     GrantPrivileges,
+    AwardProfileBadge,
+    RemoveProfileBadge,
     /// Took privileges away. Target: their SteamID64; detail: `privileges`.
     RevokePrivileges,
     /// Issued an API key. Target: the key's prefix; detail: `server_id`, `server` (its name then).
@@ -117,8 +119,10 @@ pub enum StaffAction {
 }
 
 impl StaffAction {
-    const ALL: [Self; 35] = [
+    const ALL: [Self; 37] = [
         Self::GrantPrivileges,
+        Self::AwardProfileBadge,
+        Self::RemoveProfileBadge,
         Self::RevokePrivileges,
         Self::IssueKey,
         Self::RevokeKey,
@@ -158,6 +162,8 @@ impl StaffAction {
     pub fn name(self) -> &'static str {
         match self {
             Self::GrantPrivileges => "grant_privileges",
+            Self::AwardProfileBadge => "award_profile_badge",
+            Self::RemoveProfileBadge => "remove_profile_badge",
             Self::RevokePrivileges => "revoke_privileges",
             Self::IssueKey => "issue_key",
             Self::RevokeKey => "revoke_key",
@@ -209,7 +215,9 @@ impl StaffAction {
             | Self::RestoreRuns
             | Self::BanPlayer
             | Self::LiftBan
-            | Self::EditPlayerDetails => true,
+            | Self::EditPlayerDetails
+            | Self::AwardProfileBadge
+            | Self::RemoveProfileBadge => true,
             Self::IssueKey
             | Self::RevokeKey
             | Self::ReplaceKey
@@ -266,7 +274,9 @@ impl StaffAction {
             | Self::RevokePrivileges
             | Self::BanPlayer
             | Self::LiftBan
-            | Self::EditPlayerDetails => LogKind::Players,
+            | Self::EditPlayerDetails
+            | Self::AwardProfileBadge
+            | Self::RemoveProfileBadge => LogKind::Players,
             Self::InvalidateRun
             | Self::InvalidatePlayerRuns
             | Self::InvalidateKeyRuns

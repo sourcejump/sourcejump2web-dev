@@ -3,6 +3,7 @@
 import type { Schemas } from "@/api/client";
 import { RunLink } from "@/features/runs/RunLink";
 import { formatDate, formatTime, trackName } from "@/features/runs/time";
+import { StaffActor } from "../StaffActor";
 import { RestoreInvalidation } from "./RestoreInvalidation";
 
 type Invalidation = Schemas["InvalidationEntry"];
@@ -23,7 +24,7 @@ export function InvalidationItem({
         </p>
         <p className="text-text-muted text-sm">
           {entry.reason && `${entry.reason} · `}
-          {entry.actor?.name ?? "Command line"}, {formatDate(entry.at)}
+          <StaffActor player={entry.actor} />, {formatDate(entry.at)}
           {entry.still_invalid < entry.runs &&
             ` · ${(entry.runs - entry.still_invalid).toLocaleString("en")} restored since`}
         </p>

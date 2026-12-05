@@ -64,27 +64,29 @@ export function PrivilegeEditor({
 
   return (
     <div className="flex flex-col gap-3">
-      <ul className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
+      <ul className="grid gap-x-4 gap-y-2 text-sm sm:grid-cols-2">
         {PRIVILEGES.map((privilege) => {
           const fixed = own || privilege === CLI_ONLY;
           return (
             <li key={privilege}>
               <label
-                className={`flex items-center gap-2 ${fixed ? "text-text-muted" : ""}`}
+                className={`flex items-start gap-2 ${fixed ? "text-text-muted" : ""}`}
               >
                 <input
                   type="checkbox"
                   checked={chosen.includes(privilege)}
                   disabled={fixed}
                   onChange={(event) => toggle(privilege, event.target.checked)}
-                  className="accent-accent size-4"
+                  className="accent-accent mt-0.5 size-4 shrink-0"
                 />
-                {privilegeLabels[privilege]}
-                {privilege === CLI_ONLY && !own && (
-                  <span className="text-text-muted">
-                    · server command line only
-                  </span>
-                )}
+                <span>
+                  {privilegeLabels[privilege]}
+                  {privilege === CLI_ONLY && !own && (
+                    <span className="text-text-muted block text-xs">
+                      Server command line only
+                    </span>
+                  )}
+                </span>
               </label>
             </li>
           );

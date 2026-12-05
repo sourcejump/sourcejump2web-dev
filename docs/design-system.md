@@ -1,13 +1,12 @@
 # Design system
-One visual language that every page is built from, so pages can't drift apart. See it all at `/dev/ui` (dev builds only).
+`/dev/ui` shows shared components and links to current page layouts in development builds.
 
 ## Direction
-"Navy", chosen by the lead on 2026-10-19 (reference: `design/reference.webp`, a direction, not a target).
-- Dark blue slate, never pitch black. One cyan accent; at most one primary button per view.
+"Navy" started with `design/reference.webp`. The current palette uses near-black neutral surfaces and a blue accent. Reserve primary styling for the main action in a view.
 - Gamified but professional: medals, tier colors, WR badges, count-ups and small motions. No mascots, confetti, slogans or sales copy.
 - Manrope for interface text and Geist Mono for monospace. The SourceJump wordmark keeps Play.
 - Header-named pages don't repeat their name: `SectionTitle` keeps a hidden `<h1>` (lead, 2026-11-09).
-- Corners: `rounded-sm` (4px) for badges, `rounded-md` (8px) for controls and rows, `rounded-lg` (12px) only for padded cards and dialogs.
+- Use `rounded-sm` (4px) for badges, `rounded-md` (6px) for controls and rows, `rounded-lg` (8px) for padded cards and dialogs, and `rounded-xl` (12px) for larger sections and server cards.
 
 ## Tokens
 `web/src/ui/tokens.css` holds every color, type size, radius, shadow and easing as Tailwind theme variables. Tailwind's own palette, radii, type scale and shadows are cleared, so `bg-red-500` or `rounded-3xl` don't compile. Spacing keeps Tailwind's 4px grid.
@@ -24,7 +23,7 @@ One visual language that every page is built from, so pages can't drift apart. S
 |---|---|
 | `Page` | Every page's content area; `width` is `wide`, `narrow` (reading) or `fill` (inside a section layout that sets its own width, such as the staff area). Runs the page fade |
 | `Link` | Every internal link; never prefetches. Lint blocks importing `next/link` elsewhere |
-| `Button`, `ButtonLink`, `ButtonAnchor` | `primary` (one per view), `secondary` (default), `ghost`; sizes `sm`, `md`. A `ghost` button with `aria-pressed` or `aria-expanded` shows the accent while on. `ButtonAnchor` is for full page loads, such as sign-in |
+| `Button`, `ButtonLink`, `ButtonAnchor` | `primary`, `secondary` (default), `soft`, and `ghost`. Sizes are `xs`, `sm`, and `md`. A pressed or expanded ghost button shows the accent. Use `ButtonAnchor` for full page loads such as sign-in |
 | `Card`, `Label` | Bordered surface with 20px default padding; `padding="compact"` uses 16px, and `interactive` adds the hover lift. `Label` is the small uppercase heading |
 | `StatCard` | Headline number with label and icon, counting up, and an optional short detail beside the number (never under it, so cards in a row stay one height). `null` shows a dash |
 | `Badge` | Short status: `neutral`, `accent` (WR), `success`, `warning`, `danger` |
@@ -38,10 +37,10 @@ One visual language that every page is built from, so pages can't drift apart. S
 | `Segmented` | Looks like segmented `Tabs`, for a choice that changes the view in place (a server's activity range, a post's kind). The chosen option is in the accent |
 | `ChoiceMenu` | One choice from a list of radio items, with the label and current value in the trigger. Style and sort choices show an icon and current value, with the label available to assistive technology. A choice changes the view in place or follows its `href`. Quiet options are dimmed and disabled options stay visible |
 | `ChoiceBar` | The row those menus sit in, with any tabs beside them. Every page uses it, so the spacing between choices stays the same everywhere |
-| `Pager`, `ListFooter` | Under a list: previous and next pages, or the count and "Show more" for one that loads in place |
+| `Pager`, `ListFooter` | Prefer numbered pagination for long lists. Hide the pager when all entries fit on one page. Cursor-backed lists show reachable page numbers and omit a direct jump when the API cannot seek to an arbitrary page |
 | `DividedList`, `DividedSection` | Rows with lines between them, and a part set off by a line above, inside a `Card` or `Dialog`. The lines run to the surface's edges |
 | `StepChart` | A value that changes in steps over time (WR history). Hover snaps a crosshair to the nearest point; points take focus and open their link |
-| `LineChart` | One count over time from zero (players online). Hover, tap or arrow keys pick a point; the parent shows its values. An optional second line (`y2`, gold) shows a part of the first on the same scale (world records among runs). Never two scales on one chart |
+| `LineChart` | Displays a count over time. Hover, tap or arrow keys pick a point. The server activity variant draws in on load and reads peak players per bucket when supplied, with average counts for older API responses. An optional second series shares the first series’ scale |
 | `Donut` | Ring of linked slices, the chosen one thick and the rest dimmed, a figure inside (profile styles) |
 | `Tooltip`, `data-tooltip` | Rounded hints shown on hover and keyboard focus. Use `data-tooltip` for plain text or `Tooltip` for rich content. Keep native `title` for iframe labels |
 | `Menu`, `MenuItem`, `MenuLink`, `MenuSeparator` | Menu button (account, mobile sections) |
@@ -56,7 +55,12 @@ A `className` passed to a primitive is for placement (margin, width, grid), not 
 
 Build new fields and dropdowns with the shared controls so they use the Leaderboards background and subdued hover. Selected dropdown rows use a stronger neutral highlight than hover, with a light checkmark when present. The sidepanel search field has its own treatment.
 
-Overlays use the platform: `<dialog>` for Dialog, the `popover` attribute with CSS anchor positioning for Menu and Tooltip. The browser handles focus trapping, Escape, outside clicks and stacking; our code adds WAI-ARIA keyboard movement.
+Dialog uses `<dialog>`. Menu and Tooltip use the native popover and CSS anchor positioning. The menu adds keyboard movement.
+
+## Page patterns
+- Online server cards scale and brighten their map image on hover. The frame clips the image at the border radius. Join and the home guide use the same blue hover fill. Offline cards use grayscale.
+- Staff log actors are bold red. Key replacement highlights the prefix inline. Management cards align in desktop rows.
+- The community editor switches between Markdown and YouTube. Error pages center the message and recovery action.
 
 ## Motion (`web/src/ui/motion.css`)
 Named utilities, so pages never write their own transitions:
@@ -75,12 +79,12 @@ Named utilities, so pages never write their own transitions:
 All of them respect `prefers-reduced-motion` and show their end state at once.
 
 ## Navigation
-Pages swap in place with no full page load. The old page fades out quickly and the new one fades in, using React's `<ViewTransition>` in `Page` and the `page-fade` rules in `motion.css`. The header has its own view-transition name, so it stays still during the fade. A page with views, such as a map and its Manage view, keeps its header in a route layout and wraps each view in `PageView`: switching views fades the old one out and lifts the new one in (`view-flip`), and the header stays.
+`Page` fades route changes with React's `ViewTransition`. The header retains its own transition name. Use `PageView` to animate a view change such as Map to Manage while sharing its route layout.
 
-Links never prefetch, whether in view or hovered (lead's choice, 2026-10-19). A page loads only once it's opened, and the fade covers the wait. `e2e/navigation.e2e.ts` checks that following a link doesn't reload the page.
+Internal links load on click and use client navigation. The progress bar covers the wait.
 
 ## Layout shell (`web/src/features/site/`)
-Desktop uses a collapsible rail. Use `/` to focus search. Focus brightens the border and turns the icon blue. Live results put blue player names before lavender map names. Arrow keys select and Escape closes the dropdown. Phones and tablets use a sticky header with centered community links. The status bar shows live counts, with the ruleset and community links on desktop.
+Desktop uses a collapsible rail. Press `/` for search, arrows to select, and Escape to dismiss. Player results are blue and maps lavender. Phones and tablets use a sticky header. The status bar shows live counts.
 
 ## Screenshot tests
 `npm run test:ui` (part of `just check`) screenshots `/dev/ui` wide, on a phone, with the menu open and with the dialog open, and fails on any pixel change. After an intended visual change:

@@ -103,8 +103,10 @@ export function IssueKey({
               {replacing && (
                 <>
                   The current key{" "}
-                  <code className="tabular-nums">{server.current}…</code> stops
-                  working at once. The runs the server sent stay as they
+                  <code className="border-accent/25 bg-accent-soft text-accent rounded border px-1.5 py-0.5 font-mono text-sm font-semibold whitespace-nowrap">
+                    {server.current}…
+                  </code>{" "}
+                  stops working at once. The runs the server sent stay as they
                   are.{" "}
                 </>
               )}

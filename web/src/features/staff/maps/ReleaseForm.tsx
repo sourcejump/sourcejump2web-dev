@@ -53,7 +53,7 @@ export function ReleaseForm({
   }
 
   return (
-    <form onSubmit={save} className="flex flex-col gap-3">
+    <form onSubmit={save} className="flex flex-1 flex-col gap-3">
       <div className="flex flex-wrap items-end gap-3">
         <label className="flex flex-col gap-1 text-sm">
           <span className="text-text-muted">Year</span>
@@ -100,19 +100,16 @@ export function ReleaseForm({
             ))}
           </Select>
         </label>
-        <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm">
+        <label className="flex min-w-0 flex-1 basis-56 flex-col gap-1 text-sm">
           <span className="text-text-muted">Mapper&apos;s SteamID</span>
           <Input
             value={steamId}
             onChange={(event) => setSteamId(event.target.value)}
             placeholder="76561197960287930, STEAM_0:1:… or [U:1:…]"
             spellCheck={false}
-            className="min-w-56"
+            className="w-full min-w-0"
           />
         </label>
-        <Button type="submit" disabled={action.busy || !changed}>
-          {action.busy ? "Saving…" : "Save"}
-        </Button>
       </div>
       {mapper && (
         <p className="text-text-muted text-sm">
@@ -127,6 +124,11 @@ export function ReleaseForm({
         </p>
       )}
       {action.error && <p className="text-danger text-sm">{action.error}</p>}
+      <div className="mt-auto flex justify-end">
+        <Button type="submit" disabled={action.busy || !changed}>
+          {action.busy ? "Saving…" : "Save"}
+        </Button>
+      </div>
     </form>
   );
 }
