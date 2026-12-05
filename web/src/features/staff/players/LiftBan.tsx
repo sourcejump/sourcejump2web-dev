@@ -1,5 +1,6 @@
 "use client";
 // Lifts a ban after asking why. The runs it invalidated stay out until restored on the player's Manage view.
+import { Unlock } from "lucide-react";
 import { type FormEvent, useId, useState } from "react";
 import { api } from "@/api/client";
 import { Button } from "@/ui/Button";
@@ -37,8 +38,9 @@ export function LiftBan({
 
   return (
     <>
-      <Button size="sm" variant="ghost" onClick={() => setOpen(true)}>
-        Lift
+      <Button size="sm" variant="soft" onClick={() => setOpen(true)}>
+        <Unlock aria-hidden />
+        Lift ban
       </Button>
       <Dialog
         open={open}

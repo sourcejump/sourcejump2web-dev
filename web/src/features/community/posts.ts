@@ -2,18 +2,23 @@
 // only decide which buttons to show.
 import type { Schemas } from "@/api/client";
 
-export function postHref(post: { id: number; slug: string }): string {
-  return `/community/${post.id}-${post.slug}`;
+export function postHref(
+  post: { id: number; slug: string },
+  preview = false,
+): string {
+  return `/community/${post.id}-${post.slug}${preview ? "?preview=mock" : ""}`;
 }
 
-/** The Community page for a kind of post, and older posts before a cursor. */
+/** Each cursor opens the next page and keeps the previous page addressable. */
 export function communityHref(choice: {
   kind?: Schemas["PostKind"];
-  before?: string | null;
+  before?: string[];
+  preview?: boolean;
 }): string {
   const query = new URLSearchParams();
   if (choice.kind) query.set("kind", choice.kind);
-  if (choice.before) query.set("before", choice.before);
+  for (const cursor of choice.before ?? []) query.append("before", cursor);
+  if (choice.preview) query.set("preview", "mock");
   const text = query.toString();
   return text ? `/community?${text}` : "/community";
 }

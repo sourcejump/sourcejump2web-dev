@@ -35,6 +35,21 @@
   animation: sj-draw var(--duration-slow) var(--ease-out) both;
 }
 
+@utility motion-chart-reveal {
+  animation: sj-chart-reveal 650ms var(--ease-in-out) both;
+}
+
+@keyframes sj-chart-reveal {
+  from {
+    clip-path: inset(-4px 100% -4px -4px);
+    opacity: 0;
+  }
+  to {
+    clip-path: inset(-4px -2% -4px -4px);
+    opacity: 1;
+  }
+}
+
 /* A ring spreading out and fading from where something landed: the home page's bhop demo. */
 @utility motion-ripple {
   transform-box: fill-box;

@@ -17,11 +17,14 @@ export function LineChartDemo() {
       <p className="text-sm tabular-nums">
         <span className="font-bold">{shown?.y}</span>{" "}
         <span className="text-text-muted">
-          players at {String(active ?? points.length - 1).padStart(2, "0")}:00
+          peak players at {String(active ?? points.length - 1).padStart(2, "0")}
+          :00
         </span>
       </p>
       <LineChart
-        label="Sample: players online over a day"
+        size="xs"
+        variant="activity"
+        label="Sample: peak players online over a day"
         points={points}
         active={active}
         onActive={setActive}

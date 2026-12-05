@@ -1,13 +1,11 @@
 "use client";
-// One player's anti-cheat detections on their Manage view: the first 50 as the page read them, then Load more
-// for the next 50 at a time, read in the browser. Each is the anti-cheat's own text, with where and when.
-import { useState } from "react";
 import { api, type Schemas } from "@/api/client";
 import { formatDateTime, formatSince } from "@/features/runs/time";
-import { Button } from "@/ui/Button";
 import { DividedList } from "@/ui/Divided";
 import { Link } from "@/ui/Link";
+import { Pager } from "@/ui/Pager";
 import { Tooltip } from "@/ui/Tooltip";
+import { useStaffPages } from "../useStaffPages";
 
 type Page = Schemas["Detections"];
 type Detection = Schemas["Detection"];
@@ -19,30 +17,17 @@ export function DetectionList({
   player: Schemas["PlayerRef"];
   first: Page;
 }) {
-  const [pages, setPages] = useState<Page[]>([first]);
-  const [loading, setLoading] = useState(false);
-  const [failed, setFailed] = useState(false);
-
-  const detections = pages.flatMap((page) => page.detections);
-  const older = pages[pages.length - 1]?.older;
-
-  async function loadMore() {
-    if (!older) return;
-    setLoading(true);
-    setFailed(false);
-    const result = await api
-      .GET("/v1/staff/players/{player}/detections", {
+  const { current, page, pageCount, more, loading, failed, go } = useStaffPages(
+    first,
+    (cursor) =>
+      api.GET("/v1/staff/players/{player}/detections", {
         params: {
           path: { player: player.steamid64 },
-          query: { before: older },
+          query: { before: cursor },
         },
-      })
-      .catch(() => undefined);
-    setLoading(false);
-    const page = result?.data;
-    if (page) setPages((current) => [...current, page]);
-    else setFailed(true);
-  }
+      }),
+  );
+  const { detections } = current;
 
   if (detections.length === 0) {
     return (
@@ -64,20 +49,22 @@ export function DetectionList({
       </DividedList>
       {failed && (
         <p className="text-danger text-sm">
-          Older detections couldn&apos;t be loaded. Try again.
+          This page of detections couldn&apos;t be loaded. Try again.
         </p>
       )}
-      {older && (
-        <Button
-          size="sm"
-          variant="ghost"
-          className="self-center"
-          onClick={loadMore}
-          disabled={loading}
-        >
-          {loading ? "Loading…" : "Load more"}
-        </Button>
+      {loading && (
+        <p role="status" className="text-text-muted text-sm">
+          Loading detections…
+        </p>
       )}
+      <Pager
+        page={page}
+        pageCount={pageCount}
+        more={more}
+        showJump={false}
+        href={() => "#"}
+        onPageChange={go}
+      />
     </div>
   );
 }

@@ -9,6 +9,7 @@ import { Button, ButtonLink } from "@/ui/Button";
 import { Input } from "@/ui/Input";
 import { Segmented } from "@/ui/Segmented";
 import { Textarea } from "@/ui/Textarea";
+import { StaffActor } from "../StaffActor";
 import { useStaffAction } from "../useStaffAction";
 import { ZonePlan } from "./ZonePlan";
 import { parseZones, zoneChanges } from "./zones";
@@ -18,10 +19,12 @@ type Version = Schemas["ZoneSetVersion"];
 export function ZoneSets({
   map,
   versions,
+  editorHref = `/maps/${encodeURIComponent(map)}/manage/zones`,
 }: {
   map: string;
   /** Newest first. */
   versions: Version[];
+  editorHref?: string;
 }) {
   // Null follows the newest version, so a set just published shows at once; picking one pins it.
   const [picked, setPicked] = useState<number | null>(null);
@@ -34,7 +37,7 @@ export function ZoneSets({
     <div className="flex flex-col gap-4">
       {versions.length > 0 && !drafting && version && (
         <>
-          <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="border-border bg-bg flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-lg border p-3">
             <Segmented
               label="Zone set version"
               value={String(shown)}
@@ -44,8 +47,8 @@ export function ZoneSets({
                 label: i === 0 ? `v${v.version} · in force` : `v${v.version}`,
               }))}
             />
-            <div className="flex gap-2">
-              <EditIn3d map={map} />
+            <div className="flex flex-wrap gap-2">
+              <EditIn3d href={editorHref} />
               <Button onClick={() => setDrafting(true)}>
                 <Upload aria-hidden />
                 From a file
@@ -54,7 +57,12 @@ export function ZoneSets({
           </div>
           <p className="text-text-muted text-sm">
             Published {formatDate(version.published_at)}
-            {version.published_by ? ` by ${version.published_by.name}` : ""}
+            {version.published_by && (
+              <>
+                {" "}
+                by <StaffActor player={version.published_by} />
+              </>
+            )}
             {version.note && <> · {version.note}</>}
           </p>
           <ZonePlan
@@ -71,7 +79,7 @@ export function ZoneSets({
           )}
         </>
       )}
-      {drafting && versions.length === 0 && <EditIn3d map={map} />}
+      {drafting && versions.length === 0 && <EditIn3d href={editorHref} />}
       {drafting && (
         <ZoneDraft
           map={map}
@@ -83,12 +91,9 @@ export function ZoneSets({
   );
 }
 
-function EditIn3d({ map }: { map: string }) {
+function EditIn3d({ href }: { href: string }) {
   return (
-    <ButtonLink
-      href={`/maps/${encodeURIComponent(map)}/manage/zones`}
-      className="self-start"
-    >
+    <ButtonLink href={href} className="self-start">
       <Box aria-hidden />
       Edit in 3D
     </ButtonLink>
@@ -187,7 +192,7 @@ function ZoneDraft({
               onChange={(e) => setNote(e.target.value)}
               maxLength={500}
               required
-              className="min-w-64 flex-1"
+              className="min-w-0 flex-1 basis-56"
             />
             <Button variant="primary" type="submit" disabled={action.busy}>
               {action.busy

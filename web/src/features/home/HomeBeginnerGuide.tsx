@@ -1,5 +1,7 @@
 import { ArrowRight } from "lucide-react";
 import { BeginnerCourseImage } from "@/features/help/BeginnerCourseImage";
+import { classNames } from "@/ui/classNames";
+import { accentButtonHover } from "@/ui/controlStyles";
 import { Link } from "@/ui/Link";
 
 export function HomeBeginnerGuide() {
@@ -12,7 +14,10 @@ export function HomeBeginnerGuide() {
         </h2>
         <Link
           href="/help"
-          className="group bg-text text-bg hover:bg-accent-hover focus-visible:outline-text inline-flex w-fit items-center gap-2.5 rounded-lg px-3.5 py-2.5 text-sm font-bold transition-colors duration-(--duration-fast)"
+          className={classNames(
+            "group bg-text text-bg focus-visible:outline-text inline-flex w-fit items-center gap-2.5 rounded-lg px-3.5 py-2.5 text-sm font-bold transition-colors duration-(--duration-fast)",
+            accentButtonHover,
+          )}
         >
           Read the beginner guide
           <ArrowRight

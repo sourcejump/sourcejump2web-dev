@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT pg_advisory_xact_lock(hashtextextended('server_activity_peaks', 0))::text AS locked\n           FROM server_listings WHERE ip = $1::inet AND port = $2",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "locked",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Inet",
+        "Int4"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "4ee1a801261e02e27a92c0aa861699e4a1afc178ed8a41a279013549dd9f4cba"
+}

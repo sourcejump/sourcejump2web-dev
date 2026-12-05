@@ -247,6 +247,7 @@ export function ImagesCard({ map, images }: { map: string; images: Image[] }) {
           type="file"
           multiple
           accept={TYPES.join(",")}
+
           onChange={add}
           className="sr-only"
           tabIndex={-1}
@@ -264,7 +265,7 @@ export function ImagesCard({ map, images }: { map: string; images: Image[] }) {
         <p className="text-danger text-sm">{action.error}</p>
       )}
       {images.length > 0 && (
-        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+        <ul className="grid gap-3 @xs:grid-cols-2 @xl:grid-cols-3 @3xl:grid-cols-4 @5xl:grid-cols-5">
           {shown.map((image, index) => (
             <li
               key={image.id}

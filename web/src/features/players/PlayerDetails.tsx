@@ -12,12 +12,13 @@ export async function PlayerDetails({
   player: Schemas["PlayerProfile"];
   me: Awaited<ReturnType<typeof signedInPlayer>>;
 }) {
-  const own = me?.steamid64 === player.steamid64;
-  const staff = !own && (me?.privileges.includes("manage_bans") ?? false);
+  const staff =
+    me?.steamid64 !== player.steamid64 &&
+    (me?.privileges.includes("manage_bans") ?? false);
   const details = player.details;
   const shown = detailFields.filter(({ key }) => details?.[key] != null);
-  if (shown.length === 0 && !own && !staff) return null;
-  const countries = own || staff ? await countryOptions() : [];
+  if (shown.length === 0 && !staff) return null;
+  const countries = staff ? await countryOptions() : [];
 
   return (
     <section
@@ -36,7 +37,7 @@ export async function PlayerDetails({
           ))}
         </dl>
       )}
-      {(own || staff) && (
+      {staff && (
         <div className={shown.length > 0 ? "mt-2" : undefined}>
           <EditDetails
             player={player}
@@ -54,7 +55,9 @@ export async function PlayerDetails({
  * The countries the API accepts, named and sorted here on the server: the browser's own names can differ
  * from Node's, which would make the page's two renders disagree.
  */
-async function countryOptions(): Promise<{ code: string; name: string }[]> {
+export async function countryOptions(): Promise<
+  { code: string; name: string }[]
+> {
   const result = await api.GET("/v1/countries").catch(() => undefined);
   const names = new Intl.DisplayNames("en", { type: "region" });
   return (result?.data?.codes ?? [])

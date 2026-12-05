@@ -2,6 +2,7 @@
 import { Link } from "./Link";
 import type { ComponentProps } from "react";
 import { classNames } from "./classNames";
+import { accentButtonHover } from "./controlStyles";
 
 type Variant = "primary" | "secondary" | "soft" | "ghost";
 type Size = "xs" | "sm" | "md";
@@ -12,7 +13,7 @@ interface Style {
 }
 
 const variants: Record<Variant, string> = {
-  primary: "bg-accent text-on-accent hover:bg-accent-hover",
+  primary: `bg-accent text-on-accent ${accentButtonHover}`,
   secondary:
     "border border-border bg-surface text-text hover:border-border-strong hover:bg-surface-raised",
   // For an action repeated down a list, such as a server's Join.

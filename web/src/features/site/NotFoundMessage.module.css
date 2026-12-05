@@ -1,0 +1,5 @@
+.code {
+  color: var(--color-accent-hover);
+  font: 800 clamp(4.5rem, 13vw, 7.5rem) / 0.95 var(--font-display);
+  letter-spacing: -0.075em;
+}

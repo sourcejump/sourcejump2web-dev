@@ -28,6 +28,7 @@ export function LineChart({
   label,
   size = "md",
   smooth = size === "xs",
+  variant = "default",
 }: {
   /** Oldest first, evenly spaced. */
   points: LinePoint[];
@@ -39,8 +40,10 @@ export function LineChart({
   /** Small charts show only the top value on phones. The extra-small history chart uses both bounds. */
   size?: "xs" | "sm" | "md";
   smooth?: boolean;
+  variant?: "default" | "activity";
 }) {
   if (points.length < 2) return null;
+  const activity = variant === "activity";
   const values = points.map((point) => point.y);
   const peak = Math.max(...values);
   const minimum = Math.min(...values);
@@ -53,9 +56,10 @@ export function LineChart({
   const top =
     size === "xs" ? Math.ceil((peak + padding) / step) * step : niceMax(peak);
   // The middle gridline only when it's a whole number: counts don't come in halves.
+  const middle = (top + bottom) / 2;
   const ticks =
-    size !== "xs" && Number.isInteger(top / 2)
-      ? [top, top / 2, 0]
+    (activity || size !== "xs") && Number.isInteger(middle)
+      ? [top, middle, bottom]
       : [top, bottom];
   const x = (index: number) => (index / (points.length - 1)) * W;
   const y = (value: number) => ((top - value) / (top - bottom)) * H;
@@ -103,14 +107,20 @@ export function LineChart({
     <div
       className={classNames(
         "flex gap-2 py-2",
-        size === "xs" ? "h-20" : size === "sm" ? "h-28" : "h-40",
+        activity
+          ? "h-26"
+          : size === "xs"
+            ? "h-20"
+            : size === "sm"
+              ? "h-28"
+              : "h-40",
       )}
     >
       <div
         aria-hidden
         className={classNames(
           "text-text-subtle relative shrink-0 text-right text-xs tabular-nums",
-          size === "xs" ? "w-10" : "w-8",
+          activity ? "w-7" : size === "xs" ? "w-10" : "w-8",
           size === "sm" && "max-sm:hidden",
         )}
       >
@@ -160,23 +170,14 @@ export function LineChart({
               className="stroke-border"
             />
           ))}
-          {size !== "xs" && <path d={area} className="fill-accent-soft" />}
-          <path
-            d={line}
-            fill="none"
-            strokeWidth={2}
-            strokeLinejoin="round"
-            strokeLinecap="round"
-            vectorEffect="non-scaling-stroke"
-            pathLength={smooth ? 1 : undefined}
-            className={classNames(
-              "stroke-accent",
-              smooth && "motion-safe:motion-chart-draw",
+          <g
+            className={activity ? "motion-safe:motion-chart-reveal" : undefined}
+          >
+            {(activity || size !== "xs") && (
+              <path d={area} className="fill-accent-soft" />
             )}
-          />
-          {second && (
             <path
-              d={second}
+              d={line}
               fill="none"
               strokeWidth={2}
               strokeLinejoin="round"
@@ -184,11 +185,26 @@ export function LineChart({
               vectorEffect="non-scaling-stroke"
               pathLength={smooth ? 1 : undefined}
               className={classNames(
-                "stroke-gold",
-                smooth && "motion-safe:motion-chart-draw",
+                "stroke-accent",
+                smooth && !activity && "motion-safe:motion-chart-draw",
               )}
             />
-          )}
+            {second && (
+              <path
+                d={second}
+                fill="none"
+                strokeWidth={2}
+                strokeLinejoin="round"
+                strokeLinecap="round"
+                vectorEffect="non-scaling-stroke"
+                pathLength={smooth ? 1 : undefined}
+                className={classNames(
+                  "stroke-gold",
+                  smooth && !activity && "motion-safe:motion-chart-draw",
+                )}
+              />
+            )}
+          </g>
         </svg>
         {shown && active !== null && (
           <>
