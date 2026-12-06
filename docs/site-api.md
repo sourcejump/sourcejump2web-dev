@@ -37,7 +37,7 @@ Players sign in with Steam (OpenID 2.0); the endpoints answer browsers (redirect
 - Stored, not computed per visit (lead, 2026-10-26): `personal_bests.points`, `standings` (per style, main and bonuses apart) and `legacy_standings`, recounted by `leaderboards/standings.rs` where they change: a track when a personal best or its tier changes there (a new WR, finisher or median moves all); everything on a points or tiers policy, or at startup if the formula changed; legacy on bans, lifts, imports. One advisory lock serializes recounts. So are world records (`leaderboards/world_records.rs`): holders and `runs.was_record`, per board.
 
 ## Activity
-- `GET /v1/runs?style=&track=main|bonus&min_tier=&records=&cursor=` (`runs/recent.rs`): valid runs, newest first (`total` on page 1), each with its tier, `placement` among earlier valid runs (null unless a new personal best), `world_record` (as in WR history), `gap` to the record it faced and `has_replay`. `min_tier` matches nothing until tiers are published.
+- `GET /v1/runs?style=&track=main|bonus&min_tier=&records=&cursor=` (`runs/recent.rs`): valid runs, newest first (`total` on page 1), each with its tier, `main_track_tier` (the map's main-track tier, so bonus rows can show it without a map lookup), `placement` among earlier valid runs (null unless a new personal best), `world_record` (as in WR history), `gap` to the record it faced and `has_replay`. `min_tier` matches nothing until tiers are published.
 
 ## Daily totals
 - `GET /v1/daily-totals/players|runs?range=month|year|all` (`daily_totals.rs`, hourly): players with a time (incl. pre-2.0), 2.0 runs and WRs per UTC day.

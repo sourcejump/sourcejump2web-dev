@@ -28,6 +28,7 @@ How the `/v1/` API behaves for game servers, and rules every client can rely on.
 - **Idempotency:** runs and detections carry an ID from the game server (`server_run_id`, `server_detection_id`), unique per server. A resend gets `200` with the first answer and changes nothing; the first send gets `201`.
 - **SteamID64s** are JSON strings: too big for a JavaScript number, and SourcePawn has no 64-bit integers.
 - **Map names** are lowercased; other characters than `a-z 0-9 _ - .`, or only dots, are rejected.
+- **Searches** (`q` on the players, maps, personal-bests and staff map lists) are capped at 80 characters; longer gets `422`, so a huge query can't turn a search into an expensive scan.
 - **Server times** (`finished_at`, `detected_at`) are Unix seconds by the game server's clock. The API also stores when it got each. `422` if over 5 minutes ahead of the API's clock, or a run over 5 minutes before its ruleset version or server existed.
 
 ## Keys
