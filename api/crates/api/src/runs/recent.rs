@@ -75,6 +75,9 @@ pub struct RecentRun {
     pub track: i16,
     /// The board's tier. None while tiers aren't in force or staff haven't set this board's.
     pub tier: Option<i16>,
+    /// The map's main-track tier, for views that label a bonus run by its map. Only set for runs on a bonus
+    /// track; a main-track run's tier is the map's.
+    pub main_track_tier: Option<i16>,
     /// Seconds.
     pub time: f64,
     /// By the game server's clock.
@@ -210,6 +213,11 @@ async fn total(
     .await
 }
 
+/// "Before" a run means earlier on its board in WR history's order: finish time, then ID; whether it was a
+/// record is the stored `was_record` (`leaderboards/world_records.rs`). `prior` and placements read the
+/// board's earlier runs through the `runs_map` index. Tiers — and the map's main-track tier for bonus runs
+/// — are probed per run from `map_tiers`, read newest first; joining `current_map_tiers` instead measured
+/// 290 ms for `min_tier` on the beta's 3,000 runs (2026-11-10), 5 ms this way.
 async fn page(
     db: &PgPool,
     query: &RecentRunsQuery,
@@ -217,26 +225,13 @@ async fn page(
     limit: i64,
     tiers_in_force: bool,
 ) -> Result<Vec<RecentRun>, sqlx::Error> {
-    // "Before" a run means earlier on its board in WR history's order: finish time, then ID. Whether a run
-    // was a record is the stored `was_record` (`leaderboards/world_records.rs`), which the records filter reads
-    // through its own index. `prior`, the
-    // board's best before the run, and placements are worked out for the page's runs alone, reading the
-    // board's earlier runs through the `runs_map` index.
-    // A run's tier is looked up per run, one probe of `map_tiers`' key, so the list is read newest first
-    // through `runs_recent` and stops at the page's last run. Joining `current_map_tiers` instead builds
-    // every map's tier first, and under a prepared statement's generic plan compared each run with all of
-    // them: 290 ms for `min_tier` on the beta's 3,000 runs (measured 2026-11-10), 5 ms this way.
     let rows = sqlx::query!(
         r#"
         WITH listed AS (
-            SELECT r.id, r.map_id, r.style, r.track, r.player_steamid64, r.time, r.finished_at, r.was_record,
-                   tier.tier
+            SELECT r.id, r.map_id, r.style, r.track, r.player_steamid64, r.time, r.finished_at, r.was_record, tier.tier, main_tier.tier AS main_track_tier
             FROM runs r
-            LEFT JOIN LATERAL (
-                SELECT t.tier FROM map_tiers t
-                WHERE $7 AND t.map_id = r.map_id AND t.track = r.track
-                ORDER BY t.assigned_at DESC LIMIT 1
-            ) tier ON true
+            LEFT JOIN LATERAL (SELECT t.tier FROM map_tiers t WHERE $7 AND t.map_id = r.map_id AND t.track = r.track ORDER BY t.assigned_at DESC LIMIT 1) tier ON true
+            LEFT JOIN LATERAL (SELECT t.tier FROM map_tiers t WHERE $7 AND r.track > 0 AND t.map_id = r.map_id AND t.track = 0 ORDER BY t.assigned_at DESC LIMIT 1) main_tier ON true
             WHERE r.invalidated_at IS NULL
               AND (NOT $4 OR r.was_record)
               AND ($1::text IS NULL OR r.style = $1)
@@ -246,7 +241,7 @@ async fn page(
             ORDER BY r.finished_at DESC, r.id DESC
             LIMIT $8 OFFSET $9
         )
-        SELECT l.id, l.style, l.track, l.time, l.finished_at, l.was_record, l.tier AS "tier?", prior.best AS "best?",
+        SELECT l.id, l.style, l.track, l.time, l.finished_at, l.was_record, l.tier AS "tier?", l.main_track_tier AS "main_track_tier?", prior.best AS "best?",
                m.name AS map, place.placement AS "placement?",
                current_record.run_id AS "current_record_id?", current_record.time AS "current_record_time?",
                EXISTS (SELECT 1 FROM replays rp WHERE rp.run_id = l.id AND rp.stored_key IS NOT NULL)
@@ -313,6 +308,7 @@ async fn page(
                 style: row.style,
                 track: row.track,
                 tier: row.tier,
+                main_track_tier: row.main_track_tier,
                 time: row.time,
                 finished_at: row.finished_at,
                 placement: row.placement,
@@ -510,6 +506,54 @@ mod tests {
                 row("gabe", "bhop_badges", 0, 30.0, Some(1), true),
             ]
         );
+    }
+
+    #[sqlx::test]
+    async fn bonus_runs_say_their_maps_main_track_tier(db: PgPool) {
+        // Until tiers are in force, no run has one.
+        async fn tiers(db: &PgPool) -> Vec<(i16, Option<i16>, Option<i16>)> {
+            let page: RecentRuns = test_client::get(db, "/v1/runs").await.json();
+            page.runs
+                .iter()
+                .map(|r| (r.track, r.tier, r.main_track_tier))
+                .collect()
+        }
+
+        let key = setup(&db).await;
+        for body in [
+            run_by("a", "gabe", "bhop_badges", 0, 30.0, 0),
+            run_by("b", "gabe", "bhop_badges", 1, 9.0, 10),
+        ] {
+            assert_eq!(
+                test_client::post(&db, "/v1/runs", Some(&key), &body)
+                    .await
+                    .status,
+                201
+            );
+        }
+
+        assert_eq!(tiers(&db).await, [(1, None, None), (0, None, None)]);
+
+        staff::policies::publish_policy(
+            &db,
+            None,
+            None,
+            &Policy::Tiers(TiersPolicy { count: 5 }),
+            None,
+        )
+        .await
+        .unwrap();
+        staff::maps::set_tier(
+            &db,
+            None,
+            &MapName::try_from("bhop_badges".to_owned()).unwrap(),
+            0,
+            3,
+        )
+        .await
+        .unwrap();
+        // The bonus run carries its map's main-track tier; the main run's own tier is the map's.
+        assert_eq!(tiers(&db).await, [(1, None, Some(3)), (0, Some(3), None)]);
     }
 
     #[sqlx::test]

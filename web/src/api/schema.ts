@@ -3041,6 +3041,12 @@ export interface components {
              *     public.
              */
             has_replay: boolean;
+            /**
+             * Format: int32
+             * @description The map's main-track tier, for views that label a bonus run by its map. Only set for runs on a bonus
+             *     track; a main-track run's tier is the map's.
+             */
+            main_track_tier?: number | null;
             map: string;
             /**
              * Format: int64

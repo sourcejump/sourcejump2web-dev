@@ -19,14 +19,11 @@ const columns =
 
 export function HomeRecords({
   runs,
-  mapTiers,
   tierCount,
   className,
 }: {
   /** Already one per map, newest first. */
   runs: RecentRun[] | undefined;
-  /** Main-track tiers for bonus records, which come without one. */
-  mapTiers?: Record<string, number>;
   tierCount?: number | null;
   className?: string;
 }) {
@@ -47,7 +44,7 @@ export function HomeRecords({
             <RecordRow
               key={run.run_id}
               run={run}
-              tier={run.tier ?? mapTiers?.[run.map]}
+              tier={run.tier ?? run.main_track_tier ?? undefined}
               tierCount={tierCount}
             />
           ))}

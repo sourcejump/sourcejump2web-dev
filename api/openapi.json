@@ -9943,6 +9943,14 @@
             "type": "boolean",
             "description": "Whether `GET /v1/replays/{run_id}` serves this run's replay: it's stored and its style's replays are\npublic."
           },
+          "main_track_tier": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "The map's main-track tier, for views that label a bonus run by its map. Only set for runs on a bonus\ntrack; a main-track run's tier is the map's."
+          },
           "map": {
             "type": "string"
           },
