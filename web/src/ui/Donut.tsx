@@ -61,7 +61,7 @@ export function Donut({
   return (
     <svg
       viewBox="0 0 100 100"
-      className="size-36 shrink-0 -rotate-90"
+      className="size-28 shrink-0 -rotate-90"
       role="img"
       aria-label={label}
     >
