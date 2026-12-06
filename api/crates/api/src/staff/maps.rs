@@ -257,7 +257,7 @@ pub(super) fn map_name(map: String) -> Result<MapName, ApiError> {
 
 #[derive(Debug, Deserialize, IntoParams)]
 pub struct StaffMapsQuery {
-    /// Part of a map name.
+    /// Part of a map name. At most 80 characters.
     q: Option<String>,
     /// Maps to skip, for paging. Default 0.
     offset: Option<i64>,
@@ -295,6 +295,7 @@ pub struct StaffMapList {
         (status = OK, body = StaffMapList),
         (status = UNAUTHORIZED, description = "Not signed in", body = ErrorBody),
         (status = FORBIDDEN, description = "Needs manage_maps or manage_zones", body = ErrorBody),
+        (status = UNPROCESSABLE_ENTITY, description = "Search longer than 80 characters", body = ErrorBody),
     ),
 )]
 pub async fn list_staff_maps(
@@ -303,6 +304,7 @@ pub async fn list_staff_maps(
     Query(query): Query<StaffMapsQuery>,
 ) -> Result<Json<StaffMapList>, ApiError> {
     staff.require_any(&[Privilege::ManageMaps, Privilege::ManageZones])?;
+    name_search::check_query(query.q.as_deref()).map_err(ApiError::Invalid)?;
     let pattern = name_search::contains_pattern(query.q.unwrap_or_default().trim());
     let offset = query.offset.unwrap_or(0).max(0);
     let no_runs = query.no_runs.unwrap_or(false);
@@ -1137,6 +1139,18 @@ pub(crate) mod tests {
             .json();
             assert_eq!(list.total, total, "{search}");
         }
+        assert_eq!(
+            send(
+                &db,
+                "GET",
+                &format!("/v1/staff/maps?q={}", "a".repeat(81)),
+                &token,
+                None
+            )
+            .await
+            .status,
+            422
+        );
 
         let logged: Vec<String> = sqlx::query_scalar!("SELECT action FROM staff_log ORDER BY id")
             .fetch_all(&db)

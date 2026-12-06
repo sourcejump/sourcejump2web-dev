@@ -41,6 +41,7 @@ pub struct PersonalBestsQuery {
     /// True for only the personal bests that rank first: their world records, ties included. 2.0 runs only.
     records: Option<bool>,
     /// Only maps whose name contains this, as the map list searches (spaces match underscores). No near misses.
+    /// At most 80 characters.
     q: Option<String>,
 }
 
@@ -338,7 +339,7 @@ fn position(cursor: &str) -> Result<Position, ApiError> {
     responses(
         (status = OK, body = PersonalBestPage),
         (status = NOT_FOUND, description = "SourceJump has no such player", body = ErrorBody),
-        (status = UNPROCESSABLE_ENTITY, description = "Not a SteamID, or not a valid limit or cursor", body = ErrorBody),
+        (status = UNPROCESSABLE_ENTITY, description = "Not a SteamID, or not a valid limit, cursor or search", body = ErrorBody),
     ),
 )]
 pub async fn player_personal_bests(
@@ -354,6 +355,7 @@ pub async fn player_personal_bests(
             "limit must be between 1 and {MAX_LIMIT}"
         )));
     }
+    name_search::check_query(query.q.as_deref()).map_err(ApiError::Invalid)?;
     let view = query.view.unwrap_or_default();
     view.check_board(query.style.as_deref().unwrap_or_default(), legacy::TRACK)
         .map_err(ApiError::Invalid)?;
@@ -490,6 +492,18 @@ mod tests {
             .json();
             assert_eq!(page.personal_bests.len(), maps, "{q:?}");
         }
+        assert_eq!(
+            test_client::get(
+                &db,
+                &format!(
+                    "/v1/players/76561197960287930/personal-bests?style=normal&q={}",
+                    "a".repeat(81)
+                ),
+            )
+            .await
+            .status,
+            422
+        );
     }
 
     #[sqlx::test]

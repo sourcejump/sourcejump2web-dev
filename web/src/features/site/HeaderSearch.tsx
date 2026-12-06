@@ -23,6 +23,8 @@ const PAUSE_MS = 55;
 const SHOWN = 5;
 /** Answers kept for text already searched; the oldest go first. */
 const KEPT = 40;
+/** Matches the API's cap on search length (`name_search::MAX_QUERY_CHARS`). */
+const MAX_CHARS = 80;
 
 interface Found {
   query: string;
@@ -268,6 +270,7 @@ export function HeaderSearch() {
             enterKeyHint="search"
             value={text}
             placeholder="Search players or maps"
+            maxLength={MAX_CHARS}
             aria-label="Search players or maps"
             role="combobox"
             aria-busy={state.status === "pending" && open}

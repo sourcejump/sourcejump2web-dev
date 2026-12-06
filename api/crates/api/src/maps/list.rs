@@ -26,7 +26,7 @@ const MAX_LIMIT: i64 = 100;
 pub struct MapsQuery {
     /// Part of a map name. Case doesn't matter, and spaces stand for underscores. The map of exactly that
     /// name comes first, then maps with a word starting with it, then other matches, each in the chosen
-    /// sort; near misses for a typo come last, closest first.
+    /// sort; near misses for a typo come last, closest first. At most 80 characters.
     q: Option<String>,
     /// Default `name`.
     #[param(inline)]
@@ -202,7 +202,7 @@ pub struct PlacedTime {
     params(MapsQuery),
     responses(
         (status = OK, body = MapList),
-        (status = UNPROCESSABLE_ENTITY, description = "Limit or offset out of range, a `player` that isn't a SteamID, or `completed` without `player`", body = ErrorBody),
+        (status = UNPROCESSABLE_ENTITY, description = "Limit or offset out of range, a search longer than 80 characters, a `player` that isn't a SteamID, or `completed` without `player`", body = ErrorBody),
     ),
 )]
 pub async fn list_maps(
@@ -212,6 +212,7 @@ pub async fn list_maps(
     let limit = query.limit.unwrap_or(DEFAULT_LIMIT);
     let offset = query.offset.unwrap_or(0);
     check_page(limit, offset, MAX_LIMIT).map_err(ApiError::Invalid)?;
+    name_search::check_query(query.q.as_deref()).map_err(ApiError::Invalid)?;
     let sort = query.sort.unwrap_or(MapSort::Name).key();
     let search = query.q.as_deref().and_then(name_search::as_map_name);
     let pattern = search.as_deref().map(name_search::contains_pattern);
@@ -712,6 +713,30 @@ mod tests {
         let sideways: MapList = test_client::get(&db, "/v1/maps?style=sw").await.json();
         assert!(sideways.maps.iter().all(|map| map.world_record.is_none()));
         assert_eq!(test_client::get(&db, "/v1/maps?limit=0").await.status, 422);
+        assert_eq!(
+            test_client::get(&db, &format!("/v1/maps?q={}", "a".repeat(81)))
+                .await
+                .status,
+            422
+        );
+        assert_eq!(
+            test_client::get(&db, &format!("/v1/maps?q={}", "a".repeat(80)))
+                .await
+                .status,
+            200
+        );
+        assert_eq!(
+            test_client::get(&db, &format!("/v1/maps?q={}", "a".repeat(81)))
+                .await
+                .status,
+            422
+        );
+        assert_eq!(
+            test_client::get(&db, &format!("/v1/maps?q={}", "a".repeat(80)))
+                .await
+                .status,
+            200
+        );
         assert_eq!(
             test_client::get(&db, "/v1/maps?sort=best").await.status,
             400

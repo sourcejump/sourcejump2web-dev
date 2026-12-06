@@ -1,5 +1,6 @@
 // The signed-in player for this request, read from the session cookie and checked with the API.
 import { cookies } from "next/headers";
+import { cache } from "react";
 import { api, type Schemas } from "@/api/client";
 
 const SESSION_COOKIE = "sj_session";
@@ -14,10 +15,10 @@ export async function sessionHeaders(): Promise<{ cookie: string } | null> {
   return session ? { cookie: `${SESSION_COOKIE}=${session}` } : null;
 }
 
-/** Null when signed out, or when the API can't be reached. Renders per request, like `sessionHeaders`. */
-export async function signedInPlayer(): Promise<Schemas["Me"] | null> {
+/** Null when signed out, or when the API can't be reached. Deduplicated per request, so several components can ask without extra calls. */
+export const signedInPlayer = cache(async (): Promise<Schemas["Me"] | null> => {
   const headers = await sessionHeaders();
   if (!headers) return null;
   const result = await api.GET("/v1/me", { headers }).catch(() => undefined);
   return result?.data ?? null;
-}
+});
