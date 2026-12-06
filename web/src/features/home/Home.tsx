@@ -4,7 +4,6 @@ import { connection } from "next/server";
 import { channelVideos } from "@/features/youtube/channel";
 import { classNames } from "@/ui/classNames";
 import {
-  bonusMapTiers,
   latestRecords,
   listedServers,
   newestMaps,
@@ -30,7 +29,6 @@ export async function Home() {
     topPlayers(),
   ]);
   const latest = records && latestPerMap(records.runs, 10);
-  const mapTiers = latest ? await bonusMapTiers(latest) : {};
   const video = videos[0];
   const homeServers = onlineByActivity(servers ?? []).slice(0, 3);
 
@@ -55,7 +53,6 @@ export async function Home() {
         <HomeTwitch />
         <HomeRecords
           runs={latest}
-          mapTiers={mapTiers}
           tierCount={records?.tier_count}
           className="min-w-0 @4xl:col-start-1"
         />

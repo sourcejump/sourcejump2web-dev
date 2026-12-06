@@ -19,38 +19,6 @@ export const latestRecords = cache(
     )?.data,
 );
 
-/**
- * A map's tier, which a bonus record shows since its own track usually has none. The map's detail doesn't
- * carry it, but the map list does, so this searches by name and takes the exact match.
- */
-const mainTrackTier = cache(async (map: string) => {
-  const list = (
-    await api
-      .GET("/v1/maps", { params: { query: { q: map, limit: 10 } } })
-      .catch(() => undefined)
-  )?.data;
-  return list?.maps.find((entry) => entry.name === map)?.tier ?? undefined;
-});
-
-/** Main-track tiers for the bonus records among `runs` that came without one, keyed by map. */
-export async function bonusMapTiers(
-  runs: { map: string; track: number; tier?: number | null }[],
-) {
-  const maps = [
-    ...new Set(
-      runs
-        .filter((run) => run.track > 0 && run.tier == null)
-        .map((run) => run.map),
-    ),
-  ];
-  const tiers = await Promise.all(maps.map(mainTrackTier));
-  return Object.fromEntries(
-    maps.flatMap((map, index) =>
-      tiers[index] == null ? [] : [[map, tiers[index]]],
-    ),
-  ) as Record<string, number>;
-}
-
 export const newestMaps = cache(
   async () =>
     (
