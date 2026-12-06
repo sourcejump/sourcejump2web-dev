@@ -234,7 +234,7 @@ function BoardSummary({
               {record ? (
                 <RunLink
                   runId={record.run_id}
-                  className="hover:text-accent-hover underline-offset-4 focus-visible:underline"
+                  className="text-gold hover:text-accent-hover underline-offset-4 focus-visible:underline"
                 >
                   {formatTime(record.time)}
                 </RunLink>

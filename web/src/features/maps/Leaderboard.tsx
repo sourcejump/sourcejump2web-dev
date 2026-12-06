@@ -367,7 +367,7 @@ function EntryRow({
         <RunLink
           runId={entry.run_id}
           legacy={entry.legacy}
-          className="font-bold decoration-white underline-offset-4 hover:underline focus-visible:underline"
+          className={`font-bold decoration-white underline-offset-4 hover:underline focus-visible:underline ${!entry.legacy && entry.time === record ? "text-gold" : ""}`}
         >
           {formatTime(entry.time)}
         </RunLink>
