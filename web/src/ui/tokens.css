@@ -126,7 +126,7 @@
    * Series colors for a chart whose parts are named things (styles), in a fixed order: a part keeps its
    * color by its place in its list, never by its size. Checked as a set on the surface for color-blind
    * separation and contrast (OKLCH lightness 0.48 to 0.67); past eight, parts share the neutral one.
-   * Static: charts name them at runtime (`ui/series.ts`), where Tailwind can't see them to keep them.
+   * Static: a chart names them at runtime, where Tailwind can't see the use to keep them.
    */
   --color-series-1: #3987e5;
   --color-series-2: #d95926;
