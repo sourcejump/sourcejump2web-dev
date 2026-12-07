@@ -1,4 +1,5 @@
-// Style guide (development only): every token and primitive on one page, for review and screenshot tests.
+// The design system's live reference (development only): every token and primitive on one page, for
+// contributors building on the site, for review and for the screenshot tests.
 import {
   ArrowUpRight,
   ChartNoAxesCombined,

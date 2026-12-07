@@ -5,7 +5,7 @@
 "Navy" started with `design/reference.webp`. The current palette uses near-black neutral surfaces and a blue accent. Reserve primary styling for the main action in a view.
 - Gamified but professional: medals, tier colors, WR badges, count-ups and small motions. No mascots, confetti, slogans or sales copy.
 - Manrope for interface text and Geist Mono for monospace. The SourceJump wordmark keeps Play.
-- Header-named pages don't repeat their name: `SectionTitle` keeps a hidden `<h1>` (lead, 2026-11-09).
+- Header-named pages don't repeat their name: they keep a hidden `<h1 className="sr-only">` for screen readers and search engines (lead, 2026-11-09).
 - Use `rounded-sm` (4px) for badges, `rounded-md` (6px) for controls and rows, `rounded-lg` (8px) for padded cards and dialogs, and `rounded-xl` (12px) for larger sections and server cards.
 
 ## Tokens
@@ -14,7 +14,7 @@
 - Text: `text`, `text-muted`, `text-subtle`. Accent: `accent`, `accent-hover`, `accent-soft`, `on-accent`.
 - Status: `success`, `warning`, `danger`, each with a `-soft` tint. Medals: `gold`, `silver`, `bronze`, `on-medal`.
 - Tiers: four ramp stops, `tier-1` (easiest) to `tier-4` (hardest). The tier count is staff data (`domain.md`), so `TierBadge` colors a tier by its position on the ramp, over a faint tint.
-- Series: `series-1`–`8`, then `series-other`: a chart's named parts (styles) by fixed place, never size (`seriesColor`); checked for color-blind separation.
+- Series: `series-1`–`8`, then `series-other`: a chart's named parts (styles) by fixed place, never size; checked for color-blind separation.
 
 **Rule:** outside `web/src/ui/`, no raw colors and no arbitrary Tailwind values (`w-[13px]`, `bg-[#fff]`, `[color:red]`). ESLint enforces it (`web/eslint.config.mjs`, tested). If a page needs something the tokens can't express, add or extend a primitive in `src/ui/`.
 
@@ -41,7 +41,7 @@
 | `DividedList`, `DividedSection` | Rows with lines between them, and a part set off by a line above, inside a `Card` or `Dialog`. The lines run to the surface's edges |
 | `StepChart` | A value that changes in steps over time (WR history). Hover snaps a crosshair to the nearest point; points take focus and open their link |
 | `LineChart` | Displays a count over time. Hover, tap or arrow keys pick a point. The server activity variant draws in on load and reads peak players per bucket when supplied, with average counts for older API responses. An optional second series shares the first series’ scale |
-| `Donut` | Ring of linked slices, the chosen one thick and the rest dimmed, a figure inside (profile styles) |
+
 | `Tooltip`, `data-tooltip` | Rounded hints shown on hover and keyboard focus. Use `data-tooltip` for plain text or `Tooltip` for rich content. Keep native `title` for iframe labels |
 | `Menu`, `MenuItem`, `MenuLink`, `MenuSeparator` | Menu button (account, mobile sections) |
 | `Dialog` | Controlled modal (`open`, `onClose`). A field marked `data-autofocus` takes focus on each opening. Closes itself, without calling `onClose`, when its page is hidden for Back |
