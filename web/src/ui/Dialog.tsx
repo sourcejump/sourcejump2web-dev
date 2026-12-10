@@ -17,6 +17,7 @@ export function Dialog({
   children,
   footer,
   scrollBody = false,
+  size = "md",
 }: {
   open: boolean;
   onClose: () => void;
@@ -24,6 +25,8 @@ export function Dialog({
   children: ReactNode;
   footer?: ReactNode;
   scrollBody?: boolean;
+  /** `lg` for a dialog with two columns, such as a form beside its preview. */
+  size?: "md" | "lg";
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const closingQuietly = useRef(false);
@@ -66,7 +69,8 @@ export function Dialog({
       aria-labelledby={titleId}
       // The element sits wherever its opener is, such as a table cell, and would inherit that text layout.
       className={classNames(
-        "border-border-strong bg-surface text-text shadow-dialog backdrop:bg-bg/75 open:motion-enter pointer-events-auto m-auto w-[min(100%-2rem,36rem)] rounded-lg border p-0 text-left text-base font-normal whitespace-normal",
+        "border-border-strong bg-surface text-text shadow-dialog backdrop:bg-bg/75 open:motion-enter pointer-events-auto m-auto rounded-lg border p-0 text-left text-base font-normal whitespace-normal",
+        size === "lg" ? "w-[min(100%-2rem,64rem)]" : "w-[min(100%-2rem,36rem)]",
         scrollBody &&
           "max-h-[calc(100dvh-2rem)] overflow-hidden open:flex open:flex-col",
       )}

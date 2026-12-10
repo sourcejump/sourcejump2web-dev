@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE badges b SET stale_at = NULL FROM unnest($1::bigint[], $2::timestamptz[]) AS s(id, at)\n               WHERE b.id = s.id AND b.stale_at = s.at",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8Array",
+        "TimestamptzArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "9c3996df05e6694766a2f9b664f4e941de9f052a89535fdb46c0ef9efec5cb78"
+}

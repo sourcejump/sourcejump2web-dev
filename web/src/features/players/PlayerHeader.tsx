@@ -1,21 +1,22 @@
 // The top of a player's pages: avatar, name, flag and Steam profile link, with the Profile / Manage switch for
-// staff. It sits in the player's layout, so switching to the Manage view keeps it in place.
+// staff, over the background the player chose (`BackgroundHeader`), then their badges and details. It sits in the
+// player's layout, so switching to the Manage view keeps it in place.
 import { ExternalLink } from "lucide-react";
 import { notFound } from "next/navigation";
 import type { Schemas } from "@/api/client";
 import { signedInPlayer } from "@/features/auth/signedInPlayer";
+import { PlayerBadgesRow } from "@/features/badges/PlayerBadgesRow";
 import { getMap } from "@/features/maps/mapDetail";
 import { RelativeDate } from "@/features/runs/RelativeDate";
+import { RemoveBackground } from "@/features/staff/players/RemoveBackground";
 import { getStaffPlayer } from "@/features/staff/players/staffPlayer";
 import { Avatar } from "@/ui/Avatar";
 import { Badge } from "@/ui/Badge";
 import { Flag } from "@/ui/Flag";
 import { PathTabs } from "@/ui/PathTabs";
+import { BackgroundHeader, FeaturedProfileMap } from "./BackgroundHeader";
 import { getPlayer } from "./playerDetail";
 import { PlayerDetails, countryOptions } from "./PlayerDetails";
-import { ProfileBadges } from "./ProfileBadges";
-import { FeaturedProfileMap, ProfileBanner } from "./ProfileBanner";
-import { getPlayerShowcase } from "./playerShowcase";
 
 export async function PlayerHeader({ steamid }: { steamid: string }) {
   const [result, me] = await Promise.all([
@@ -26,10 +27,10 @@ export async function PlayerHeader({ steamid }: { steamid: string }) {
   const ownsProfile = !!profile && me?.steamid64 === profile.steamid64;
   const featured = profile ? featuredBest(profile) : undefined;
   const manager = managesPlayers(me?.privileges);
-  const [staffResult, mapResult, showcase, countries] = await Promise.all([
+  const [staffResult, mapResult, countries] = await Promise.all([
     manager ? getStaffPlayer(steamid) : undefined,
-    featured ? getMap(featured.map) : undefined,
-    profile ? getPlayerShowcase(profile.steamid64) : undefined,
+    // The featured map's cover stands in only while no background is chosen.
+    featured && !profile?.background ? getMap(featured.map) : undefined,
     ownsProfile ? countryOptions() : [],
   ]);
   const staffView =
@@ -43,20 +44,19 @@ export async function PlayerHeader({ steamid }: { steamid: string }) {
   }
   const isOwn = me?.steamid64 === player.steamid64;
   const banned = staffView?.bans?.some((ban) => ban.active) ?? false;
-  const badges = showcase?.badges ?? [];
 
   return (
     <div className="border-border bg-surface overflow-hidden rounded-xl border">
-      <ProfileBanner
-        key={`${player.steamid64}:${showcase?.background?.image.id ?? ""}`}
+      <BackgroundHeader
+        key={player.steamid64}
         steamid={player.steamid64}
-        background={showcase?.background ?? null}
+        background={profile?.background}
         defaultMap={featured?.map}
         defaultImage={mapResult?.data?.images[0]}
         settings={ownsProfile ? { player: profile, countries } : undefined}
       >
-        <header className="motion-enter relative mt-auto flex w-full flex-wrap items-end justify-between gap-4 p-4 sm:p-5">
-          <div className="flex min-w-0 flex-1 items-center gap-3 sm:gap-4">
+        <div className="motion-enter relative mt-auto flex w-full flex-wrap items-end justify-between gap-4 p-4 sm:p-5">
+          <div className="flex min-w-0 flex-1 items-center gap-3 max-sm:basis-full sm:gap-4">
             <Avatar
               name={player.name}
               src={player.avatar_url ?? undefined}
@@ -99,25 +99,39 @@ export async function PlayerHeader({ steamid }: { steamid: string }) {
                 )}
               </div>
               <FeaturedProfileMap />
+              {profile && (
+                <PlayerBadgesRow
+                  steamid64={profile.steamid64}
+                  owner={ownsProfile}
+                />
+              )}
             </div>
           </div>
-          {/* A player SourceJump hasn't seen has no profile to switch to. */}
-          {manager && profile && (
-            <PathTabs
-              label="View"
-              className="ml-auto self-end"
-              tabs={[
-                { href: `/players/${player.steamid64}`, label: "Profile" },
-                {
-                  href: `/players/${player.steamid64}/manage`,
-                  label: "Manage",
-                },
-              ]}
-            />
-          )}
-        </header>
-      </ProfileBanner>
-      {profile && <ProfileBadges badges={badges} />}
+          <div className="ml-auto flex flex-wrap items-center justify-end gap-2 self-end">
+            {/* A player SourceJump hasn't seen has no profile to switch to. */}
+            {manager && profile && (
+              <PathTabs
+                label="View"
+                tabs={[
+                  { href: `/players/${player.steamid64}`, label: "Profile" },
+                  {
+                    href: `/players/${player.steamid64}/manage`,
+                    label: "Manage",
+                  },
+                ]}
+              />
+            )}
+            {profile?.background &&
+              !isOwn &&
+              me?.privileges.includes("manage_bans") && (
+                <RemoveBackground
+                  steamid={player.steamid64}
+                  playerName={player.name}
+                />
+              )}
+          </div>
+        </div>
+      </BackgroundHeader>
       {profile && <PlayerDetails player={profile} me={me} />}
     </div>
   );
@@ -149,7 +163,8 @@ export function managesPlayers(
       (p) =>
         p === "manage_bans" ||
         p === "invalidate_runs" ||
-        p === "manage_privileges",
+        p === "manage_privileges" ||
+        p === "manage_badges",
     ) ?? false
   );
 }

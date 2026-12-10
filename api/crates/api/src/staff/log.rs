@@ -28,8 +28,6 @@ const PAGE_SIZE: i64 = 50;
 pub enum StaffAction {
     /// Gave a player privileges. Target: their SteamID64; detail: `privileges`.
     GrantPrivileges,
-    AwardProfileBadge,
-    RemoveProfileBadge,
     /// Took privileges away. Target: their SteamID64; detail: `privileges`.
     RevokePrivileges,
     /// Issued an API key. Target: the key's prefix; detail: `server_id`, `server` (its name then).
@@ -110,19 +108,58 @@ pub enum StaffAction {
     /// Changed someone else's profile details. Target: their SteamID64; detail: `changed` (field names),
     /// `before` (the details as they were).
     EditPlayerDetails,
+    /// Removed someone else's profile background. Target: their SteamID64; detail: `map` (the picture's map),
+    /// `image` (the picture's ID).
+    RemovePlayerBackground,
     /// Removed someone else's comment on a run. Target: the comment ID; detail: `run` (its ID), `body`,
     /// `author` (SteamID64), `author_name`.
     HideRunComment,
     /// Put a comment staff removed back on its run's page. Target: the comment ID; detail as for
     /// `hide_run_comment`.
     RestoreRunComment,
+    /// Created a badge. Target: its ID; detail: `name`, `category`, `requirements` (the rule in words),
+    /// `picture` (in words).
+    CreateBadge,
+    /// Edited a badge. Target: its ID; detail: `name`, `changed` (of `name`, `description`, `category`,
+    /// `art`, `rule`), `before` (`name`, `description`, `category`, `requirements`, `picture`),
+    /// `requirements`, `picture`.
+    EditBadge,
+    /// Retired a badge: off the badges page and no longer awarded; holders keep it. Target: its ID; detail:
+    /// `name`; reason: an optional note.
+    RetireBadge,
+    /// Brought a retired badge back. Target: its ID; detail: `name`.
+    UnretireBadge,
+    /// Deleted a badge nobody held. Target: its ID; detail: `name`, `requirements`.
+    DeleteBadge,
+    /// Awarded a badge by hand. Target: the badge's ID; detail: `name`, `players` (`SteamID64`s), `names`
+    /// (theirs then, in the same order); reason: the note.
+    AwardBadge,
+    /// Took a badge from a player; it isn't awarded to them again unless staff award it. Target: their
+    /// SteamID64; detail: `badge` (its ID), `name`, `by_run` (whether a run had earned it); reason: the note.
+    RemoveBadge,
+    /// Added a badge category. Target: its ID; detail: `name`.
+    CreateBadgeCategory,
+    /// Renamed a badge category. Target: its ID; detail: `name`, `previous`.
+    EditBadgeCategory,
+    /// Deleted an empty badge category. Target: its ID; detail: `name`.
+    DeleteBadgeCategory,
+    /// Reordered the badge categories. Target: `badge_categories`; detail: `categories` (names, in order).
+    OrderBadgeCategories,
+    /// Made a map set. Target: its ID; detail: `name`, `maps`.
+    CreateMapSet,
+    /// Changed a map set. Target: its ID; detail: `name`, `previous_name` (when renamed), `added`, `removed`
+    /// (map names), `description_changed`.
+    EditMapSet,
+    /// Deleted a map set no badge named. Target: its ID; detail: `name`, `maps`.
+    DeleteMapSet,
+    /// Added an emblem to the badge picture library. Target: its ID; detail: `name`, `kind` (`cutout` or
+    /// `photo`), `map` (the map a photo was cropped from).
+    AddBadgeEmblem,
 }
 
 impl StaffAction {
-    const ALL: [Self; 37] = [
+    const ALL: [Self; 51] = [
         Self::GrantPrivileges,
-        Self::AwardProfileBadge,
-        Self::RemoveProfileBadge,
         Self::RevokePrivileges,
         Self::IssueKey,
         Self::RevokeKey,
@@ -155,15 +192,29 @@ impl StaffAction {
         Self::RestorePost,
         Self::EditPost,
         Self::EditPlayerDetails,
+        Self::RemovePlayerBackground,
         Self::HideRunComment,
         Self::RestoreRunComment,
+        Self::CreateBadge,
+        Self::EditBadge,
+        Self::RetireBadge,
+        Self::UnretireBadge,
+        Self::DeleteBadge,
+        Self::AwardBadge,
+        Self::RemoveBadge,
+        Self::CreateBadgeCategory,
+        Self::EditBadgeCategory,
+        Self::DeleteBadgeCategory,
+        Self::OrderBadgeCategories,
+        Self::CreateMapSet,
+        Self::EditMapSet,
+        Self::DeleteMapSet,
+        Self::AddBadgeEmblem,
     ];
 
     pub fn name(self) -> &'static str {
         match self {
             Self::GrantPrivileges => "grant_privileges",
-            Self::AwardProfileBadge => "award_profile_badge",
-            Self::RemoveProfileBadge => "remove_profile_badge",
             Self::RevokePrivileges => "revoke_privileges",
             Self::IssueKey => "issue_key",
             Self::RevokeKey => "revoke_key",
@@ -196,8 +247,24 @@ impl StaffAction {
             Self::RestorePost => "restore_post",
             Self::EditPost => "edit_post",
             Self::EditPlayerDetails => "edit_player_details",
+            Self::RemovePlayerBackground => "remove_player_background",
             Self::HideRunComment => "hide_run_comment",
             Self::RestoreRunComment => "restore_run_comment",
+            Self::CreateBadge => "create_badge",
+            Self::EditBadge => "edit_badge",
+            Self::RetireBadge => "retire_badge",
+            Self::UnretireBadge => "unretire_badge",
+            Self::DeleteBadge => "delete_badge",
+            Self::AwardBadge => "award_badge",
+            Self::RemoveBadge => "remove_badge",
+            Self::CreateBadgeCategory => "create_badge_category",
+            Self::EditBadgeCategory => "edit_badge_category",
+            Self::DeleteBadgeCategory => "delete_badge_category",
+            Self::OrderBadgeCategories => "order_badge_categories",
+            Self::CreateMapSet => "create_map_set",
+            Self::EditMapSet => "edit_map_set",
+            Self::DeleteMapSet => "delete_map_set",
+            Self::AddBadgeEmblem => "add_badge_emblem",
         }
     }
 
@@ -216,8 +283,8 @@ impl StaffAction {
             | Self::BanPlayer
             | Self::LiftBan
             | Self::EditPlayerDetails
-            | Self::AwardProfileBadge
-            | Self::RemoveProfileBadge => true,
+            | Self::RemoveBadge
+            | Self::RemovePlayerBackground => true,
             Self::IssueKey
             | Self::RevokeKey
             | Self::ReplaceKey
@@ -245,7 +312,21 @@ impl StaffAction {
             | Self::RestorePost
             | Self::EditPost
             | Self::HideRunComment
-            | Self::RestoreRunComment => false,
+            | Self::RestoreRunComment
+            | Self::CreateBadge
+            | Self::EditBadge
+            | Self::RetireBadge
+            | Self::UnretireBadge
+            | Self::DeleteBadge
+            | Self::AwardBadge
+            | Self::CreateBadgeCategory
+            | Self::EditBadgeCategory
+            | Self::DeleteBadgeCategory
+            | Self::OrderBadgeCategories
+            | Self::CreateMapSet
+            | Self::EditMapSet
+            | Self::DeleteMapSet
+            | Self::AddBadgeEmblem => false,
         }
     }
 }
@@ -265,6 +346,8 @@ pub enum LogKind {
     /// The ruleset and policies.
     Rules,
     Posts,
+    /// Badges, their categories and map sets, and badges awarded or removed by hand.
+    Badges,
 }
 
 impl StaffAction {
@@ -275,8 +358,7 @@ impl StaffAction {
             | Self::BanPlayer
             | Self::LiftBan
             | Self::EditPlayerDetails
-            | Self::AwardProfileBadge
-            | Self::RemoveProfileBadge => LogKind::Players,
+            | Self::RemovePlayerBackground => LogKind::Players,
             Self::InvalidateRun
             | Self::InvalidatePlayerRuns
             | Self::InvalidateKeyRuns
@@ -306,6 +388,21 @@ impl StaffAction {
             | Self::EditPost
             | Self::HideRunComment
             | Self::RestoreRunComment => LogKind::Posts,
+            Self::CreateBadge
+            | Self::EditBadge
+            | Self::RetireBadge
+            | Self::UnretireBadge
+            | Self::DeleteBadge
+            | Self::AwardBadge
+            | Self::RemoveBadge
+            | Self::CreateBadgeCategory
+            | Self::EditBadgeCategory
+            | Self::DeleteBadgeCategory
+            | Self::OrderBadgeCategories
+            | Self::CreateMapSet
+            | Self::EditMapSet
+            | Self::DeleteMapSet
+            | Self::AddBadgeEmblem => LogKind::Badges,
         }
     }
 }
@@ -531,7 +628,7 @@ pub async fn list_log(
         WHERE l.id < $1 AND l.id > $2
           AND ($6::text[] IS NULL OR l.action = ANY($6))
           AND ($7::text IS NULL OR l.target = $7 OR l.actor_steamid64 = $8
-               OR l.detail->>'player' = $7 OR l.detail->>'author' = $7
+               OR l.detail->>'player' = $7 OR l.detail->>'author' = $7 OR l.detail->'players' ? $7
                OR (NOT $9 AND (l.detail->>'server_id' = $7 OR lower(l.detail->>'server') = lower($7))))
         ORDER BY CASE WHEN $5 THEN l.id ELSE -l.id END
         LIMIT $3
@@ -569,7 +666,7 @@ pub async fn list_log(
             SELECT l.id FROM staff_log l
             WHERE ($3::text[] IS NULL OR l.action = ANY($3))
               AND ($4::text IS NULL OR l.target = $4 OR l.actor_steamid64 = $5
-                   OR l.detail->>'player' = $4 OR l.detail->>'author' = $4
+                   OR l.detail->>'player' = $4 OR l.detail->>'author' = $4 OR l.detail->'players' ? $4
                    OR (NOT $6 AND (l.detail->>'server_id' = $4 OR lower(l.detail->>'server') = lower($4))))
         )
         SELECT EXISTS (SELECT 1 FROM matching WHERE id < $1) AS "older!",
@@ -697,7 +794,8 @@ pub(super) async fn run_entries(
 }
 
 /// The entries about one player, newest first: actions on them (privileges, bans, their runs as a
-/// whole), on one of their runs, and on one of their posts or run comments.
+/// whole, a badge taken), on one of their runs, on one of their posts or run comments, and badges awarded to
+/// them.
 pub(super) async fn player_entries(
     db: &sqlx::PgPool,
     player: SteamId64,
@@ -725,7 +823,8 @@ pub(super) async fn player_entries(
         LEFT JOIN players t ON l.action = ANY($2) AND t.steamid64::text = l.target
         WHERE ((l.action = ANY($2) AND l.target = $1::bigint::text)
                OR (l.action = ANY($3) AND l.detail->>'player' = $1::bigint::text)
-               OR (l.action = ANY($4) AND l.detail->>'author' = $1::bigint::text))
+               OR (l.action = ANY($4) AND l.detail->>'author' = $1::bigint::text)
+               OR (l.action = 'award_badge' AND l.detail->'players' ? $1::bigint::text))
           AND l.id < $5
         ORDER BY l.id DESC
         LIMIT $6
@@ -742,7 +841,8 @@ pub(super) async fn player_entries(
     LogEntries::page(rows)
 }
 
-/// The entries about one map, newest first: actions whose target is the map's name.
+/// The entries about one map, newest first: actions whose target is the map's name, and map set changes
+/// that added or removed it.
 pub(super) async fn map_entries(
     db: &sqlx::PgPool,
     map: &crate::maps::MapName,
@@ -771,7 +871,10 @@ pub(super) async fn map_entries(
                NULL::text AS target_avatar_url, NULL::text AS target_country_code
         FROM staff_log l
         LEFT JOIN players a ON a.steamid64 = l.actor_steamid64
-        WHERE l.action = ANY($2) AND l.target = $1 AND l.id < $3
+        WHERE ((l.action = ANY($2) AND l.target = $1)
+               OR (l.action IN ('create_map_set', 'edit_map_set', 'delete_map_set')
+                   AND (l.detail->'maps' ? $1 OR l.detail->'added' ? $1 OR l.detail->'removed' ? $1)))
+          AND l.id < $3
         ORDER BY l.id DESC
         LIMIT $4
         "#,

@@ -111,9 +111,9 @@ pub async fn run(db: PgPool) {
 /// A place in the event list: the writing transaction's ID, then the event's. Sent as `<tx>-<id>`; clients
 /// treat it as opaque.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-struct Cursor {
-    tx: i64,
-    id: i64,
+pub(crate) struct Cursor {
+    pub(crate) tx: i64,
+    pub(crate) id: i64,
 }
 
 impl fmt::Display for Cursor {
@@ -232,7 +232,7 @@ fn check_max_rank(max_rank: Option<i64>) -> Result<i64, ApiError> {
 
 /// Where unfinished transactions begin. Every transaction below this ID has finished, so its events are all
 /// visible; later ones may not be yet.
-async fn caught_up(conn: &mut PgConnection) -> Result<Cursor, sqlx::Error> {
+pub(crate) async fn caught_up(conn: &mut PgConnection) -> Result<Cursor, sqlx::Error> {
     let oldest_running = sqlx::query_scalar!(
         r#"SELECT pg_snapshot_xmin(pg_current_snapshot())::text::bigint AS "xmin!""#
     )

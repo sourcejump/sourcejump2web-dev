@@ -5,6 +5,7 @@
 mod anticheat;
 mod app;
 mod auth;
+mod badges;
 mod client_address;
 #[cfg(test)]
 mod contract;
@@ -67,6 +68,12 @@ usage: sourcejump-api [command]
   privileges revoke <steamid> <privilege>...  take them away again (logged)
   privileges list            name every privilege
   legacy import <dump folder>   replace the pre-2.0 records with the old site's dump, carrying its bans over (logged)
+  badges try <rule.json> [steamid]   check a badge rule and show its requirements and who meets it now,
+                             without awarding anything
+  badges check-all           check everyone against every badge now, as the daily check does, and say what
+                             changed (the API also does this by itself once a day)
+  badges emblems add <file>...   add pictures to the badge emblem library, each named after its file
+                             (first-record.png becomes first record), as a staff upload is (logged)
   world-records rebuild      recount the stored world records from the runs and say how many rows were wrong
   site-card <picture> <file>   draw the site's link card from a picture (web/src/features/home/header.png) into
                              a JPEG file (web/public/link-card.jpg)";
@@ -164,12 +171,22 @@ async fn main() -> Result<(), Box<dyn Error>> {
             change_privileges(&connect().await?, action == &"grant", steamid, names).await
         }
         ["legacy", "import", folder] => import_legacy(folder).await,
+        ["badges", command @ ..] => badges_command(command).await,
         ["world-records", "rebuild"] => rebuild_world_records().await,
         ["site-card", picture, file] => draw_site_card(picture, file),
         ["help" | "--help"] => {
             println!("{USAGE}");
             Ok(())
         }
+        _ => Err(USAGE.into()),
+    }
+}
+
+async fn badges_command(command: &[&str]) -> Result<(), Box<dyn Error>> {
+    match command {
+        ["try", file, steamid @ ..] => try_badge_rule(file, steamid).await,
+        ["check-all"] => check_all_badges().await,
+        ["emblems", "add", files @ ..] if !files.is_empty() => add_badge_emblems(files).await,
         _ => Err(USAGE.into()),
     }
 }
@@ -271,6 +288,68 @@ async fn import_picture_folder(
             .sum::<usize>(),
         report.skipped_maps.len(),
         report.skipped_pictures.len()
+    );
+    Ok(())
+}
+
+async fn try_badge_rule(file: &str, steamid: &[&str]) -> Result<(), Box<dyn Error>> {
+    let who = match steamid {
+        [steamid] => {
+            badges::query::Who::Player(players::SteamId64::try_from((*steamid).to_owned())?.get())
+        }
+        [] => badges::query::Who::Everyone,
+        _ => return Err(USAGE.into()),
+    };
+    let json = std::fs::read_to_string(file).map_err(|error| format!("{file}: {error}"))?;
+    let trial = badges::try_rule(&connect().await?, &json, who).await?;
+    println!("{}", trial.requirements.text);
+    if !trial.requirements.maps.is_empty() {
+        println!("Maps: {}", trial.requirements.maps.join(", "));
+    }
+    println!("{} players meet it now.", trial.awards.len());
+    for award in trial.awards.iter().take(20) {
+        match award.run_id {
+            Some(run) => println!(
+                "  {} with run {run} at {}",
+                award.player_steamid64, award.earned_at
+            ),
+            None => println!("  {} at {}", award.player_steamid64, award.earned_at),
+        }
+    }
+    Ok(())
+}
+
+/// Adds each file as a cut-out emblem; one that's refused is reported and the rest still added.
+async fn add_badge_emblems(files: &[&str]) -> Result<(), Box<dyn Error>> {
+    let (db, storage) = (connect().await?, storage::Storage::from_env()?);
+    let mut refused = 0;
+    for file in files {
+        let path = std::path::Path::new(file);
+        let name = path
+            .file_stem()
+            .map(|stem| stem.to_string_lossy().replace(['-', '_'], " "))
+            .unwrap_or_default();
+        let upload = std::fs::read(path).map_err(|error| format!("{file}: {error}"))?;
+        match staff::badge_art::add_cutout(&db, &storage, None, &name, upload).await {
+            Ok(emblem) => println!("{file}: added as emblem {} ({})", emblem.id, emblem.name),
+            Err(staff::ChangeError::Invalid(why)) => {
+                refused += 1;
+                println!("{file}: {why}");
+            }
+            Err(error) => return Err(format!("{file}: {error:?}").into()),
+        }
+    }
+    if refused > 0 {
+        return Err(format!("{refused} of {} files weren't added", files.len()).into());
+    }
+    Ok(())
+}
+
+async fn check_all_badges() -> Result<(), Box<dyn Error>> {
+    let changes = badges::worker::check_everything(&connect().await?).await?;
+    println!(
+        "Checked every badge: {} awarded, {} kept through another run, {} removed.",
+        changes.awarded, changes.kept, changes.removed
     );
     Ok(())
 }
@@ -417,12 +496,15 @@ async fn serve() -> Result<(), Box<dyn Error>> {
     ));
     tokio::spawn(daily_totals::run(db.clone()));
     tokio::spawn(maps::card::run(db.clone(), storage.clone()));
+    tokio::spawn(badges::art::redraw_outdated(db.clone(), storage.clone()));
     tokio::spawn(leaderboards::standings::watch_ended_bans(db.clone()));
     tokio::spawn(record_events::run(db.clone()));
     tokio::spawn(servers::heartbeat::run(db.clone()));
     let (wake_streams, record_events) = tokio::sync::watch::channel(());
     let listener_task = tokio::spawn(record_events::stream::listen(db.clone(), wake_streams));
     let record_feed = record_events::stream::Feed::start(db.clone(), record_events.clone());
+    tokio::spawn(badges::worker::run(db.clone(), record_events.clone()));
+    tokio::spawn(badges::worker::run_checks(db.clone()));
     let links = record_events::discord::Links {
         public_url: public_url.clone(),
         storage: storage.clone(),

@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE badge_categories c SET position = (o.position - 1)::smallint\n         FROM unnest($1::bigint[]) WITH ORDINALITY AS o(id, position)\n         WHERE c.id = o.id",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8Array"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "f3a69b0dcd95f95d7086603966721eae21dd0598138369fa7f05eda6df7b328c"
+}

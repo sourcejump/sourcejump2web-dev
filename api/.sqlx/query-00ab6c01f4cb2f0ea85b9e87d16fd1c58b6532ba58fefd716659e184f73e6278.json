@@ -1,0 +1,40 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM player_backgrounds b USING map_images i, maps m\n           WHERE b.player_steamid64 = $1 AND i.id = b.image_id AND m.id = i.map_id\n           RETURNING m.name AS map, i.id AS image_id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "map",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "maps",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "image_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "map_images",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "00ab6c01f4cb2f0ea85b9e87d16fd1c58b6532ba58fefd716659e184f73e6278"
+}

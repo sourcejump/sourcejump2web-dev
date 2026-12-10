@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT st->>'key' AS \"key!\", st->>'name' AS \"name!\"\n           FROM (SELECT document FROM rulesets ORDER BY version DESC LIMIT 1) r,\n                jsonb_array_elements(r.document->'styles') WITH ORDINALITY AS s(st, position)\n           ORDER BY position",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "key!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "name!",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      null,
+      null
+    ]
+  },
+  "hash": "61945200e9d8106e7795d05f788afc9685563161bd0626c9f4aa1e9a0b87719e"
+}

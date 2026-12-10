@@ -1,0 +1,38 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO player_badges (player_steamid64, badge_id, earned_at, awarded_by, note)\n           SELECT DISTINCT p, $2::bigint, now(), $3::bigint, $4 FROM unnest($1::bigint[]) AS p\n           ON CONFLICT DO NOTHING\n           RETURNING player_steamid64, (SELECT name FROM players WHERE steamid64 = player_steamid64) AS \"name!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "player_steamid64",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "player_badges",
+            "name": "player_steamid64"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "name!",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8Array",
+        "Int8",
+        "Int8",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      null
+    ]
+  },
+  "hash": "caa5e23305aeebece8d0cd790d5ccbac86ace076df1a3328056a8f811c1b4fdf"
+}

@@ -104,6 +104,7 @@ fn routes() -> OpenApiRouter<AppState> {
         .merge(crate::posts::routes())
         .merge(crate::auth::routes())
         .merge(crate::players::routes())
+        .merge(crate::badges::routes())
         .merge(crate::staff::routes())
 }
 

@@ -1,8 +1,10 @@
 // The top of a map's pages: its banner, name and main tier, when it was released and who made it, and the
-// Map / Zones switch (with Manage for staff). It sits in the map's layout, so switching between the views leaves it in place.
+// Map / Zones / Badges switch (Badges when a badge counts the map, Manage for staff). It sits in the map's
+// layout, so switching between the views leaves it in place.
 import { notFound } from "next/navigation";
 import type { Schemas } from "@/api/client";
 import { signedInPlayer } from "@/features/auth/signedInPlayer";
+import { getMapBadges } from "@/features/badges/mapBadges";
 import { CoverControls } from "@/features/staff/maps/CoverControls";
 import { getStaffMap } from "@/features/staff/maps/staffMap";
 import { Link } from "@/ui/Link";
@@ -13,7 +15,11 @@ import { getMap } from "./mapDetail";
 import { formatReleaseDate, releaseDateTime } from "./releaseDate";
 
 export async function MapHeader({ name }: { name: string }) {
-  const [result, me] = await Promise.all([getMap(name), signedInPlayer()]);
+  const [result, me, badges] = await Promise.all([
+    getMap(name),
+    signedInPlayer(),
+    getMapBadges(name),
+  ]);
   const status = result?.response.status;
   if (status === 422) notFound();
   const map = result?.data;
@@ -60,6 +66,9 @@ export async function MapHeader({ name }: { name: string }) {
             tabs={[
               { href: `/maps/${map.name}`, label: "Map" },
               { href: `/maps/${map.name}/zones`, label: "Zones" },
+              ...(badges && badges.badges.length > 0
+                ? [{ href: `/maps/${map.name}/badges`, label: "Badges" }]
+                : []),
               ...(manager
                 ? [{ href: `/maps/${map.name}/manage`, label: "Manage" }]
                 : []),
@@ -115,12 +124,15 @@ function Details({
   );
 }
 
-/** Who sees the Manage view: staff who rate, picture or zone maps. The API checks each privilege again. */
+/** Who sees the Manage view: staff who rate, picture or zone maps, or keep map sets. The API checks each
+ * privilege again. */
 export function managesMaps(
   privileges: readonly Schemas["Privilege"][] | undefined,
 ): boolean {
   return (
-    privileges?.some((p) => p === "manage_maps" || p === "manage_zones") ??
-    false
+    privileges?.some(
+      (p) =>
+        p === "manage_maps" || p === "manage_zones" || p === "manage_badges",
+    ) ?? false
   );
 }

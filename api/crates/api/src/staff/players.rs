@@ -325,7 +325,7 @@ pub struct StaffPlayer {
     responses(
         (status = OK, body = StaffPlayer),
         (status = UNAUTHORIZED, description = "Not signed in", body = ErrorBody),
-        (status = FORBIDDEN, description = "Needs manage_bans, invalidate_runs, manage_privileges or review_anticheat", body = ErrorBody),
+        (status = FORBIDDEN, description = "Needs manage_bans, invalidate_runs, manage_privileges, review_anticheat or manage_badges", body = ErrorBody),
         (status = UNPROCESSABLE_ENTITY, description = "Not a SteamID", body = ErrorBody),
     ),
 )]
@@ -339,6 +339,8 @@ pub async fn get_staff_player(
         Privilege::InvalidateRuns,
         Privilege::ManagePrivileges,
         Privilege::ReviewAnticheat,
+        // For the badges section of their Manage view.
+        Privilege::ManageBadges,
     ])?;
     let steamid64 = parse_player(&player)?;
     let row = sqlx::query!(

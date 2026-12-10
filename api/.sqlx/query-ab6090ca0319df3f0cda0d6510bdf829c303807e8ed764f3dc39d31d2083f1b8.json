@@ -1,0 +1,66 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        WITH found AS (\n            SELECT m.id, m.name FROM maps m\n            WHERE m.name ILIKE $1 AND EXISTS (SELECT 1 FROM map_images i WHERE i.map_id = m.id)\n            ORDER BY m.name NOT LIKE $2 || '%', m.name\n            LIMIT $3\n        )\n        SELECT f.name, i.id, i.key, i.focus FROM found f JOIN map_images i ON i.map_id = f.id\n        ORDER BY f.name NOT LIKE $2 || '%', f.name, i.position\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "maps",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "map_images",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "key",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "map_images",
+            "name": "key"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "focus",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "map_images",
+            "name": "focus"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "ab6090ca0319df3f0cda0d6510bdf829c303807e8ed764f3dc39d31d2083f1b8"
+}

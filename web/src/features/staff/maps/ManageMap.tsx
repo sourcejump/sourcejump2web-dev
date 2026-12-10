@@ -198,7 +198,7 @@ export function MapManagement({
         id="map-log"
         icon={History}
         title="Staff log"
-        hint="Changes to tiers, media, map details and zones."
+        hint="Changes to tiers, media, map details, zones and map lists."
       >
         {"data" in log ? (
           <EntryList

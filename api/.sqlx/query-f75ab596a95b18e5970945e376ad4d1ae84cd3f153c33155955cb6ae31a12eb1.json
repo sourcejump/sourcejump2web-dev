@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM player_badge_removals WHERE badge_id = $1 AND player_steamid64 = ANY($2)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8Array"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "f75ab596a95b18e5970945e376ad4d1ae84cd3f153c33155955cb6ae31a12eb1"
+}

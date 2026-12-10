@@ -409,7 +409,7 @@ pub struct ZoneSetVersion {
     responses(
         (status = OK, body = StaffMap),
         (status = UNAUTHORIZED, description = "Not signed in", body = ErrorBody),
-        (status = FORBIDDEN, description = "Needs manage_maps or manage_zones", body = ErrorBody),
+        (status = FORBIDDEN, description = "Needs manage_maps, manage_zones or manage_badges", body = ErrorBody),
         (status = UNPROCESSABLE_ENTITY, description = "Not a valid map name", body = ErrorBody),
     ),
 )]
@@ -418,7 +418,12 @@ pub async fn get_staff_map(
     staff: Staff,
     Path(map): Path<String>,
 ) -> Result<Json<StaffMap>, ApiError> {
-    staff.require_any(&[Privilege::ManageMaps, Privilege::ManageZones])?;
+    // Badge staff manage a map's sets from its Manage view.
+    staff.require_any(&[
+        Privilege::ManageMaps,
+        Privilege::ManageZones,
+        Privilege::ManageBadges,
+    ])?;
     let map = map_name(map)?;
     let tier_count = crate::maps::tiers::tier_count(&state.db).await?;
     let row = sqlx::query!(

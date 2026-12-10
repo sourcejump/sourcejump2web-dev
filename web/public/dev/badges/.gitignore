@@ -1,0 +1,13 @@
+# The badges mockup's pictures are generated; only the inputs are kept: the model's images (emblems/raw/), which
+# can't be made again exactly. Rebuild the rest from the repo root:
+#   for b in 001 002 003 004; do python3 scripts/badge-emblems.py split $b; done
+#   python3 scripts/badge-emblems.py tone
+#   node scripts/badge-mock-art.mjs
+*
+!.gitignore
+!source/
+!source/**
+!emblems/
+emblems/*
+!emblems/raw/
+!emblems/raw/**

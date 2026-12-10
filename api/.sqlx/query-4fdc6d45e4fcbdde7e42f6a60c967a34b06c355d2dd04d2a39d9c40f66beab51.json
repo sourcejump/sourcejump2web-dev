@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO map_set_maps (set_id, map_id) SELECT $1, unnest($2::bigint[])",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8Array"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "4fdc6d45e4fcbdde7e42f6a60c967a34b06c355d2dd04d2a39d9c40f66beab51"
+}

@@ -1,0 +1,12 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE badge_worker SET checked_all_at = now(),\n         players = (SELECT count(DISTINCT player_steamid64) FROM personal_bests)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": []
+  },
+  "hash": "2fdbeee66644006a0d8d35d1548c92c43d451fe2a2e1b13cc476e41b40afe88b"
+}

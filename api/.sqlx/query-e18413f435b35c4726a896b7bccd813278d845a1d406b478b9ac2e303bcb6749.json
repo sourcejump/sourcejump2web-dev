@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT badge_id FROM player_badges WHERE player_steamid64 = $1 FOR UPDATE",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "badge_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "player_badges",
+            "name": "badge_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "e18413f435b35c4726a896b7bccd813278d845a1d406b478b9ac2e303bcb6749"
+}

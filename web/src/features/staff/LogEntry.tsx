@@ -91,16 +91,6 @@ export function LogEntry({
 function describe(entry: Entry, run?: number) {
   const action = entry.action;
   switch (action) {
-    case "award_profile_badge":
-    case "remove_profile_badge":
-      return (
-        <>
-          {action === "award_profile_badge" ? "awarded" : "removed"}{" "}
-          {textIn(entry.detail.title) ?? "a badge"}{" "}
-          {action === "award_profile_badge" ? "to" : "from"}{" "}
-          <Target entry={entry} />
-        </>
-      );
     case "grant_privileges":
       return (
         <>
@@ -397,6 +387,101 @@ function describe(entry: Entry, run?: number) {
           &apos;s {detailList(entry.detail.changed)}
         </>
       );
+    case "create_badge":
+      return (
+        <>
+          created the badge <BadgeName entry={entry} />
+          {textIn(entry.detail.category) &&
+            ` in ${textIn(entry.detail.category)}`}
+        </>
+      );
+    case "edit_badge":
+      return (
+        <>
+          changed the {badgeFieldList(entry.detail.changed)} of the badge{" "}
+          <BadgeName entry={entry} />
+          {pictureChanged(entry) &&
+            ` (picture now: ${textIn(entry.detail.picture)})`}
+        </>
+      );
+    case "retire_badge":
+      return (
+        <>
+          retired the badge <BadgeName entry={entry} />
+        </>
+      );
+    case "unretire_badge":
+      return (
+        <>
+          brought back the badge <BadgeName entry={entry} />
+        </>
+      );
+    case "delete_badge":
+      return (
+        <>
+          deleted the badge <BadgeName entry={entry} />
+        </>
+      );
+    case "award_badge":
+      return (
+        <>
+          awarded <BadgeName entry={entry} /> to{" "}
+          <AwardedPlayers entry={entry} />
+        </>
+      );
+    case "remove_badge":
+      return (
+        <>
+          took <BadgeName entry={entry} /> from <Target entry={entry} />
+        </>
+      );
+    case "create_badge_category":
+      return <>added the badge category {textIn(entry.detail.name)}</>;
+    case "edit_badge_category":
+      return (
+        <>
+          renamed the badge category {textIn(entry.detail.previous)} to{" "}
+          {textIn(entry.detail.name)}
+        </>
+      );
+    case "delete_badge_category":
+      return <>deleted the badge category {textIn(entry.detail.name)}</>;
+    case "order_badge_categories":
+      return <>reordered the badge categories</>;
+    case "create_map_set":
+      return (
+        <>
+          made the map set {textIn(entry.detail.name)} of{" "}
+          {mapCount(entry.detail.maps)}
+        </>
+      );
+    case "edit_map_set":
+      return <>{mapSetChange(entry)}</>;
+    case "delete_map_set":
+      return <>deleted the map set {textIn(entry.detail.name)}</>;
+    case "add_badge_emblem":
+      return (
+        <>
+          added the emblem {textIn(entry.detail.name)} to the badge picture
+          library
+          {textIn(entry.detail.map) &&
+            `, cropped from a picture of ${textIn(entry.detail.map)}`}
+        </>
+      );
+    case "remove_player_background": {
+      const map = textIn(entry.detail.map);
+      return (
+        <>
+          removed <Target entry={entry} />
+          &apos;s profile background
+          {map && (
+            <>
+              , a picture of <MapLink map={map} />
+            </>
+          )}
+        </>
+      );
+    }
     default:
       return action satisfies never;
   }
@@ -509,6 +594,76 @@ function LoggedRun({ entry, page }: { entry: Entry; page?: number }) {
 function runCount(value: unknown): string {
   const runs = typeof value === "number" ? value : 0;
   return `${runs.toLocaleString("en")} ${runs === 1 ? "run" : "runs"}`;
+}
+
+/** A badge by the name it had when the entry was written. */
+function BadgeName({ entry }: { entry: Entry }) {
+  return (
+    <span className="font-bold">
+      {textIn(entry.detail.name) ?? `#${entry.target}`}
+    </span>
+  );
+}
+
+const BADGE_FIELDS: Record<string, string> = {
+  name: "name",
+  description: "description",
+  category: "category",
+  art: "picture",
+  rule: "rule",
+};
+
+/** Whether a badge edit changed its picture, with the new one described. */
+function pictureChanged(entry: Entry): boolean {
+  const changed: unknown = entry.detail.changed;
+  return (
+    Array.isArray(changed) &&
+    changed.some((field) => field === "art") &&
+    textIn(entry.detail.picture) != null
+  );
+}
+
+/** "rule and description", from a badge edit's `changed` list. */
+function badgeFieldList(value: unknown): string {
+  const names = (Array.isArray(value) ? value : [])
+    .filter((field): field is string => typeof field === "string")
+    .map((field) => BADGE_FIELDS[field] ?? field);
+  return names.length ? new Intl.ListFormat("en").format(names) : "details";
+}
+
+/** Up to three players by name, or how many. Names are as they were when the badge was awarded. */
+function AwardedPlayers({ entry }: { entry: Entry }) {
+  const names = (Array.isArray(entry.detail.names) ? entry.detail.names : [])
+    .map(textIn)
+    .filter((name): name is string => name !== null);
+  if (names.length > 0 && names.length <= 3) {
+    return <>{new Intl.ListFormat("en").format(names)}</>;
+  }
+  return <span className="tabular-nums">{names.length} players</span>;
+}
+
+function mapCount(value: unknown): string {
+  const count = Array.isArray(value) ? value.length : 0;
+  return count === 1 ? "1 map" : `${count} maps`;
+}
+
+/** "changed the map set Old school: added bhop_a; took out bhop_b". */
+function mapSetChange(entry: Entry): string {
+  const name = textIn(entry.detail.name) ?? `#${entry.target}`;
+  const list = (value: unknown) =>
+    new Intl.ListFormat("en").format(
+      (Array.isArray(value) ? value : []).filter(
+        (map): map is string => typeof map === "string",
+      ),
+    );
+  const parts = [
+    textIn(entry.detail.previous_name) &&
+      `renamed it from ${textIn(entry.detail.previous_name)}`,
+    entry.detail.description_changed === true && "changed its description",
+    list(entry.detail.added) && `added ${list(entry.detail.added)}`,
+    list(entry.detail.removed) && `took out ${list(entry.detail.removed)}`,
+  ].filter(Boolean);
+  return `changed the map set ${name}: ${parts.join("; ")}`;
 }
 
 function textIn(value: unknown): string | null {

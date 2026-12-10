@@ -12,6 +12,7 @@ export const privilegeLabels: Record<Schemas["Privilege"], string> = {
   review_anticheat: "Anti-cheat",
   manage_posts: "Community posts",
   post_community: "Posting",
+  manage_badges: "Badges",
 };
 
 /** Reads a privilege list out of a log entry's detail, skipping anything that isn't a privilege name. */

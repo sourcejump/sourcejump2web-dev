@@ -15,6 +15,7 @@ use utoipa::ToSchema;
 
 use super::{
     SteamId64, activity,
+    background::{self, ProfileBackground},
     details::{self, PlayerDetails},
     personal_bests::{self, DEFAULT_LIMIT, PersonalBest, Selection, Tracks},
     steam_profile,
@@ -44,6 +45,8 @@ pub struct PlayerProfile {
     pub details: Option<PlayerDetails>,
     /// Whether `details` are what they had on the old site, shown until they save their own.
     pub details_from_old_site: bool,
+    /// The picture behind their header, if they chose one.
+    pub background: Option<ProfileBackground>,
     /// When their first and latest runs finished. None for a player with no runs.
     pub first_run_at: Option<DateTime<Utc>>,
     pub last_run_at: Option<DateTime<Utc>>,
@@ -152,7 +155,8 @@ pub async fn player_profile(
     let tier_count = tiers::tier_count(&state.db).await?;
     let maps_by_tier = tiers::by_tier(&tiers::listed_maps_per_tier(&state.db).await?, tier_count);
     let legacy_maps = legacy.as_ref().map_or(0, |legacy| legacy.maps);
-    let shown = details::shown(&mut *state.db.acquire().await?, steamid64).await?;
+    let mut conn = state.db.acquire().await?;
+    let shown = details::shown(&mut conn, steamid64).await?;
 
     let Some(player) = player else {
         // Known only from the old site: its name, avatar and country as it last had them.
@@ -165,6 +169,7 @@ pub async fn player_profile(
             country_chosen: false,
             details: shown.details,
             details_from_old_site: shown.from_old_site,
+            background: None,
             first_run_at: None,
             last_run_at: None,
             map_count,
@@ -176,9 +181,7 @@ pub async fn player_profile(
                 completed_by_tier: tiers::by_tier(&[], tier_count),
                 ..StyleTotals::default()
             },
-            points_draft: standings::formula(&mut *state.db.acquire().await?)
-                .await?
-                .draft,
+            points_draft: standings::formula(&mut conn).await?.draft,
             legacy_maps,
         }));
     };
@@ -205,9 +208,7 @@ pub async fn player_profile(
         .remove(&steamid64.get())
         .unwrap_or_else(|| vec![0; ACTIVITY_DAYS as usize]);
     add_standings(&state.db, steamid64, &mut styles).await?;
-    let points_draft = standings::formula(&mut *state.db.acquire().await?)
-        .await?
-        .draft;
+    let points_draft = standings::formula(&mut conn).await?.draft;
 
     Ok(Json(PlayerProfile {
         steamid64: steamid64.to_string(),
@@ -217,6 +218,7 @@ pub async fn player_profile(
         country_chosen: player.country_chosen,
         details: shown.details,
         details_from_old_site: shown.from_old_site,
+        background: background::of(&mut conn, &state.storage, steamid64).await?,
         first_run_at: player.first_run_at,
         last_run_at: player.last_run_at,
         map_count,

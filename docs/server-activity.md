@@ -6,6 +6,6 @@
 
 ## API deployment
 
-Deploy the updated API with [the normal API deployment](deploy.md). Startup applies `0059_server_activity_peaks.sql` and backfills daily peaks from the retained heartbeat log at five-minute intervals. Older daily averages cannot recover peaks. The game plugin continues sending the same heartbeats.
+Deploy the updated API with [the normal API deployment](deploy.md). Startup applies `0062_server_activity_peaks.sql` and backfills daily peaks from the retained heartbeat log at five-minute intervals. Older daily averages cannot recover peaks. The game plugin continues sending the same heartbeats.
 
 The web preview uses average counts until its API returns `peak_players`. After API deployment, check that `/v1/servers/activity?range=day` returns numeric `peak_players` in `points`, and that `range=year` returns `null` for days before the available peak history.

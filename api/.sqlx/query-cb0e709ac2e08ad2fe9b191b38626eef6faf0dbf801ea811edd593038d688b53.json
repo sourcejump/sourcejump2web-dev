@@ -1,0 +1,36 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM player_badges pb USING badges b\n           WHERE pb.player_steamid64 = $1 AND pb.badge_id = $2 AND b.id = pb.badge_id\n           RETURNING b.name, pb.run_id IS NOT NULL AS \"by_run!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "badges",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "by_run!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      null
+    ]
+  },
+  "hash": "cb0e709ac2e08ad2fe9b191b38626eef6faf0dbf801ea811edd593038d688b53"
+}

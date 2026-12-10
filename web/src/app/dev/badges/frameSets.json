@@ -1,0 +1,124 @@
+{
+  "badges": [
+    { "id": "first-record", "name": "First record", "icon": "crown" },
+    { "id": "record-collector", "name": "Record collector", "icon": "trophy" },
+    { "id": "tier-10", "name": "Tier 10", "icon": "mountain" },
+    {
+      "id": "tier-10-sideways",
+      "name": "Tier 10 sideways",
+      "icon": "mountain-snow"
+    },
+    { "id": "eazy-under-30", "name": "bhop_eazy under 30 s", "icon": "timer" },
+    { "id": "lego-trilogy", "name": "Lego trilogy", "icon": "toy-brick" },
+    {
+      "id": "arcane-every-style",
+      "name": "Arcane, every style",
+      "map": "bhop_arcane"
+    },
+    { "id": "thousand-finishes", "name": "1,000 finishes", "icon": "layers" },
+    {
+      "id": "old-site-first",
+      "name": "Old-site first",
+      "icon": "rotate-ccw-clock"
+    },
+    { "id": "public-test", "name": "Public test", "icon": "flask-conical" }
+  ],
+  "sets": [
+    {
+      "id": "recommended",
+      "name": "Recommended · 4 shapes, 10 materials",
+      "summary": "Shape says the kind: round for maps, hexagon for records, shield for skill and milestones, diamond for staff awards. Metals rise bronze to platinum, gems add colour at gold's level, and three rare finishes are kept for the hardest badges.",
+      "shapes": ["circle", "hexagon", "shield", "diamond"],
+      "materials": [
+        "bronze",
+        "silver",
+        "gold",
+        "platinum",
+        "emerald",
+        "ruby",
+        "sapphire",
+        "obsidian",
+        "crystal",
+        "holographic"
+      ],
+      "rare": ["obsidian", "crystal", "holographic"],
+      "picks": {
+        "first-record": { "shape": "hexagon", "material": "gold" },
+        "record-collector": {
+          "shape": "hexagon",
+          "material": "holographic",
+          "field": "stars"
+        },
+        "tier-10": { "shape": "shield", "material": "gold", "field": "rays" },
+        "tier-10-sideways": { "shape": "shield", "material": "crystal" },
+        "eazy-under-30": { "shape": "circle", "material": "silver" },
+        "lego-trilogy": { "shape": "circle", "material": "emerald" },
+        "arcane-every-style": { "shape": "circle", "material": "ruby" },
+        "thousand-finishes": { "shape": "shield", "material": "sapphire" },
+        "old-site-first": { "shape": "diamond", "material": "obsidian" },
+        "public-test": { "shape": "diamond", "material": "bronze" }
+      }
+    },
+    {
+      "id": "lean",
+      "name": "Leaner · 3 shapes, metals only",
+      "summary": "No staff shape and no gems: colour means difficulty and nothing else, bronze to platinum, with holographic as the one rare finish. Easiest to read, least variety.",
+      "shapes": ["circle", "hexagon", "shield"],
+      "materials": ["bronze", "silver", "gold", "platinum", "holographic"],
+      "rare": ["holographic"],
+      "picks": {
+        "first-record": { "shape": "hexagon", "material": "gold" },
+        "record-collector": {
+          "shape": "hexagon",
+          "material": "holographic",
+          "field": "stars"
+        },
+        "tier-10": { "shape": "shield", "material": "gold", "field": "rays" },
+        "tier-10-sideways": { "shape": "shield", "material": "platinum" },
+        "eazy-under-30": { "shape": "circle", "material": "silver" },
+        "lego-trilogy": { "shape": "circle", "material": "bronze" },
+        "arcane-every-style": { "shape": "circle", "material": "gold" },
+        "thousand-finishes": { "shape": "shield", "material": "platinum" },
+        "old-site-first": { "shape": "hexagon", "material": "silver" },
+        "public-test": { "shape": "hexagon", "material": "bronze" }
+      }
+    },
+    {
+      "id": "full",
+      "name": "Fuller · 5 shapes, 12 materials",
+      "summary": "Everything in the earlier mockup plus amethyst: an octagon for events and four rare finishes. Staff get more to pick from; badges vary more and say less.",
+      "shapes": ["circle", "hexagon", "shield", "diamond", "octagon"],
+      "materials": [
+        "bronze",
+        "silver",
+        "gold",
+        "platinum",
+        "emerald",
+        "ruby",
+        "sapphire",
+        "amethyst",
+        "obsidian",
+        "crystal",
+        "iridescent",
+        "holographic"
+      ],
+      "rare": ["obsidian", "crystal", "iridescent", "holographic"],
+      "picks": {
+        "first-record": { "shape": "hexagon", "material": "gold" },
+        "record-collector": {
+          "shape": "hexagon",
+          "material": "holographic",
+          "field": "stars"
+        },
+        "tier-10": { "shape": "shield", "material": "gold", "field": "rays" },
+        "tier-10-sideways": { "shape": "shield", "material": "crystal" },
+        "eazy-under-30": { "shape": "circle", "material": "silver" },
+        "lego-trilogy": { "shape": "circle", "material": "emerald" },
+        "arcane-every-style": { "shape": "circle", "material": "ruby" },
+        "thousand-finishes": { "shape": "shield", "material": "iridescent" },
+        "old-site-first": { "shape": "diamond", "material": "obsidian" },
+        "public-test": { "shape": "octagon", "material": "amethyst" }
+      }
+    }
+  ]
+}

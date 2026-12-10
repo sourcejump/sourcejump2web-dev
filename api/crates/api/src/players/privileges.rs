@@ -39,10 +39,12 @@ pub enum Privilege {
     ManagePosts = 9,
     /// List and unlist servers, and see every server's heartbeat.
     ManageServers = 10,
+    /// Create, edit and retire badges, keep their categories and map sets, and award or remove them by hand.
+    ManageBadges = 11,
 }
 
 impl Privilege {
-    pub const ALL: [Self; 10] = [
+    pub const ALL: [Self; 11] = [
         Self::ManagePrivileges,
         Self::ManageKeys,
         Self::ManageZones,
@@ -53,6 +55,7 @@ impl Privilege {
         Self::PostCommunity,
         Self::ManagePosts,
         Self::ManageServers,
+        Self::ManageBadges,
     ];
 
     fn bit(self) -> i64 {
@@ -72,6 +75,7 @@ impl Privilege {
             Self::PostCommunity => "post_community",
             Self::ManagePosts => "manage_posts",
             Self::ManageServers => "manage_servers",
+            Self::ManageBadges => "manage_badges",
         }
     }
 
@@ -202,6 +206,7 @@ mod tests {
                 ("post_community", 256),
                 ("manage_posts", 512),
                 ("manage_servers", 1024),
+                ("manage_badges", 2048),
             ]
         );
         // The retired manage_ruleset bit grants nothing.

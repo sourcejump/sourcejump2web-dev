@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM map_set_maps WHERE set_id = $1 AND map_id = ANY($2)\n           RETURNING (SELECT name FROM maps WHERE id = map_id) AS \"name!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "name!",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8Array"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "8fd4686cadd4ed73cd27ed398e506ae359e7b4f9e6e0fc86122f69a28a5334e2"
+}

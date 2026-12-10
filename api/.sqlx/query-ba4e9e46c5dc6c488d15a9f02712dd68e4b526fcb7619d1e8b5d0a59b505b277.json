@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT DISTINCT player_steamid64 AS \"player!\" FROM records_bans WHERE player_steamid64 = ANY($1)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "player!",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "records_bans",
+            "name": "player_steamid64"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8Array"
+      ]
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "ba4e9e46c5dc6c488d15a9f02712dd68e4b526fcb7619d1e8b5d0a59b505b277"
+}
