@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT m.name FROM map_set_maps sm JOIN maps m ON m.id = sm.map_id\n           WHERE sm.set_id = $1 ORDER BY m.name",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "maps",
+            "name": "name"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "938e6616c11d56bab83aa857af1fd71fb6ce2bc9f77757ae2d215c67ab50df39"
+}

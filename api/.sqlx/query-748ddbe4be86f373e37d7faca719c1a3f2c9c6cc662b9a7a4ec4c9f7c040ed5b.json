@@ -1,0 +1,26 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT players FROM badge_worker",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "players",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "badge_worker",
+            "name": "players"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "748ddbe4be86f373e37d7faca719c1a3f2c9c6cc662b9a7a4ec4c9f7c040ed5b"
+}

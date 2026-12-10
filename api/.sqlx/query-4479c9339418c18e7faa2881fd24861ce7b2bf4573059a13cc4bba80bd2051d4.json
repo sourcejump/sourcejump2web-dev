@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT set_id FROM map_set_maps WHERE map_id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "set_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "map_set_maps",
+            "name": "set_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "4479c9339418c18e7faa2881fd24861ce7b2bf4573059a13cc4bba80bd2051d4"
+}

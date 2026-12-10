@@ -1,0 +1,300 @@
+{
+  "model": "google/gemini-nano-banana-3",
+  "style": "A {grid} grid of {count} separate game achievement emblems, each centred in its own cell of the image with generous empty space around it. Style: polished, richly shaded digital illustration, like premium achievement icons in a modern game; bold readable silhouette that still reads at 48 pixels; soft studio lighting from the top left; slightly stylised, not photographic. Each emblem is a single object, viewed from the front or a slight three-quarter angle. The whole background is one flat, uniform pure green (#00FF00) with no gradient, shadow, texture or floor. Never use green in the emblems themselves. No text, letters, numbers, borders, frames, badges, circles, plates or backgrounds behind the objects. Nothing crosses into another cell.",
+  "batches": {
+    "001": [
+      {
+        "id": "first-record",
+        "subject": "a regal golden crown with deep red gems"
+      },
+      {
+        "id": "tier-10-sideways",
+        "subject": "a jagged snow-capped mountain peak with an icy blue glow"
+      },
+      {
+        "id": "lego-trilogy",
+        "subject": "a glossy red toy building brick with round studs on top"
+      },
+      {
+        "id": "eazy-under-30",
+        "subject": "a chrome stopwatch with a bright cyan face"
+      }
+    ],
+    "002": {
+      "size": "2K",
+      "emblems": [
+        {
+          "id": "old-school",
+          "subject": "a weathered stone castle tower with a small pennant on top"
+        },
+        {
+          "id": "sideways-record",
+          "subject": "a small crown with two curved arrows circling around it horizontally"
+        },
+        {
+          "id": "record-collector",
+          "subject": "a large ornate trophy cup with two handles"
+        },
+        {
+          "id": "lego-sprint",
+          "subject": "an hourglass with glowing falling sand"
+        },
+        {
+          "id": "tier-10",
+          "subject": "a tall rocky mountain with a flag planted on the summit"
+        },
+        {
+          "id": "hundred-finishes",
+          "subject": "a checkered finish flag waving on a pole"
+        },
+        {
+          "id": "thousand-finishes",
+          "subject": "several checkered finish flags crossed together in a bundle"
+        },
+        {
+          "id": "w-only-25",
+          "subject": "a single blank keyboard keycap with an upward arrow engraved on it"
+        },
+        {
+          "id": "old-site-first",
+          "subject": "an old rolled parchment scroll with a wax seal"
+        },
+        {
+          "id": "public-test",
+          "subject": "a glass laboratory flask with bubbling liquid"
+        },
+        {
+          "id": "spare-winged-boot",
+          "subject": "a winged boot"
+        },
+        {
+          "id": "spare-lightning",
+          "subject": "a lightning bolt"
+        },
+        {
+          "id": "spare-laurel",
+          "subject": "a laurel wreath"
+        },
+        {
+          "id": "spare-compass",
+          "subject": "a brass compass"
+        },
+        {
+          "id": "spare-flame",
+          "subject": "a stylised flame"
+        },
+        {
+          "id": "spare-rocket",
+          "subject": "a small rocket"
+        }
+      ]
+    },
+    "003": {
+      "size": "2K",
+      "emblems": [
+        {
+          "id": "lib-bunny",
+          "subject": "a white rabbit caught mid-leap, ears back"
+        },
+        {
+          "id": "lib-medal-gold",
+          "subject": "a gold medal hanging from a short ribbon"
+        },
+        {
+          "id": "lib-medal-silver",
+          "subject": "a silver medal hanging from a short ribbon"
+        },
+        {
+          "id": "lib-medal-bronze",
+          "subject": "a bronze medal hanging from a short ribbon"
+        },
+        {
+          "id": "lib-diamond",
+          "subject": "a cut diamond gemstone"
+        },
+        {
+          "id": "lib-wings",
+          "subject": "a pair of spread feathered wings"
+        },
+        {
+          "id": "lib-comet",
+          "subject": "a comet with a long glowing tail"
+        },
+        {
+          "id": "lib-target",
+          "subject": "an archery target with an arrow in the bullseye"
+        },
+        {
+          "id": "lib-podium",
+          "subject": "a three-step winners' podium"
+        },
+        {
+          "id": "lib-phoenix",
+          "subject": "a phoenix rising with its wings raised"
+        },
+        {
+          "id": "lib-moon",
+          "subject": "a crescent moon with two small stars"
+        },
+        {
+          "id": "lib-gauge",
+          "subject": "a speedometer gauge with its needle at the far right"
+        },
+        {
+          "id": "lib-spring",
+          "subject": "a coiled metal spring"
+        },
+        {
+          "id": "lib-gift",
+          "subject": "a wrapped gift box with a ribbon bow"
+        },
+        {
+          "id": "lib-snowflake",
+          "subject": "a large ornate snowflake"
+        },
+        {
+          "id": "lib-pumpkin",
+          "subject": "a carved pumpkin lantern"
+        }
+      ]
+    },
+    "004": {
+      "size": "2K",
+      "emblems": [
+        {
+          "id": "lib-palm",
+          "subject": "a palm tree on a small sand island"
+        },
+        {
+          "id": "lib-pyramid",
+          "subject": "a desert pyramid"
+        },
+        {
+          "id": "lib-lighthouse",
+          "subject": "a lighthouse"
+        },
+        {
+          "id": "lib-volcano",
+          "subject": "a volcano with a plume of smoke"
+        },
+        {
+          "id": "lib-temple",
+          "subject": "an ancient temple gate with columns"
+        },
+        {
+          "id": "lib-iceberg",
+          "subject": "an iceberg"
+        },
+        {
+          "id": "lib-waterfall",
+          "subject": "a waterfall between rocks"
+        },
+        {
+          "id": "lib-ship",
+          "subject": "a sailing ship"
+        },
+        {
+          "id": "lib-portal",
+          "subject": "a glowing round portal ring"
+        },
+        {
+          "id": "lib-ladder",
+          "subject": "a wooden ladder"
+        },
+        {
+          "id": "lib-pillar",
+          "subject": "a cracked stone pillar"
+        },
+        {
+          "id": "lib-stairs",
+          "subject": "a floating spiral staircase"
+        },
+        {
+          "id": "lib-crystals",
+          "subject": "a cluster of crystals"
+        },
+        {
+          "id": "lib-sun",
+          "subject": "a radiant sun"
+        },
+        {
+          "id": "lib-cave",
+          "subject": "a cave entrance in a rock face"
+        },
+        {
+          "id": "lib-bridge",
+          "subject": "a stone arch bridge"
+        }
+      ]
+    },
+    "005": {
+      "size": "2K",
+      "emblems": [
+        {
+          "id": "lib-sneaker",
+          "subject": "a single sneaker mid-leap, laces flying"
+        },
+        {
+          "id": "lib-finish-flag",
+          "subject": "a black and white checkered finish flag on a short pole"
+        },
+        {
+          "id": "lib-treasure-chest",
+          "subject": "an open treasure chest full of gold coins"
+        },
+        {
+          "id": "lib-brass-compass",
+          "subject": "a brass compass"
+        },
+        {
+          "id": "lib-crab",
+          "subject": "a red crab walking sideways"
+        },
+        {
+          "id": "lib-summit",
+          "subject": "a snowy mountain peak with a small flag on top"
+        },
+        {
+          "id": "lib-crown",
+          "subject": "a golden crown"
+        },
+        {
+          "id": "lib-laurel-wreath",
+          "subject": "a laurel wreath"
+        },
+        {
+          "id": "lib-castle-tower",
+          "subject": "a stone castle tower"
+        },
+        {
+          "id": "lib-hammer",
+          "subject": "a claw hammer"
+        },
+        {
+          "id": "lib-iron-key",
+          "subject": "an old iron key"
+        },
+        {
+          "id": "lib-flask",
+          "subject": "a glass lab flask with bubbling liquid"
+        },
+        {
+          "id": "lib-torch",
+          "subject": "a lit torch"
+        },
+        {
+          "id": "lib-trophy",
+          "subject": "a trophy cup with two handles"
+        },
+        {
+          "id": "lib-stopwatch",
+          "subject": "a silver stopwatch"
+        },
+        {
+          "id": "lib-lightning",
+          "subject": "a lightning bolt"
+        }
+      ]
+    }
+  }
+}

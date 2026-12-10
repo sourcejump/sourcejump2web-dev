@@ -9,14 +9,14 @@
 - Use `rounded-sm` (4px) for badges, `rounded-md` (6px) for controls and rows, `rounded-lg` (8px) for padded cards and dialogs, and `rounded-xl` (12px) for larger sections and server cards.
 
 ## Tokens
-`web/src/ui/tokens.css` holds every color, type size, radius, shadow and easing as Tailwind theme variables. Tailwind's own palette, radii, type scale and shadows are cleared, so `bg-red-500` or `rounded-3xl` don't compile. Spacing keeps Tailwind's 4px grid.
+`web/src/ui/tokens.css` holds every color, type size, radius, shadow and easing as Tailwind theme variables. Tailwind's own palette, radii, type scale and shadows are cleared: `bg-red-500` won't compile. Spacing keeps Tailwind's 4px grid.
 - Surfaces, darkest to lightest: `bg`, `surface`, `surface-raised`, `surface-overlay`. Borders: `border`, `border-strong`.
 - Text: `text`, `text-muted`, `text-subtle`. Accent: `accent`, `accent-hover`, `accent-soft`, `on-accent`.
 - Status: `success`, `warning`, `danger`, each with a `-soft` tint. Medals: `gold`, `silver`, `bronze`, `on-medal`.
 - Tiers: four ramp stops, `tier-1` (easiest) to `tier-4` (hardest). The tier count is staff data (`domain.md`), so `TierBadge` colors a tier by its position on the ramp, over a faint tint.
 - Series: `series-1`–`8`, then `series-other`: a chart's named parts (styles) by fixed place, never size; checked for color-blind separation.
 
-**Rule:** outside `web/src/ui/`, no raw colors and no arbitrary Tailwind values (`w-[13px]`, `bg-[#fff]`, `[color:red]`). ESLint enforces it (`web/eslint.config.mjs`, tested). If a page needs something the tokens can't express, add or extend a primitive in `src/ui/`.
+**Rule:** outside `web/src/ui/`, no raw colors and no arbitrary Tailwind values (`w-[13px]`, `bg-[#fff]`, `[color:red]`). ESLint enforces it (`web/eslint.config.mjs`, tested). For what tokens can't express, add or extend a primitive in `src/ui/`.
 
 ## Primitives (`web/src/ui/`)
 | Component | Use |
@@ -29,9 +29,9 @@
 | `Badge` | Short status: `neutral`, `accent` (WR), `success`, `warning`, `danger` |
 | `Medal` | Placement; medals for 1–3, a plain number after |
 | `TierBadge` | `tier` and `tierCount` from the API |
-| `Avatar` | Steam avatar or initials; `sm` to `xl` |
-| `Flag` | Country flag from an ISO code, a grey placeholder without one; `hint` replaces its tooltip |
-| `Table` + `TableHead`/`TableBody`/`TableRow`/`TableHeaderCell`/`TableCell` | Leaderboards and staff lists; `numeric` cells right-align, `wrap` cells let long names wrap, a `separated` row starts a group apart. Lists drop or stack columns to fit a phone; anything still too wide scrolls sideways in its frame |
+| `Avatar` | Steam avatar or initials, `sm`–`xl` |
+| `Flag` | Country flag from an ISO code, grey without one; `hint` replaces its tooltip |
+| `Table` + `TableHead`/`TableBody`/`TableRow`/`TableHeaderCell`/`TableCell` | Leaderboards and staff lists; `numeric` cells right-align, `wrap` cells wrap long names, `separated` rows start a group. Lists drop or stack columns to fit a phone; anything wider scrolls sideways |
 | `Tabs` | Panels on one page; `underline` or `segmented` |
 | `LinkTabs` | Looks like `Tabs`, but each tab is a link: a view the server renders, such as the Maps page's sort |
 | `Segmented` | Looks like segmented `Tabs`, for a choice that changes the view in place (a server's activity range, a post's kind). The chosen option is in the accent |
@@ -47,11 +47,13 @@
 | `Dialog` | Controlled modal (`open`, `onClose`). A field marked `data-autofocus` takes focus on each opening. Closes itself, without calling `onClose`, when its page is hidden for Back |
 | `Input`, `Textarea`, `Select` | Text and search fields, multiline fields, and native form dropdowns |
 | `CountUp` | Animated number |
+| `ProgressBar` | `done` of `total`, named by `label`; fills in as it appears |
 | `Prose` | Long-form HTML (a post's body) in the site's type. Only for HTML the API made safe |
+| `Backdrop` | A picture behind text (a profile background), placed by `x`, `y`, `zoom` (`dragPlacement` follows a drag), shaded for readable text |
 
-The run dialog opens in place: `RunLink` adds `?run=<id>` to the address with `history.pushState`, and `RunDialogHost` (in the root layout) opens at once and loads the run inside. Back or Escape closes it, and the address can be shared. A run link's `href` is `/runs/{id}`, the run's own page, for new tabs. A map page's style and track work the same way, with `replaceState`.
+The run dialog opens in place: `RunLink` adds `?run=<id>` with `history.pushState`, and `RunDialogHost` (root layout) opens at once and loads the run. Back or Escape closes it; the address can be shared. So do badges (`BadgeLink`, `?badge=`). A run link's `href` is `/runs/{id}`, its own page, for new tabs. A map page's style and track work the same way, with `replaceState`.
 
-A `className` passed to a primitive is for placement (margin, width, grid), not restyling. Domain components (`RunRow`, `RunDialog`, …) live in `src/features/<feature>/` and are built from these.
+A primitive's `className` is for placement (margin, width, grid), not restyling. Domain components (`RunRow`, `RunDialog`, …) live in `src/features/<feature>/` and are built from these.
 
 Build new fields and dropdowns with the shared controls so they use the Leaderboards background and subdued hover. Selected dropdown rows use a stronger neutral highlight than hover, with a light checkmark when present. The sidepanel search field has its own treatment.
 
@@ -69,14 +71,16 @@ Named utilities, so pages never write their own transitions:
 - `motion-rank-change`: a row that moved; re-key it to replay.
 - `motion-wr-highlight`: accent ring that pulses on a new WR.
 - `motion-draw`: an SVG line drawing itself in (a run's route); the shape needs `pathLength="1"`.
-- `motion-reveal`: a section rising in as it scrolls into view (scroll-driven; browsers without it show it at once).
+- `motion-reveal`: a section rising in as it scrolls into view (scroll-driven; else shown at once).
 - `motion-settle`: a large picture easing out of a slight zoom as the page opens (the home header).
 - `motion-ripple`: a ring spreading and fading from where something landed; re-key it to replay.
-- `motion-pop`: a popover menu fading in with a slight drop and grow, and fading out as it closes (`Menu`).
-- `CountUp`: counts up when scrolled into view, and from the old value when it changes. A number already in view when the page loads stays as it is.
+- `motion-shine`, `motion-shift`: a rare badge's light band, a holographic one's colours.
+- `motion-fill`: a bar filling to `--fill` (0–1) as it appears (`ProgressBar`).
+- `motion-pop`: a popover menu fading in with a slight drop and grow, out as it closes (`Menu`).
+- `CountUp`: counts up when scrolled into view, and from the old value when it changes. Numbers in view at load stay put.
 - `page-fade`: between pages (see Navigation).
 
-All of them respect `prefers-reduced-motion` and show their end state at once.
+All respect `prefers-reduced-motion`, showing the end state at once.
 
 ## Navigation
 `Page` fades route changes with React's `ViewTransition`. The header retains its own transition name. Use `PageView` to animate a view change such as Map to Manage while sharing its route layout.
@@ -91,4 +95,4 @@ Desktop uses a collapsible rail. Press `/` for search, arrows to select, and Esc
 ```
 cd web && npx playwright test --update-snapshots=all
 ```
-Review the new PNGs in `web/e2e/style-guide.e2e.ts-snapshots/` and commit them with the change. Playwright uses the system Chrome (`channel: "chrome"`) and reuses a running dev server. Baselines are rendered on Linux; another platform needs its own.
+Review the new PNGs in `web/e2e/style-guide.e2e.ts-snapshots/` and commit them. Playwright uses the system Chrome and reuses a running dev server. Baselines are Linux renders; other platforms need their own.

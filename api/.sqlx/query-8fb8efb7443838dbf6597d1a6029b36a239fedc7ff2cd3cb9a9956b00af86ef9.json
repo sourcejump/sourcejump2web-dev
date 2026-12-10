@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE badges SET image_key = $2, image_made_from = $3\n               WHERE id = $1 AND image_made_from IS NOT DISTINCT FROM $4",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "8fb8efb7443838dbf6597d1a6029b36a239fedc7ff2cd3cb9a9956b00af86ef9"
+}

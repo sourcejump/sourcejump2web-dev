@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO map_set_maps (set_id, map_id) SELECT $1, unnest($2::bigint[])\n           ON CONFLICT DO NOTHING\n           RETURNING (SELECT name FROM maps WHERE id = map_id) AS \"name!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "name!",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8Array"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "b75464977c624dff6d54ed45a61ce0311da2781ce38e9953b4deaab3ed7ce127"
+}

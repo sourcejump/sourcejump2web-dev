@@ -1,0 +1,72 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT p.steamid64::text AS \"steamid64!\", p.name, p.avatar_url, p.country_code, h.earned_at\n           FROM player_badges h JOIN players p ON p.steamid64 = h.player_steamid64\n           WHERE h.badge_id = $1\n           ORDER BY h.earned_at DESC, h.player_steamid64\n           LIMIT $2",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "steamid64!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "players",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "avatar_url",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "players",
+            "name": "avatar_url"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "country_code",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "players",
+            "name": "country_code"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "earned_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "player_badges",
+            "name": "earned_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      null,
+      false,
+      true,
+      true,
+      false
+    ]
+  },
+  "hash": "9de681b072e959fa86fe69ef40b114e45b9b276336ce576aeb3eae9006959261"
+}

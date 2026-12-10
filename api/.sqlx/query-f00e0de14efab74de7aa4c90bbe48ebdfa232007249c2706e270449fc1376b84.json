@@ -1,0 +1,21 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT checked_all_at IS NULL OR checked_all_at < now() - interval '1 day' AS \"due!\"\n           FROM badge_worker",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "due!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "f00e0de14efab74de7aa4c90bbe48ebdfa232007249c2706e270449fc1376b84"
+}

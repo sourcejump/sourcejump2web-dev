@@ -1,0 +1,22 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE badges SET name = $2, description = $3, rule = $5, art = $6, edited_at = now(), edited_by = $7,\n                  image_key = $8, image_made_from = $9,\n                  category_id = $4,\n                  position = CASE WHEN category_id = $4 THEN position\n                             ELSE (SELECT coalesce(max(position) + 1, 0) FROM badges WHERE category_id = $4) END\n           WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Text",
+        "Text",
+        "Int8",
+        "Jsonb",
+        "Jsonb",
+        "Int8",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "8cf1af553aa41233dbe101f9e41ad650b120b5ffa6983a7a45a402508d135ae6"
+}

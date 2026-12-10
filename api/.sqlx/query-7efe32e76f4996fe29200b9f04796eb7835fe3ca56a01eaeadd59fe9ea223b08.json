@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO badge_categories (name, position)\n         VALUES ($1, (SELECT coalesce(max(position) + 1, 0) FROM badge_categories)) RETURNING id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "badge_categories",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "7efe32e76f4996fe29200b9f04796eb7835fe3ca56a01eaeadd59fe9ea223b08"
+}

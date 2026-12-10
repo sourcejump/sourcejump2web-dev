@@ -1,0 +1,112 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT b.name, b.description, b.category_id, b.rule, b.art, b.image_key, b.image_made_from,\n                  c.name AS category\n           FROM badges b JOIN badge_categories c ON c.id = b.category_id\n           WHERE b.id = $1 FOR UPDATE OF b",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "badges",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "description",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "badges",
+            "name": "description"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "category_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "badges",
+            "name": "category_id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "rule",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "badges",
+            "name": "rule"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "art",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "badges",
+            "name": "art"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "image_key",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "badges",
+            "name": "image_key"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "image_made_from",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "badges",
+            "name": "image_made_from"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "category",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "badge_categories",
+            "name": "name"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      false
+    ]
+  },
+  "hash": "df6958506dabf25caffff747bdaeb01987dfb6283ef072e295e817c45ad0e39c"
+}

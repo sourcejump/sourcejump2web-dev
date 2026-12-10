@@ -1,0 +1,21 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT player_steamid64 AS \"player!\" FROM runs\n           WHERE invalidated_at >= coalesce((SELECT checked_all_at FROM badge_worker), '-infinity')\n           UNION\n           SELECT pb.player_steamid64 FROM player_badges pb\n           JOIN runs r ON r.id = pb.run_id WHERE r.invalidated_at IS NOT NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "player!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "e5af03a6f98cdbd99a5a1f7ceb7609a772e285695992bf23e506b7f7692849c7"
+}

@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO player_badges (player_steamid64, badge_id, run_id, earned_at)\n           SELECT a.* FROM unnest($1::bigint[], $2::bigint[], $3::bigint[], $4::timestamptz[])\n             AS a(player, badge, run, earned_at)\n           JOIN badges b ON b.id = a.badge AND b.retired_at IS NULL\n           WHERE NOT EXISTS (SELECT 1 FROM player_badge_removals r\n                             WHERE r.player_steamid64 = a.player AND r.badge_id = a.badge)\n           ON CONFLICT DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8Array",
+        "Int8Array",
+        "Int8Array",
+        "TimestamptzArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "8cd13f9029de6883d334b3a02e909b83c2e53b5bb7dd717f8f2c5d36b4c6ff75"
+}

@@ -11,6 +11,7 @@
 | 7 | Staff tools: ruleset, policies, keys, servers, maps and zones, run invalidation, bans, privileges, posts, staff log | done | — |
 | 8 | Replays, maps and zones in the browser: replay backend, map files, the viewer, the zone editor | in progress | `plans/replays-and-maps.md`, `plans/map-bulk-upload.md` |
 | 9 | Legacy import into its own tables, and the ban list; legacy views on boards and profiles | done | `plans/legacy.md` |
+| 10 | Badges: typed rules, the award worker, staff tools, drawn pictures, profile and map pages. Which badges to start with is open | built, not yet on beta | `plans/badges.md` |
 
 Next: the public beta at beta.sourcejump.net on a temporary VPS, with Cloudflare R2 for files (ADR 0007, `docs/deploy.md`; the scripts have not run against a server yet).
 

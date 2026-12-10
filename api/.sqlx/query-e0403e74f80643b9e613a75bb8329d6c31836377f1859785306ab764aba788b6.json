@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE player_badges pb SET run_id = $3, earned_at = $4 FROM runs r\n                         WHERE pb.player_steamid64 = $1 AND pb.badge_id = $2\n                           AND r.id = pb.run_id AND r.invalidated_at IS NOT NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8",
+        "Int8",
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "e0403e74f80643b9e613a75bb8329d6c31836377f1859785306ab764aba788b6"
+}

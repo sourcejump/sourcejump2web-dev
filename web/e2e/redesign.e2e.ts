@@ -69,6 +69,7 @@ test("the tablet header has a compact sections menu without social links", async
     "Leaderboards",
     "Maps",
     "Players",
+    "Badges",
     "Activity",
     "Servers",
     "Help",

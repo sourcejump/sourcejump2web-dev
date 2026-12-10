@@ -214,6 +214,220 @@
         }
       }
     },
+    "/v1/backgrounds/maps": {
+      "get": {
+        "tags": [
+          "players"
+        ],
+        "summary": "Maps with pictures whose name contains the search: those starting with it first, then by name. Up to 8.",
+        "operationId": "background_maps",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Part of a map's name; spaces count as underscores.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BackgroundMap"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/badges": {
+      "get": {
+        "tags": [
+          "badges"
+        ],
+        "summary": "Every badge that can still be earned, by category. Retired badges aren't listed; their holders keep them.",
+        "operationId": "list_badges",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadgeList"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/badges/activity": {
+      "get": {
+        "tags": [
+          "badges"
+        ],
+        "summary": "Badges earned lately, site-wide.",
+        "operationId": "badge_activity",
+        "parameters": [
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "A `next_cursor` from an earlier page.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadgeActivity"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Not a valid cursor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/badges/collectors": {
+      "get": {
+        "tags": [
+          "badges"
+        ],
+        "summary": "Players by badges earned by runs, most first.",
+        "operationId": "collectors",
+        "parameters": [
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "A `next_cursor` from an earlier page.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Collectors"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Not a valid cursor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/badges/{id}": {
+      "get": {
+        "tags": [
+          "badges"
+        ],
+        "summary": "One badge for its dialog.",
+        "operationId": "badge_detail",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "holder",
+            "in": "query",
+            "description": "A player whose earning to include, as when the dialog opens from their profile: `SteamID64`, `SteamID2`\nor `SteamID3`.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadgeDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such badge",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`holder` isn't a SteamID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/countries": {
       "get": {
         "tags": [
@@ -791,6 +1005,108 @@
         }
       }
     },
+    "/v1/maps/{map}/badges": {
+      "get": {
+        "tags": [
+          "badges"
+        ],
+        "summary": "A map's badges, with the signed-in viewer's standing.",
+        "operationId": "map_badges",
+        "parameters": [
+          {
+            "name": "map",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MapBadges"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such map",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/maps/{map}/badges/activity": {
+      "get": {
+        "tags": [
+          "badges"
+        ],
+        "summary": "Who earned the map's badges lately, newest first, for its Badges view.",
+        "operationId": "map_badge_activity",
+        "parameters": [
+          {
+            "name": "map",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "A `next_cursor` from an earlier page.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadgeActivity"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such map",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Not a valid cursor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/maps/{map}/leaderboard": {
       "get": {
         "tags": [
@@ -1192,6 +1508,60 @@
         }
       }
     },
+    "/v1/me/badges/order": {
+      "put": {
+        "tags": [
+          "badges"
+        ],
+        "summary": "Saves the order of the signed-in player's own badges. Only ever their own: there's no player in the path\nto get wrong.",
+        "operationId": "put_badge_order",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BadgeOrder"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Saved"
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not from SourceJump's pages",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A badge they don't hold, one listed twice, or too many",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/players": {
       "get": {
         "tags": [
@@ -1317,12 +1687,13 @@
         "tags": [
           "players"
         ],
-        "operationId": "put_background",
+        "summary": "Set your own profile's background.",
+        "operationId": "set_player_background",
         "parameters": [
           {
             "name": "player",
             "in": "path",
-            "description": "The signed-in player",
+            "description": "SteamID64, SteamID2 or SteamID3",
             "required": true,
             "schema": {
               "type": "string"
@@ -1340,8 +1711,18 @@
           "required": true
         },
         "responses": {
-          "204": {},
+          "200": {
+            "description": "Saved, as the profile now shows it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileBackground"
+                }
+              }
+            }
+          },
           "401": {
+            "description": "Not signed in",
             "content": {
               "application/json": {
                 "schema": {
@@ -1351,6 +1732,17 @@
             }
           },
           "403": {
+            "description": "Someone else's profile, banned from editing, or not from SourceJump's pages",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "SourceJump has no such player",
             "content": {
               "application/json": {
                 "schema": {
@@ -1360,6 +1752,131 @@
             }
           },
           "422": {
+            "description": "No such map picture, or the placement is out of range",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Saved a moment ago",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "players"
+        ],
+        "summary": "Remove a profile's background: your own, or as staff with `manage_bans`, anyone's.",
+        "operationId": "remove_player_background",
+        "parameters": [
+          {
+            "name": "player",
+            "in": "path",
+            "description": "SteamID64, SteamID2 or SteamID3",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RemoveBackgroundInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Removed, or there was none"
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Someone else's background without `manage_bans`, or not from SourceJump's pages",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A staff removal has no reason",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/players/{player}/badges": {
+      "get": {
+        "tags": [
+          "badges"
+        ],
+        "summary": "A player's badges, in their order, each with how it was earned.",
+        "operationId": "player_badges",
+        "parameters": [
+          {
+            "name": "player",
+            "in": "path",
+            "description": "SteamID64, SteamID2 or SteamID3",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileBadges"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "SourceJump has no such player",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Not a SteamID",
             "content": {
               "application/json": {
                 "schema": {
@@ -1749,45 +2266,6 @@
           },
           "422": {
             "description": "Not a SteamID or UTC date",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/v1/players/{player}/showcase": {
-      "get": {
-        "tags": [
-          "players"
-        ],
-        "operationId": "get_showcase",
-        "parameters": [
-          {
-            "name": "player",
-            "in": "path",
-            "description": "SteamID64, SteamID2 or SteamID3",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PlayerShowcase"
-                }
-              }
-            }
-          },
-          "422": {
             "content": {
               "application/json": {
                 "schema": {
@@ -3070,6 +3548,1215 @@
         ]
       }
     },
+    "/v1/staff/badge-categories": {
+      "post": {
+        "tags": [
+          "staff"
+        ],
+        "summary": "Add a category, last on the badges page.",
+        "operationId": "post_category",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CategoryRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedCategory"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Needs manage_badges, from SourceJump's pages",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "No name, too long, or taken",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/staff/badge-categories/order": {
+      "put": {
+        "tags": [
+          "staff"
+        ],
+        "summary": "Set the order of the categories on the badges page.",
+        "operationId": "put_category_order",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CategoryOrderRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Reordered"
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Needs manage_badges, from SourceJump's pages",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Doesn't name every category once",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/staff/badge-categories/{id}": {
+      "put": {
+        "tags": [
+          "staff"
+        ],
+        "summary": "Rename a category.",
+        "operationId": "put_category",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Category ID",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CategoryRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Renamed"
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Needs manage_badges, from SourceJump's pages",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such category",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "No name, too long, taken, or unchanged",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "staff"
+        ],
+        "summary": "Delete a category with no badges in it, retired ones included.",
+        "operationId": "delete_category",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Category ID",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Needs manage_badges, from SourceJump's pages",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such category",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "It has badges",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/staff/badges": {
+      "get": {
+        "tags": [
+          "staff"
+        ],
+        "summary": "Every badge with its rule, the categories and the ranked styles.",
+        "operationId": "list_staff_badges",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffBadges"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Needs manage_badges",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "staff"
+        ],
+        "summary": "Create a badge. Everyone who meets its rule gets it shortly after, in the background.",
+        "operationId": "post_badge",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BadgeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedBadge"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Needs manage_badges, from SourceJump's pages",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A field or the rule is refused; the error says why",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/staff/badges/art": {
+      "get": {
+        "tags": [
+          "staff"
+        ],
+        "summary": "The frames, materials and backgrounds a badge's picture can use.",
+        "operationId": "get_art_options",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArtOptions"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Needs manage_badges",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/staff/badges/art/preview": {
+      "post": {
+        "tags": [
+          "staff"
+        ],
+        "summary": "Draw a picture without saving it, for the editor's preview.",
+        "operationId": "preview_art",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Picture"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The picture as a 256×256 WebP",
+            "content": {
+              "image/webp": {
+                "schema": {
+                  "$ref": "#/components/schemas/PictureFile"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Needs manage_badges, from SourceJump's pages",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "No such emblem",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/staff/badges/emblems": {
+      "get": {
+        "tags": [
+          "staff"
+        ],
+        "summary": "Emblems whose names contain the search, those starting with it first; the newest without a search.",
+        "operationId": "list_emblems",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Part of an emblem's name; empty lists the newest.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Emblem"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Needs manage_badges",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "staff"
+        ],
+        "summary": "Add an emblem to the library: the request body is the picture (PNG, JPEG or WebP, up to 4 MB, 128 to 4096\npixels a side) on a transparent background or one plain colour, which is removed. SourceJump trims it,\ncentres it in a 512-pixel square and tones it onto each badge's material as it draws.",
+        "operationId": "post_emblem",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "query",
+            "description": "1 to 40 characters, for finding it again.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "image/*": {
+              "schema": {
+                "$ref": "#/components/schemas/EmblemUpload"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Emblem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Needs manage_badges, from SourceJump's pages",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Over 4 MB"
+          },
+          "422": {
+            "description": "Not a usable picture, or already in the library; the error says why",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/staff/badges/emblems/map-crop": {
+      "post": {
+        "tags": [
+          "staff"
+        ],
+        "summary": "Add a photo emblem: a square crop of one of a map's pictures, kept as its own file, for a map badge.",
+        "operationId": "post_map_crop",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MapCropRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Emblem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Needs manage_badges, from SourceJump's pages",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such map picture",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The crop is too small or outside the picture, or already in the library",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/staff/badges/maps": {
+      "get": {
+        "tags": [
+          "staff"
+        ],
+        "summary": "Up to 20 maps whose names contain the search, with their IDs, for picking a map for a rule or a set.",
+        "operationId": "search_maps",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Part of a map's name.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MapRef"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Needs manage_badges",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/staff/badges/preview": {
+      "post": {
+        "tags": [
+          "staff"
+        ],
+        "summary": "The rule in words and how many players meet it now, for the editor's preview. Awards nothing.",
+        "operationId": "preview_badge",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreviewRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadgePreview"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Needs manage_badges, from SourceJump's pages",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The rule is refused; the error says why",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/staff/badges/{id}": {
+      "put": {
+        "tags": [
+          "staff"
+        ],
+        "summary": "Change a badge. A new rule only adds holders: nobody loses the badge.",
+        "operationId": "put_badge",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Badge ID",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BadgeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Saved"
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Needs manage_badges, from SourceJump's pages",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such badge",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A field or the rule is refused, or nothing changed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "staff"
+        ],
+        "summary": "Delete a badge nobody has. One that players have can only be retired.",
+        "operationId": "delete_badge_route",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Badge ID",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Needs manage_badges, from SourceJump's pages",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such badge",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Players have it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/staff/badges/{id}/awards": {
+      "post": {
+        "tags": [
+          "staff"
+        ],
+        "summary": "Award a badge by hand to one or more players, with a note.",
+        "operationId": "post_awards",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Badge ID",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AwardRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AwardResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Needs manage_badges, from SourceJump's pages",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such badge",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Retired; no note; an unknown player; or everyone has it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/staff/badges/{id}/awards/check": {
+      "post": {
+        "tags": [
+          "staff"
+        ],
+        "summary": "Who each line names and whether they'd get the badge, before awarding it. Changes nothing.",
+        "operationId": "check_awards",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Badge ID",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AwardCheckRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AwardCheck"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Needs manage_badges, from SourceJump's pages",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such badge",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Retired, or over 1,000 lines",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/staff/badges/{id}/retire": {
+      "post": {
+        "tags": [
+          "staff"
+        ],
+        "summary": "Retire a badge: it leaves the badges page and is no longer awarded. Holders keep it.",
+        "operationId": "post_retire_badge",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Badge ID",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RetireRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Retired"
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Needs manage_badges, from SourceJump's pages",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such badge",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Retired already, or the note is too long",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/staff/badges/{id}/unretire": {
+      "post": {
+        "tags": [
+          "staff"
+        ],
+        "summary": "Bring a retired badge back. It shows on the badges page again, and players who met it meanwhile get it.",
+        "operationId": "post_unretire_badge",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Badge ID",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Back"
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Needs manage_badges, from SourceJump's pages",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such badge",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "It isn't retired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/staff/bans": {
       "get": {
         "tags": [
@@ -3969,7 +5656,8 @@
                     "servers",
                     "maps",
                     "rules",
-                    "posts"
+                    "posts",
+                    "badges"
                   ]
                 },
                 {
@@ -4023,6 +5711,247 @@
           },
           "422": {
             "description": "Not a cursor from this list, or both cursors",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/staff/map-sets": {
+      "get": {
+        "tags": [
+          "staff"
+        ],
+        "summary": "Every map set with its maps and the badges about it.",
+        "operationId": "list_map_sets",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MapSet"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Needs manage_badges",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "staff"
+        ],
+        "summary": "Make a map set.",
+        "operationId": "post_map_set",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewMapSetRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedMapSet"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Needs manage_badges, from SourceJump's pages",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A field is refused, or a map is unknown",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/staff/map-sets/{id}": {
+      "put": {
+        "tags": [
+          "staff"
+        ],
+        "summary": "Change a map set: its name, description, and maps added or taken out. Badges about the set are checked\nagain for new holders; nobody loses one.",
+        "operationId": "put_map_set",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Map set ID",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MapSetChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Changed"
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Needs manage_badges, from SourceJump's pages",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such map set",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A field is refused, a map is unknown, or nothing changed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "staff"
+        ],
+        "summary": "Delete a map set no badge's rule names.",
+        "operationId": "delete_map_set",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Map set ID",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Needs manage_badges, from SourceJump's pages",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such map set",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A badge's rule names it",
             "content": {
               "application/json": {
                 "schema": {
@@ -4162,7 +6091,7 @@
             }
           },
           "403": {
-            "description": "Needs manage_maps or manage_zones",
+            "description": "Needs manage_maps, manage_zones or manage_badges",
             "content": {
               "application/json": {
                 "schema": {
@@ -5048,7 +6977,7 @@
             }
           },
           "403": {
-            "description": "Needs manage_bans, invalidate_runs, manage_privileges or review_anticheat",
+            "description": "Needs manage_bans, invalidate_runs, manage_privileges, review_anticheat or manage_badges",
             "content": {
               "application/json": {
                 "schema": {
@@ -5071,43 +7000,38 @@
       }
     },
     "/v1/staff/players/{player}/badges": {
-      "post": {
+      "get": {
         "tags": [
           "staff"
         ],
-        "operationId": "award_badge",
+        "summary": "The badges a player has and how each came, for their Manage view. Retired ones included.",
+        "operationId": "list_player_badges",
         "parameters": [
           {
             "name": "player",
             "in": "path",
-            "description": "The recipient's SteamID",
+            "description": "SteamID in any form",
             "required": true,
             "schema": {
               "type": "string"
             }
           }
         ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AwardBadgeInput"
-              }
-            }
-          },
-          "required": true
-        },
         "responses": {
-          "201": {
+          "200": {
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ProfileBadge"
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/HeldBadge"
+                  }
                 }
               }
             }
           },
           "401": {
+            "description": "Not signed in",
             "content": {
               "application/json": {
                 "schema": {
@@ -5117,15 +7041,7 @@
             }
           },
           "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "404": {
+            "description": "Needs manage_badges",
             "content": {
               "application/json": {
                 "schema": {
@@ -5135,6 +7051,7 @@
             }
           },
           "422": {
+            "description": "Not a SteamID",
             "content": {
               "application/json": {
                 "schema": {
@@ -5146,17 +7063,18 @@
         }
       }
     },
-    "/v1/staff/players/{player}/badges/{id}": {
-      "delete": {
+    "/v1/staff/players/{player}/badges/{id}/remove": {
+      "post": {
         "tags": [
           "staff"
         ],
-        "operationId": "remove_badge",
+        "summary": "Take a badge from a player, with a note. Neither runs nor the nightly check give it back; awarding it by\nhand does.",
+        "operationId": "post_remove_badge",
         "parameters": [
           {
             "name": "player",
             "in": "path",
-            "description": "The recipient's SteamID",
+            "description": "SteamID in any form",
             "required": true,
             "schema": {
               "type": "string"
@@ -5177,15 +7095,18 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/RemoveBadgeInput"
+                "$ref": "#/components/schemas/RemoveBadgeRequest"
               }
             }
           },
           "required": true
         },
         "responses": {
-          "204": {},
+          "204": {
+            "description": "Removed"
+          },
           "401": {
+            "description": "Not signed in",
             "content": {
               "application/json": {
                 "schema": {
@@ -5195,6 +7116,7 @@
             }
           },
           "403": {
+            "description": "Needs manage_badges, from SourceJump's pages",
             "content": {
               "application/json": {
                 "schema": {
@@ -5204,6 +7126,7 @@
             }
           },
           "404": {
+            "description": "They don't have it",
             "content": {
               "application/json": {
                 "schema": {
@@ -5213,6 +7136,7 @@
             }
           },
           "422": {
+            "description": "Not a SteamID, or no note",
             "content": {
               "application/json": {
                 "schema": {
@@ -6525,6 +8449,47 @@
           }
         }
       },
+      "ArtChoice": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/Picture"
+          },
+          {
+            "$ref": "#/components/schemas/PlaceholderArt"
+          }
+        ],
+        "description": "A badge's picture as staff choose it, and as `badges.art` stores it. Badges saved before pictures were\ndrawn hold a placeholder icon, which stays until staff pick a picture."
+      },
+      "ArtOptions": {
+        "type": "object",
+        "description": "What a badge's picture is made of.",
+        "required": [
+          "frames",
+          "materials",
+          "backgrounds"
+        ],
+        "properties": {
+          "backgrounds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BackgroundOption"
+            }
+          },
+          "frames": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FrameOption"
+            }
+          },
+          "materials": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MaterialOption"
+            },
+            "description": "Common ones first, the rare ones last."
+          }
+        }
+      },
       "Aspect": {
         "type": "string",
         "description": "A monitor's aspect ratio, from the ones people play on.",
@@ -6537,46 +8502,742 @@
           "32:9"
         ]
       },
-      "AwardBadgeInput": {
+      "AwardCheck": {
         "type": "object",
         "required": [
-          "title",
-          "icon",
-          "reason"
+          "lines"
         ],
         "properties": {
-          "icon": {
-            "$ref": "#/components/schemas/BadgeIcon"
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CheckedLine"
+            },
+            "description": "Every non-empty line, in the order given."
+          }
+        }
+      },
+      "AwardCheckRequest": {
+        "type": "object",
+        "required": [
+          "lines"
+        ],
+        "properties": {
+          "lines": {
+            "type": "string",
+            "description": "One player per line: a `SteamID` in any form, or a Steam profile link."
+          }
+        }
+      },
+      "AwardRequest": {
+        "type": "object",
+        "required": [
+          "players",
+          "note"
+        ],
+        "properties": {
+          "note": {
+            "type": "string",
+            "description": "Why they get it, 1 to 300 characters; kept with each award and in the staff log."
           },
-          "reason": {
-            "type": "string"
+          "players": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Players SourceJump knows, by `SteamID64`, up to 1,000. Those who have it already are skipped."
+          }
+        }
+      },
+      "AwardResult": {
+        "type": "object",
+        "required": [
+          "awarded"
+        ],
+        "properties": {
+          "awarded": {
+            "type": "integer",
+            "format": "int64",
+            "description": "How many players got it."
+          }
+        }
+      },
+      "Background": {
+        "type": "string",
+        "description": "What fills the frame behind the emblem.",
+        "enum": [
+          "plain",
+          "tinted",
+          "rays",
+          "stars"
+        ]
+      },
+      "BackgroundInput": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/BackgroundPlacement"
           },
-          "title": {
+          {
+            "type": "object",
+            "required": [
+              "image_id"
+            ],
+            "properties": {
+              "image_id": {
+                "type": "integer",
+                "format": "int64",
+                "description": "One of a map's pictures, by the ID `GET /v1/backgrounds/maps` gives."
+              }
+            }
+          }
+        ],
+        "description": "A new background: which map picture, and where it sits."
+      },
+      "BackgroundMap": {
+        "type": "object",
+        "description": "A map to take a background from, with its pictures.",
+        "required": [
+          "name",
+          "images"
+        ],
+        "properties": {
+          "images": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MapImage"
+            },
+            "description": "In the map's order, the cover first."
+          },
+          "name": {
             "type": "string"
           }
         }
       },
-      "BackgroundInput": {
+      "BackgroundOption": {
         "type": "object",
+        "required": [
+          "key",
+          "name"
+        ],
         "properties": {
-          "image_id": {
+          "key": {
+            "$ref": "#/components/schemas/Background"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "BackgroundPlacement": {
+        "type": "object",
+        "description": "Where the picture sits in the header. It first covers the header, then is scaled by `zoom` about the point\n(`x`, `y`): that point of the picture stays on the same point of the header, in percent of each.",
+        "required": [
+          "x",
+          "y",
+          "zoom"
+        ],
+        "properties": {
+          "x": {
+            "type": "number",
+            "format": "float",
+            "description": "0 (left) to 100 (right)."
+          },
+          "y": {
+            "type": "number",
+            "format": "float",
+            "description": "0 (top) to 100 (bottom)."
+          },
+          "zoom": {
+            "type": "number",
+            "format": "float",
+            "description": "1 (the picture just covers the header) to 3."
+          }
+        }
+      },
+      "BadgeActivity": {
+        "type": "object",
+        "required": [
+          "earned"
+        ],
+        "properties": {
+          "earned": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BadgeEarning"
+            },
+            "description": "Newest first."
+          },
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Pass as `cursor` for older ones. None at the end."
+          }
+        }
+      },
+      "BadgeArt": {
+        "type": "object",
+        "description": "A badge's picture as clients show it.",
+        "properties": {
+          "picture": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/DrawnPicture"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "placeholder": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Placeholder",
+                "description": "Set until the badge has a drawn picture."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "BadgeCategory": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "badges"
+        ],
+        "properties": {
+          "badges": {
+            "type": "integer",
+            "format": "int64",
+            "description": "How many badges are in it, retired ones included; only an empty category can be deleted."
+          },
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "BadgeCategoryList": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "badges"
+        ],
+        "properties": {
+          "badges": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BadgeSummary"
+            }
+          },
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "BadgeDetail": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "description",
+          "category",
+          "requirements",
+          "art",
+          "holders",
+          "players",
+          "retired",
+          "checklist",
+          "recent"
+        ],
+        "properties": {
+          "art": {
+            "$ref": "#/components/schemas/BadgeArt"
+          },
+          "category": {
+            "type": "string"
+          },
+          "checklist": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChecklistItem"
+            },
+            "description": "What the rule names one by one: its maps, or for one map on every ranked style, the styles. Each with\nthe viewer's run on it, if any. Empty for rules over a tier range or any map, and for staff awards."
+          },
+          "description": {
+            "type": "string"
+          },
+          "holder": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/HolderEarning",
+                "description": "How the player named in `holder` earned it, when they have it."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "holders": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "name": {
+            "type": "string"
+          },
+          "players": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Players with a 2.0 run, which `holders` is a share of."
+          },
+          "recent": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecentHolder"
+            },
+            "description": "The latest to earn it, newest first."
+          },
+          "requirements": {
+            "type": "string",
+            "description": "What earns it, in words, made from its rule."
+          },
+          "retired": {
+            "type": "boolean",
+            "description": "No longer awarded; it stays on its holders' profiles."
+          },
+          "viewer": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ViewerProgress",
+                "description": "The signed-in viewer's standing; none when signed out."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "BadgeEarning": {
+        "type": "object",
+        "required": [
+          "player",
+          "badge",
+          "earned_at"
+        ],
+        "properties": {
+          "badge": {
+            "$ref": "#/components/schemas/BadgeRef"
+          },
+          "earned_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "player": {
+            "$ref": "#/components/schemas/PlayerRef"
+          }
+        }
+      },
+      "BadgeList": {
+        "type": "object",
+        "required": [
+          "categories",
+          "players",
+          "signed_in"
+        ],
+        "properties": {
+          "categories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BadgeCategoryList"
+            },
+            "description": "In the order staff set; categories with no badge on the page are left out."
+          },
+          "players": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Players with a 2.0 run, which rarity is a share of. Counted by the daily check\n(`badge_worker.players`); 0 before the first."
+          },
+          "signed_in": {
+            "type": "boolean",
+            "description": "True when the list carries the signed-in viewer's standing on each badge."
+          }
+        }
+      },
+      "BadgeOrder": {
+        "type": "object",
+        "required": [
+          "badge_ids"
+        ],
+        "properties": {
+          "badge_ids": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Badges in the order to show them. Held badges left out follow, by when they were earned."
+          }
+        },
+        "additionalProperties": false
+      },
+      "BadgePreview": {
+        "type": "object",
+        "required": [
+          "requirements",
+          "maps"
+        ],
+        "properties": {
+          "maps": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The maps it names, in its order; empty for a tier range or any map."
+          },
+          "qualifying": {
             "type": [
               "integer",
               "null"
             ],
             "format": "int64",
-            "description": "ID of an existing SourceJump map screenshot. Null restores the default."
+            "description": "How many players meet the rule now (banned players left out). Null when counting took too long; the\nbadge is still awarded to them, in the background."
+          },
+          "requirements": {
+            "type": "string",
+            "description": "The rule in words, as players will read it."
           }
         }
       },
-      "BadgeIcon": {
-        "type": "string",
-        "enum": [
-          "badge",
-          "star",
-          "medal",
-          "trophy"
-        ]
+      "BadgeRef": {
+        "type": "object",
+        "description": "A badge named in a list: enough to show it and open its dialog.",
+        "required": [
+          "id",
+          "name",
+          "art"
+        ],
+        "properties": {
+          "art": {
+            "$ref": "#/components/schemas/BadgeArt"
+          },
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "BadgeRequest": {
+        "type": "object",
+        "required": [
+          "name",
+          "description",
+          "category_id",
+          "rule",
+          "art"
+        ],
+        "properties": {
+          "art": {
+            "$ref": "#/components/schemas/ArtChoice",
+            "description": "Its picture, drawn when it's saved. A badge saved before pictures were drawn may keep its placeholder."
+          },
+          "category_id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "description": {
+            "type": "string",
+            "description": "1 to 200 characters."
+          },
+          "name": {
+            "type": "string",
+            "description": "1 to 40 characters, unique."
+          },
+          "rule": {
+            "$ref": "#/components/schemas/BadgeRule"
+          }
+        }
+      },
+      "BadgeRule": {
+        "oneOf": [
+          {
+            "type": "object",
+            "description": "Finish maps: one, all, at least N, or all within a total time.",
+            "required": [
+              "maps",
+              "style",
+              "track",
+              "goal",
+              "kind"
+            ],
+            "properties": {
+              "goal": {
+                "$ref": "#/components/schemas/RuleGoal"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "finish"
+                ]
+              },
+              "maps": {
+                "$ref": "#/components/schemas/RuleMaps"
+              },
+              "style": {
+                "$ref": "#/components/schemas/RuleStyle"
+              },
+              "track": {
+                "$ref": "#/components/schemas/RuleTrack"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "World records on `count` different boards (map, style and track).",
+            "required": [
+              "maps",
+              "style",
+              "track",
+              "count",
+              "when",
+              "kind"
+            ],
+            "properties": {
+              "count": {
+                "type": "integer",
+                "format": "int32",
+                "minimum": 0
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "record"
+                ]
+              },
+              "maps": {
+                "$ref": "#/components/schemas/RuleMaps"
+              },
+              "style": {
+                "$ref": "#/components/schemas/RuleStyle"
+              },
+              "track": {
+                "$ref": "#/components/schemas/RuleTrack"
+              },
+              "when": {
+                "$ref": "#/components/schemas/RecordWhen"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "Every one of these rules.",
+            "required": [
+              "rules",
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "all"
+                ]
+              },
+              "rules": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/BadgeRule"
+                }
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "Any one of these rules.",
+            "required": [
+              "rules",
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "any"
+                ]
+              },
+              "rules": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/BadgeRule"
+                }
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "Made a map: named its mapper by staff on the map's page. Not earned by a run, so an invalidation never\ntakes it, and a mapper changed later keeps it too (lead, 2026-12-09).",
+            "required": [
+              "maps",
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "mapped"
+                ]
+              },
+              "maps": {
+                "$ref": "#/components/schemas/RuleMaps"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "Awarded by staff only.",
+            "required": [
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "manual"
+                ]
+              }
+            }
+          }
+        ],
+        "description": "What earns a badge."
+      },
+      "BadgeRun": {
+        "type": "object",
+        "required": [
+          "id",
+          "map",
+          "style",
+          "time"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "map": {
+            "type": "string"
+          },
+          "style": {
+            "type": "string",
+            "description": "The style's name."
+          },
+          "time": {
+            "type": "number",
+            "format": "double",
+            "description": "Seconds."
+          }
+        }
+      },
+      "BadgeStanding": {
+        "type": "object",
+        "description": "Where a player stands on a badge.",
+        "required": [
+          "done",
+          "total"
+        ],
+        "properties": {
+          "done": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Maps, boards, styles or parts done towards `total`, from the same query that awards it. 0 of 0 for\nbadges awarded by staff.",
+            "minimum": 0
+          },
+          "earned_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When they earned it; none if they haven't."
+          },
+          "total": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          }
+        }
+      },
+      "BadgeSummary": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "description",
+          "requirements",
+          "maps",
+          "art",
+          "holders"
+        ],
+        "properties": {
+          "art": {
+            "$ref": "#/components/schemas/BadgeArt"
+          },
+          "description": {
+            "type": "string"
+          },
+          "holders": {
+            "type": "integer",
+            "format": "int32",
+            "description": "How many players have it."
+          },
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "maps": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The maps its rule names, in its order; empty for rules over a tier range or any map."
+          },
+          "name": {
+            "type": "string"
+          },
+          "requirements": {
+            "type": "string",
+            "description": "What earns it, in words, made from its rule."
+          },
+          "viewer": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/BadgeStanding",
+                "description": "The signed-in viewer's standing; none when signed out."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
       },
       "Ban": {
         "type": "object",
@@ -6732,6 +9393,184 @@
           }
         }
       },
+      "CategoryOrderRequest": {
+        "type": "object",
+        "required": [
+          "categories"
+        ],
+        "properties": {
+          "categories": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Every category's ID once, in the new order."
+          }
+        }
+      },
+      "CategoryRequest": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "1 to 40 characters, unique."
+          }
+        }
+      },
+      "CheckedLine": {
+        "type": "object",
+        "required": [
+          "text",
+          "outcome"
+        ],
+        "properties": {
+          "outcome": {
+            "$ref": "#/components/schemas/LineOutcome"
+          },
+          "player": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/PlayerRef",
+                "description": "The player the line names, when SourceJump knows them."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "text": {
+            "type": "string",
+            "description": "The line as given, trimmed."
+          }
+        }
+      },
+      "ChecklistFinish": {
+        "type": "object",
+        "required": [
+          "run_id",
+          "style",
+          "time"
+        ],
+        "properties": {
+          "run_id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "style": {
+            "type": "string",
+            "description": "The style's name."
+          },
+          "time": {
+            "type": "number",
+            "format": "double",
+            "description": "Seconds."
+          }
+        }
+      },
+      "ChecklistItem": {
+        "type": "object",
+        "required": [
+          "label",
+          "map"
+        ],
+        "properties": {
+          "finish": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ChecklistFinish",
+                "description": "The viewer's run that counts here."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "label": {
+            "type": "string",
+            "description": "A map's name, or a style's."
+          },
+          "map": {
+            "type": "string",
+            "description": "The map to link to."
+          }
+        }
+      },
+      "Collector": {
+        "type": "object",
+        "required": [
+          "place",
+          "player",
+          "earned"
+        ],
+        "properties": {
+          "earned": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Badges earned by runs."
+          },
+          "latest": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/LatestBadge",
+                "description": "The last of them they earned."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "place": {
+            "type": "integer",
+            "format": "int64",
+            "description": "1 for the most; equal counts share a place."
+          },
+          "player": {
+            "$ref": "#/components/schemas/PlayerRef"
+          }
+        }
+      },
+      "Collectors": {
+        "type": "object",
+        "required": [
+          "players",
+          "total"
+        ],
+        "properties": {
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Pass as `cursor` for the next page. None at the end."
+          },
+          "players": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Collector"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Everyone on the board."
+          },
+          "viewer": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Collector",
+                "description": "The signed-in viewer's own place, when they have earned a badge."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
       "ComplianceReport": {
         "type": "object",
         "description": "The plugin's own check of the server against the ruleset.",
@@ -6765,6 +9604,42 @@
               "type": "string"
             },
             "description": "ISO 3166-1 alpha-2 codes, A to Z. Clients name them in the reader's language."
+          }
+        }
+      },
+      "CreatedBadge": {
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "CreatedCategory": {
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "CreatedMapSet": {
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
           }
         }
       },
@@ -6961,6 +9836,141 @@
           }
         }
       },
+      "DrawnPicture": {
+        "type": "object",
+        "required": [
+          "url",
+          "frame",
+          "material",
+          "background",
+          "emblem",
+          "shine"
+        ],
+        "properties": {
+          "background": {
+            "$ref": "#/components/schemas/Background"
+          },
+          "emblem": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "frame": {
+            "$ref": "#/components/schemas/Frame"
+          },
+          "material": {
+            "$ref": "#/components/schemas/Material"
+          },
+          "shine": {
+            "$ref": "#/components/schemas/Shine"
+          },
+          "url": {
+            "type": "string",
+            "description": "A 256×256 WebP with transparency; it never changes, so it may be cached for good."
+          }
+        }
+      },
+      "Earning": {
+        "type": "object",
+        "description": "How a player came to have a badge: the run that met its rule, or an award by staff.",
+        "required": [
+          "earned_at"
+        ],
+        "properties": {
+          "awarded_by": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/PlayerRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "earned_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the rule was met (the earning run's finish), or when staff awarded it."
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The note staff gave with an award."
+          },
+          "run": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/BadgeRun"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "EarningRun": {
+        "type": "object",
+        "required": [
+          "id",
+          "map"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "map": {
+            "type": "string"
+          }
+        }
+      },
+      "Emblem": {
+        "type": "object",
+        "description": "An emblem in the library.",
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "url"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/EmblemKind"
+          },
+          "map": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The map a photo was cropped from."
+          },
+          "name": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string",
+            "description": "The emblem's file as stored, before toning: 512×512 WebP."
+          }
+        }
+      },
+      "EmblemKind": {
+        "type": "string",
+        "enum": [
+          "cutout",
+          "photo"
+        ]
+      },
+      "EmblemUpload": {
+        "type": "string",
+        "format": "binary",
+        "description": "The picture's bytes, sent as the whole request body. Only describes the body for the API schema."
+      },
       "ErrorBody": {
         "type": "object",
         "description": "The body of every error response.",
@@ -6989,6 +9999,31 @@
               "string",
               "null"
             ]
+          }
+        }
+      },
+      "Frame": {
+        "type": "string",
+        "description": "A frame's shape. By convention (not enforced): circle for map badges, hexagon for records, shield for skill\nand milestones, diamond for awards by staff.",
+        "enum": [
+          "circle",
+          "hexagon",
+          "shield",
+          "diamond"
+        ]
+      },
+      "FrameOption": {
+        "type": "object",
+        "required": [
+          "key",
+          "name"
+        ],
+        "properties": {
+          "key": {
+            "$ref": "#/components/schemas/Frame"
+          },
+          "name": {
+            "type": "string"
           }
         }
       },
@@ -7088,6 +10123,80 @@
             "format": "int32",
             "description": "Seconds until the next heartbeat, unless the map changes first.",
             "minimum": 0
+          }
+        }
+      },
+      "HeldBadge": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "art",
+          "retired",
+          "earned_at"
+        ],
+        "properties": {
+          "art": {
+            "$ref": "#/components/schemas/BadgeArt"
+          },
+          "awarded_by": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/PlayerRef",
+                "description": "Who awarded it by hand; null for one earned by a run, or awarded from the command line."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "earned_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the rule was met, or when staff awarded it."
+          },
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "name": {
+            "type": "string"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The note given with an award by hand."
+          },
+          "retired": {
+            "type": "boolean"
+          },
+          "run": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/EarningRun",
+                "description": "The run that earned it; null for one awarded by hand."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "HolderEarning": {
+        "type": "object",
+        "required": [
+          "player",
+          "earned"
+        ],
+        "properties": {
+          "earned": {
+            "$ref": "#/components/schemas/Earning"
+          },
+          "player": {
+            "$ref": "#/components/schemas/PlayerRef"
           }
         }
       },
@@ -7536,6 +10645,22 @@
           "invalidated"
         ]
       },
+      "LatestBadge": {
+        "type": "object",
+        "required": [
+          "badge",
+          "earned_at"
+        ],
+        "properties": {
+          "badge": {
+            "$ref": "#/components/schemas/BadgeRef"
+          },
+          "earned_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "LatestRun": {
         "type": "object",
         "required": [
@@ -7950,6 +11075,17 @@
           }
         }
       },
+      "LineOutcome": {
+        "type": "string",
+        "enum": [
+          "award",
+          "has_it",
+          "listed_twice",
+          "unknown",
+          "custom_link",
+          "unreadable"
+        ]
+      },
       "ListedServer": {
         "type": "object",
         "required": [
@@ -8113,6 +11249,67 @@
               "null"
             ],
             "description": "Pass as `before` for the next 50 older entries; null when there are none."
+          }
+        }
+      },
+      "MapBadges": {
+        "type": "object",
+        "required": [
+          "badges",
+          "players"
+        ],
+        "properties": {
+          "badges": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BadgeSummary"
+            },
+            "description": "In the badges page's order."
+          },
+          "players": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Players with a 2.0 run, which each badge's `holders` is a share of."
+          }
+        }
+      },
+      "MapCropRequest": {
+        "type": "object",
+        "description": "A square of one of a map's pictures, in pixels of its 1920×1080 file.",
+        "required": [
+          "image_id",
+          "left",
+          "top",
+          "side"
+        ],
+        "properties": {
+          "image_id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The map picture's ID."
+          },
+          "left": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Defaults to the map's name."
+          },
+          "side": {
+            "type": "integer",
+            "format": "int32",
+            "description": "At least 256.",
+            "minimum": 0
+          },
+          "top": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
           }
         }
       },
@@ -8366,6 +11563,94 @@
           }
         }
       },
+      "MapRef": {
+        "type": "object",
+        "description": "A map by ID, as rules name it.",
+        "required": [
+          "id",
+          "name"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "MapSet": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "maps",
+          "badges"
+        ],
+        "properties": {
+          "badges": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The badges whose rules name it, by name."
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "maps": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Map names, alphabetical."
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "MapSetChange": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "add": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Map names to add. Ones already in the set are skipped."
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Up to 300 characters; null or blank for none."
+          },
+          "name": {
+            "type": "string",
+            "description": "1 to 60 characters, unique."
+          },
+          "remove": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Map names to take out. Ones not in the set are skipped."
+          }
+        }
+      },
       "MapStats": {
         "type": "object",
         "description": "The whole list at a glance, whatever the search or filter, except that `newest` and `played_this_week` keep\nto the `tier` filter: someone looking at one tier wants that tier's new and busy maps.",
@@ -8562,6 +11847,50 @@
           }
         }
       },
+      "Material": {
+        "type": "string",
+        "enum": [
+          "bronze",
+          "silver",
+          "gold",
+          "platinum",
+          "emerald",
+          "ruby",
+          "sapphire",
+          "obsidian",
+          "crystal",
+          "holographic"
+        ]
+      },
+      "MaterialOption": {
+        "type": "object",
+        "required": [
+          "key",
+          "name",
+          "colour",
+          "rare",
+          "shine"
+        ],
+        "properties": {
+          "colour": {
+            "type": "string",
+            "description": "The outline's colour, `#rrggbb`, for a swatch."
+          },
+          "key": {
+            "$ref": "#/components/schemas/Material"
+          },
+          "name": {
+            "type": "string"
+          },
+          "rare": {
+            "type": "boolean",
+            "description": "Kept for the hardest badges."
+          },
+          "shine": {
+            "$ref": "#/components/schemas/Shine"
+          }
+        }
+      },
       "Me": {
         "type": "object",
         "description": "The signed-in player.",
@@ -8621,6 +11950,33 @@
             "type": "integer",
             "format": "int64",
             "description": "Its valid runs."
+          }
+        }
+      },
+      "NewMapSetRequest": {
+        "type": "object",
+        "required": [
+          "name",
+          "maps"
+        ],
+        "properties": {
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Up to 300 characters; null or blank for none."
+          },
+          "maps": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Map names."
+          },
+          "name": {
+            "type": "string",
+            "description": "1 to 60 characters, unique."
           }
         }
       },
@@ -8751,6 +12107,37 @@
           }
         }
       },
+      "Picture": {
+        "type": "object",
+        "required": [
+          "frame",
+          "material",
+          "background",
+          "emblem"
+        ],
+        "properties": {
+          "background": {
+            "$ref": "#/components/schemas/Background"
+          },
+          "emblem": {
+            "type": "integer",
+            "format": "int64",
+            "description": "A `badge_emblems` ID."
+          },
+          "frame": {
+            "$ref": "#/components/schemas/Frame"
+          },
+          "material": {
+            "$ref": "#/components/schemas/Material"
+          }
+        },
+        "additionalProperties": false
+      },
+      "PictureFile": {
+        "type": "string",
+        "format": "binary",
+        "description": "A picture's bytes. Only describes a body for the API schema."
+      },
       "PinnedCommentInput": {
         "type": "object",
         "properties": {
@@ -8791,6 +12178,28 @@
             "description": "Seconds."
           }
         }
+      },
+      "Placeholder": {
+        "type": "string",
+        "enum": [
+          "map",
+          "trophy",
+          "timer",
+          "layers",
+          "flag",
+          "star",
+          "award",
+          "rocket"
+        ]
+      },
+      "PlaceholderArt": {
+        "type": "object",
+        "properties": {
+          "placeholder": {
+            "$ref": "#/components/schemas/Placeholder"
+          }
+        },
+        "additionalProperties": false
       },
       "PlayedMap": {
         "type": "object",
@@ -9057,6 +12466,17 @@
               "null"
             ]
           },
+          "background": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ProfileBackground",
+                "description": "The picture behind their header, if they chose one."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "country_chosen": {
             "type": "boolean",
             "description": "Whether the player picked `country_code` themselves, rather than it coming from Steam."
@@ -9226,30 +12646,6 @@
             "type": "integer",
             "format": "int64",
             "description": "All of their valid runs there, which may be more than `runs` holds."
-          }
-        }
-      },
-      "PlayerShowcase": {
-        "type": "object",
-        "required": [
-          "badges"
-        ],
-        "properties": {
-          "background": {
-            "oneOf": [
-              {
-                "$ref": "#/components/schemas/ProfileBackground"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "badges": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ProfileBadge"
-            }
           }
         }
       },
@@ -9736,6 +13132,17 @@
           }
         }
       },
+      "PreviewRequest": {
+        "type": "object",
+        "required": [
+          "rule"
+        ],
+        "properties": {
+          "rule": {
+            "$ref": "#/components/schemas/BadgeRule"
+          }
+        }
+      },
       "Privilege": {
         "type": "string",
         "description": "One staff privilege. The discriminant is the bit position in `players.privileges`.",
@@ -9749,7 +13156,8 @@
           "review_anticheat",
           "post_community",
           "manage_posts",
-          "manage_servers"
+          "manage_servers",
+          "manage_badges"
         ]
       },
       "PrivilegeChange": {
@@ -9779,37 +13187,74 @@
         }
       },
       "ProfileBackground": {
-        "type": "object",
-        "required": [
-          "map",
-          "image"
-        ],
-        "properties": {
-          "image": {
-            "$ref": "#/components/schemas/MapImage"
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/BackgroundPlacement"
           },
-          "map": {
-            "type": "string"
+          {
+            "type": "object",
+            "required": [
+              "map",
+              "image"
+            ],
+            "properties": {
+              "image": {
+                "$ref": "#/components/schemas/MapImage"
+              },
+              "map": {
+                "type": "string",
+                "description": "The map the picture is of."
+              }
+            }
           }
-        }
+        ],
+        "description": "A profile's background as a header draws it."
       },
       "ProfileBadge": {
         "type": "object",
         "required": [
           "id",
-          "title",
-          "icon"
+          "name",
+          "description",
+          "art",
+          "retired",
+          "earned"
         ],
         "properties": {
-          "icon": {
-            "$ref": "#/components/schemas/BadgeIcon"
+          "art": {
+            "$ref": "#/components/schemas/BadgeArt"
+          },
+          "description": {
+            "type": "string"
+          },
+          "earned": {
+            "$ref": "#/components/schemas/Earning"
           },
           "id": {
             "type": "integer",
             "format": "int64"
           },
-          "title": {
+          "name": {
             "type": "string"
+          },
+          "retired": {
+            "type": "boolean",
+            "description": "No longer awarded; it stays on its holders' profiles."
+          }
+        }
+      },
+      "ProfileBadges": {
+        "type": "object",
+        "required": [
+          "badges"
+        ],
+        "properties": {
+          "badges": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProfileBadge"
+            },
+            "description": "In the player's order: the ones they placed first, then the rest by when they were earned."
           }
         }
       },
@@ -9895,6 +13340,22 @@
           "points",
           "completed"
         ]
+      },
+      "RecentHolder": {
+        "type": "object",
+        "required": [
+          "player",
+          "earned_at"
+        ],
+        "properties": {
+          "earned_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "player": {
+            "$ref": "#/components/schemas/PlayerRef"
+          }
+        }
       },
       "RecentRun": {
         "type": "object",
@@ -10202,6 +13663,13 @@
           }
         }
       },
+      "RecordWhen": {
+        "type": "string",
+        "enum": [
+          "set",
+          "held_at_once"
+        ]
+      },
       "ReleaseDate": {
         "type": "object",
         "description": "A year, optionally its month, and optionally that month's day.",
@@ -10290,14 +13758,28 @@
           }
         }
       },
-      "RemoveBadgeInput": {
+      "RemoveBackgroundInput": {
         "type": "object",
-        "required": [
-          "reason"
-        ],
         "properties": {
           "reason": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Required when staff remove someone else's background: why, for the staff log."
+          }
+        },
+        "additionalProperties": false
+      },
+      "RemoveBadgeRequest": {
+        "type": "object",
+        "required": [
+          "note"
+        ],
+        "properties": {
+          "note": {
+            "type": "string",
+            "description": "Why, 1 to 500 characters; kept in the staff log."
           }
         }
       },
@@ -10394,6 +13876,41 @@
           "no_profile_edits"
         ]
       },
+      "RetireRequest": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Optional, up to 500 characters; kept in the staff log."
+          }
+        }
+      },
+      "Retired": {
+        "type": "object",
+        "required": [
+          "at"
+        ],
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "by": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/PlayerRef",
+                "description": "Null when retired from the command line."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
       "RevokeKeyRequest": {
         "type": "object",
         "required": [
@@ -10409,6 +13926,326 @@
             "description": "Why, for the staff log. 1 to 500 characters."
           }
         }
+      },
+      "RuleGoal": {
+        "oneOf": [
+          {
+            "type": "object",
+            "description": "Any one of the maps, optionally under a time.",
+            "required": [
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "one"
+                ]
+              },
+              "under_ms": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "format": "int32",
+                "minimum": 0
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "Every one of the maps, each optionally under a time.",
+            "required": [
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "all"
+                ]
+              },
+              "under_ms": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "format": "int32",
+                "minimum": 0
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "At least `n` different maps, each optionally under a time.",
+            "required": [
+              "n",
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "at_least"
+                ]
+              },
+              "n": {
+                "type": "integer",
+                "format": "int32",
+                "minimum": 0
+              },
+              "under_ms": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "format": "int32",
+                "minimum": 0
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "Every one of the maps on one style, with the personal bests adding up to under a time.",
+            "required": [
+              "under_ms",
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "total"
+                ]
+              },
+              "under_ms": {
+                "type": "integer",
+                "format": "int32",
+                "minimum": 0
+              }
+            }
+          }
+        ],
+        "description": "What a `Finish` rule asks of its maps. A map counts once, however many of its tracks are finished."
+      },
+      "RuleMaps": {
+        "oneOf": [
+          {
+            "type": "object",
+            "required": [
+              "map_id",
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "map"
+                ]
+              },
+              "map_id": {
+                "type": "integer",
+                "format": "int64"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "A staff-kept map set. Its maps at the time of the check count.",
+            "required": [
+              "set_id",
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "set"
+                ]
+              },
+              "set_id": {
+                "type": "integer",
+                "format": "int64"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "Maps whose track has a tier from `min` to `max`, as assigned at the time of the check. Matches nothing\nwhile no tier count is published, as tiers aren't shown before then.",
+            "required": [
+              "min",
+              "max",
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "tiers"
+                ]
+              },
+              "max": {
+                "type": "integer",
+                "format": "int32"
+              },
+              "min": {
+                "type": "integer",
+                "format": "int32"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "any"
+                ]
+              }
+            }
+          }
+        ],
+        "description": "The maps a rule is about."
+      },
+      "RuleStyle": {
+        "oneOf": [
+          {
+            "type": "object",
+            "description": "Any styles, mixed: one map on Normal and another on Sideways both count.",
+            "required": [
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "any"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "This style only, by its key.",
+            "required": [
+              "style",
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "is"
+                ]
+              },
+              "style": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "The whole goal on a single style, whichever it is.",
+            "required": [
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "same"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "The whole goal on each ranked style, as the ruleset ranks them at the time of the check.",
+            "required": [
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "every_ranked"
+                ]
+              }
+            }
+          }
+        ],
+        "description": "Which styles count, and whether the goal must be met on one style or several."
+      },
+      "RuleTrack": {
+        "oneOf": [
+          {
+            "type": "object",
+            "required": [
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "main"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "n",
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "bonus"
+                ]
+              },
+              "n": {
+                "type": "integer",
+                "format": "int32"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "any_bonus"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "The main track or any bonus.",
+            "required": [
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "any"
+                ]
+              }
+            }
+          }
+        ],
+        "description": "Which tracks count. Tiers are per track, so a tier range is checked against each track's own tier."
       },
       "Ruleset": {
         "allOf": [
@@ -11208,13 +15045,20 @@
           }
         }
       },
+      "Shine": {
+        "type": "string",
+        "description": "How the site animates a picture, never the file itself; off for players who turn motion off.",
+        "enum": [
+          "none",
+          "sweep",
+          "shift"
+        ]
+      },
       "StaffAction": {
         "type": "string",
         "description": "What a staff member did. Stored by name, so a variant keeps its name for good; new actions are added as\nthe staff tools grow.",
         "enum": [
           "grant_privileges",
-          "award_profile_badge",
-          "remove_profile_badge",
           "revoke_privileges",
           "issue_key",
           "revoke_key",
@@ -11247,9 +15091,124 @@
           "restore_post",
           "edit_post",
           "edit_player_details",
+          "remove_player_background",
           "hide_run_comment",
-          "restore_run_comment"
+          "restore_run_comment",
+          "create_badge",
+          "edit_badge",
+          "retire_badge",
+          "unretire_badge",
+          "delete_badge",
+          "award_badge",
+          "remove_badge",
+          "create_badge_category",
+          "edit_badge_category",
+          "delete_badge_category",
+          "order_badge_categories",
+          "create_map_set",
+          "edit_map_set",
+          "delete_map_set",
+          "add_badge_emblem"
         ]
+      },
+      "StaffBadge": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "description",
+          "category_id",
+          "rule",
+          "requirements",
+          "art",
+          "holders",
+          "checking"
+        ],
+        "properties": {
+          "art": {
+            "$ref": "#/components/schemas/BadgeArt"
+          },
+          "category_id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "checking": {
+            "type": "boolean",
+            "description": "Whether everyone is still to be checked against it (new, or its rule or maps changed)."
+          },
+          "description": {
+            "type": "string"
+          },
+          "holders": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "name": {
+            "type": "string"
+          },
+          "requirements": {
+            "type": "string",
+            "description": "The rule in words, as players read it."
+          },
+          "retired": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Retired",
+                "description": "Set while it's retired."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rule": {
+            "$ref": "#/components/schemas/BadgeRule"
+          }
+        }
+      },
+      "StaffBadges": {
+        "type": "object",
+        "description": "Everything the badges page's Manage view needs.",
+        "required": [
+          "categories",
+          "badges",
+          "ranked_styles",
+          "maps"
+        ],
+        "properties": {
+          "badges": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StaffBadge"
+            },
+            "description": "Retired ones included, by category and position."
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BadgeCategory"
+            },
+            "description": "In the order the badges page shows them."
+          },
+          "maps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MapRef"
+            },
+            "description": "The maps the rules name by ID, for showing them in the editor."
+          },
+          "ranked_styles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RankedStyle"
+            },
+            "description": "The styles a rule can name, in the ruleset's order."
+          }
+        }
       },
       "StaffLog": {
         "type": "object",
@@ -11928,6 +15887,45 @@
           "upload_url": {
             "type": "string",
             "description": "Send the packed map with an HTTP `PUT` to this URL, without credentials. Keep it to yourself until\nit expires: whoever holds it can upload."
+          }
+        }
+      },
+      "ViewerProgress": {
+        "type": "object",
+        "required": [
+          "done",
+          "total"
+        ],
+        "properties": {
+          "best_total": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "For a total-time goal, their best total once every map is finished, in seconds."
+          },
+          "done": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Maps, boards, styles or parts done towards `total`; 0 of 0 for staff awards.",
+            "minimum": 0
+          },
+          "earned": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Earning",
+                "description": "How they earned it, if they have it."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "total": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
           }
         }
       },

@@ -9,10 +9,15 @@
 
 pub mod access;
 pub mod anticheat;
+pub mod badge_art;
+pub mod badge_awards;
+pub mod badge_categories;
+pub mod badges;
 pub mod keys;
 pub mod log;
 pub mod map_edits;
 pub mod map_images;
+pub mod map_sets;
 pub mod map_viewer_file;
 pub mod maps;
 pub mod players;
@@ -68,8 +73,6 @@ pub fn routes() -> OpenApiRouter<AppState> {
         .routes(routes!(players::list_bans))
         .routes(routes!(players::get_staff_player))
         .routes(routes!(players::get_player_log))
-        .routes(routes!(crate::players::showcase::award_badge))
-        .routes(routes!(crate::players::showcase::remove_badge))
         .routes(routes!(anticheat::get_player_detections))
         .routes(routes!(players::post_ban))
         .routes(routes!(players::post_lift_ban))
@@ -78,6 +81,36 @@ pub fn routes() -> OpenApiRouter<AppState> {
         .routes(routes!(posts::get_staff_post))
         .routes(routes!(posts::post_hide_post))
         .routes(routes!(posts::post_restore_post))
+        .routes(routes!(badges::list_staff_badges, badges::post_badge))
+        .routes(routes!(badges::preview_badge))
+        .routes(routes!(badges::search_maps))
+        .routes(routes!(badges::put_badge, badges::delete_badge_route))
+        .routes(routes!(badges::post_retire_badge))
+        .routes(routes!(badges::post_unretire_badge))
+        .routes(routes!(badge_awards::check_awards))
+        .routes(routes!(badge_awards::post_awards))
+        .routes(routes!(badge_awards::list_player_badges))
+        .routes(routes!(badge_awards::post_remove_badge))
+        .routes(routes!(badge_categories::post_category))
+        .routes(routes!(badge_categories::put_category_order))
+        .routes(routes!(
+            badge_categories::put_category,
+            badge_categories::delete_category
+        ))
+        .routes(routes!(badge_art::get_art_options))
+        .routes(routes!(badge_art::preview_art))
+        .routes(routes!(badge_art::list_emblems))
+        .merge(
+            // An emblem picture is larger than the API's usual body limit.
+            OpenApiRouter::new()
+                .routes(routes!(badge_art::post_emblem))
+                .layer(DefaultBodyLimit::max(
+                    crate::badges::art::emblem::MAX_UPLOAD_BYTES,
+                )),
+        )
+        .routes(routes!(badge_art::post_map_crop))
+        .routes(routes!(map_sets::list_map_sets, map_sets::post_map_set))
+        .routes(routes!(map_sets::put_map_set, map_sets::delete_map_set))
 }
 
 /// Why a staff change didn't happen.

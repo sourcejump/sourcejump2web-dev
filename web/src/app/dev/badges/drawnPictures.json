@@ -1,0 +1,107 @@
+{
+  "_comment": "Each mock badge's picture as the API's renderer takes it (badges/art.rs Picture). Emblem ids are the scratch library's; the WebPs in web/public/dev/badges/drawn/ come from POST /v1/staff/badges/art/preview.",
+  "pictures": {
+    "lego-trilogy": {
+      "frame": "circle",
+      "material": "bronze",
+      "background": "tinted",
+      "emblem": 5
+    },
+    "old-school": {
+      "frame": "circle",
+      "material": "gold",
+      "background": "rays",
+      "emblem": 6
+    },
+    "arcane-every-style": {
+      "frame": "circle",
+      "material": "ruby",
+      "background": "plain",
+      "emblem": 24
+    },
+    "monster-under-40": {
+      "frame": "circle",
+      "material": "silver",
+      "background": "tinted",
+      "emblem": 54
+    },
+    "first-record": {
+      "frame": "hexagon",
+      "material": "gold",
+      "background": "rays",
+      "emblem": 2
+    },
+    "sideways-record": {
+      "frame": "hexagon",
+      "material": "gold",
+      "background": "tinted",
+      "emblem": 10
+    },
+    "record-collector": {
+      "frame": "hexagon",
+      "material": "holographic",
+      "background": "stars",
+      "emblem": 9
+    },
+    "eazy-under-30": {
+      "frame": "shield",
+      "material": "silver",
+      "background": "tinted",
+      "emblem": 1
+    },
+    "lego-sprint": {
+      "frame": "shield",
+      "material": "gold",
+      "background": "tinted",
+      "emblem": 4
+    },
+    "tier-10": {
+      "frame": "shield",
+      "material": "platinum",
+      "background": "rays",
+      "emblem": 18
+    },
+    "tier-10-sideways": {
+      "frame": "shield",
+      "material": "crystal",
+      "background": "stars",
+      "emblem": 19
+    },
+    "hundred-finishes": {
+      "frame": "shield",
+      "material": "bronze",
+      "background": "plain",
+      "emblem": 3
+    },
+    "thousand-finishes": {
+      "frame": "shield",
+      "material": "emerald",
+      "background": "rays",
+      "emblem": 17
+    },
+    "w-only-25": {
+      "frame": "shield",
+      "material": "sapphire",
+      "background": "tinted",
+      "emblem": 20
+    },
+    "old-site-first": {
+      "frame": "diamond",
+      "material": "obsidian",
+      "background": "rays",
+      "emblem": 7
+    },
+    "public-test": {
+      "frame": "diamond",
+      "material": "bronze",
+      "background": "tinted",
+      "emblem": 8
+    },
+    "summer-cup": {
+      "frame": "diamond",
+      "material": "sapphire",
+      "background": "rays",
+      "emblem": 51
+    }
+  }
+}

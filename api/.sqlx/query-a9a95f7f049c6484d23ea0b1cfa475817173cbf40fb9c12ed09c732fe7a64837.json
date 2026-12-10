@@ -1,0 +1,52 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT name, rule, holders FROM badges WHERE id = $1 FOR UPDATE",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "badges",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "rule",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "badges",
+            "name": "rule"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "holders",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "badges",
+            "name": "holders"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "a9a95f7f049c6484d23ea0b1cfa475817173cbf40fb9c12ed09c732fe7a64837"
+}

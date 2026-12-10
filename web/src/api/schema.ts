@@ -109,6 +109,91 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/backgrounds/maps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Maps with pictures whose name contains the search: those starting with it first, then by name. Up to 8. */
+        get: operations["background_maps"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/badges": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every badge that can still be earned, by category. Retired badges aren't listed; their holders keep them. */
+        get: operations["list_badges"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/badges/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Badges earned lately, site-wide. */
+        get: operations["badge_activity"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/badges/collectors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Players by badges earned by runs, most first. */
+        get: operations["collectors"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/badges/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One badge for its dialog. */
+        get: operations["badge_detail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/countries": {
         parameters: {
             query?: never;
@@ -245,6 +330,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/maps/{map}/badges": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A map's badges, with the signed-in viewer's standing. */
+        get: operations["map_badges"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/maps/{map}/badges/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Who earned the map's badges lately, newest first, for its Badges view. */
+        get: operations["map_badge_activity"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/maps/{map}/leaderboard": {
         parameters: {
             query?: never;
@@ -360,6 +479,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/me/badges/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Saves the order of the signed-in player's own badges. Only ever their own: there's no player in the path
+         *     to get wrong.
+         */
+        put: operations["put_badge_order"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/players": {
         parameters: {
             query?: never;
@@ -405,7 +544,26 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["put_background"];
+        /** Set your own profile's background. */
+        put: operations["set_player_background"];
+        post?: never;
+        /** Remove a profile's background: your own, or as staff with `manage_bans`, anyone's. */
+        delete: operations["remove_player_background"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/players/{player}/badges": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A player's badges, in their order, each with how it was earned. */
+        get: operations["player_badges"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -473,22 +631,6 @@ export interface paths {
         };
         /** Valid runs finished by the player on one UTC day, newest first. */
         get: operations["player_day_runs"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/players/{player}/showcase": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["get_showcase"];
         put?: never;
         post?: never;
         delete?: never;
@@ -799,6 +941,269 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/staff/badge-categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a category, last on the badges page. */
+        post: operations["post_category"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/staff/badge-categories/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set the order of the categories on the badges page. */
+        put: operations["put_category_order"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/staff/badge-categories/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Rename a category. */
+        put: operations["put_category"];
+        post?: never;
+        /** Delete a category with no badges in it, retired ones included. */
+        delete: operations["delete_category"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/staff/badges": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every badge with its rule, the categories and the ranked styles. */
+        get: operations["list_staff_badges"];
+        put?: never;
+        /** Create a badge. Everyone who meets its rule gets it shortly after, in the background. */
+        post: operations["post_badge"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/staff/badges/art": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The frames, materials and backgrounds a badge's picture can use. */
+        get: operations["get_art_options"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/staff/badges/art/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Draw a picture without saving it, for the editor's preview. */
+        post: operations["preview_art"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/staff/badges/emblems": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Emblems whose names contain the search, those starting with it first; the newest without a search. */
+        get: operations["list_emblems"];
+        put?: never;
+        /**
+         * Add an emblem to the library: the request body is the picture (PNG, JPEG or WebP, up to 4 MB, 128 to 4096
+         *     pixels a side) on a transparent background or one plain colour, which is removed. SourceJump trims it,
+         *     centres it in a 512-pixel square and tones it onto each badge's material as it draws.
+         */
+        post: operations["post_emblem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/staff/badges/emblems/map-crop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a photo emblem: a square crop of one of a map's pictures, kept as its own file, for a map badge. */
+        post: operations["post_map_crop"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/staff/badges/maps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Up to 20 maps whose names contain the search, with their IDs, for picking a map for a rule or a set. */
+        get: operations["search_maps"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/staff/badges/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The rule in words and how many players meet it now, for the editor's preview. Awards nothing. */
+        post: operations["preview_badge"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/staff/badges/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change a badge. A new rule only adds holders: nobody loses the badge. */
+        put: operations["put_badge"];
+        post?: never;
+        /** Delete a badge nobody has. One that players have can only be retired. */
+        delete: operations["delete_badge_route"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/staff/badges/{id}/awards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Award a badge by hand to one or more players, with a note. */
+        post: operations["post_awards"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/staff/badges/{id}/awards/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Who each line names and whether they'd get the badge, before awarding it. Changes nothing. */
+        post: operations["check_awards"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/staff/badges/{id}/retire": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Retire a badge: it leaves the badges page and is no longer awarded. Holders keep it. */
+        post: operations["post_retire_badge"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/staff/badges/{id}/unretire": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Bring a retired badge back. It shows on the badges page again, and players who met it meanwhile get it. */
+        post: operations["post_unretire_badge"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/staff/bans": {
         parameters: {
             query?: never;
@@ -977,6 +1382,45 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/staff/map-sets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every map set with its maps and the badges about it. */
+        get: operations["list_map_sets"];
+        put?: never;
+        /** Make a map set. */
+        post: operations["post_map_set"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/staff/map-sets/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change a map set: its name, description, and maps added or taken out. Badges about the set are checked
+         *     again for new holders; nobody loses one.
+         */
+        put: operations["put_map_set"];
+        post?: never;
+        /** Delete a map set no badge's rule names. */
+        delete: operations["delete_map_set"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1241,16 +1685,17 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** The badges a player has and how each came, for their Manage view. Retired ones included. */
+        get: operations["list_player_badges"];
         put?: never;
-        post: operations["award_badge"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/v1/staff/players/{player}/badges/{id}": {
+    "/v1/staff/players/{player}/badges/{id}/remove": {
         parameters: {
             query?: never;
             header?: never;
@@ -1259,8 +1704,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post?: never;
-        delete: operations["remove_badge"];
+        /**
+         * Take a badge from a player, with a note. Neither runs nor the nightly check give it back; awarding it by
+         *     hand does.
+         */
+        post: operations["post_remove_badge"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1616,24 +2065,272 @@ export interface components {
             id: number;
         };
         /**
+         * @description A badge's picture as staff choose it, and as `badges.art` stores it. Badges saved before pictures were
+         *     drawn hold a placeholder icon, which stays until staff pick a picture.
+         */
+        ArtChoice: components["schemas"]["Picture"] | components["schemas"]["PlaceholderArt"];
+        /** @description What a badge's picture is made of. */
+        ArtOptions: {
+            backgrounds: components["schemas"]["BackgroundOption"][];
+            frames: components["schemas"]["FrameOption"][];
+            /** @description Common ones first, the rare ones last. */
+            materials: components["schemas"]["MaterialOption"][];
+        };
+        /**
          * @description A monitor's aspect ratio, from the ones people play on.
          * @enum {string}
          */
         Aspect: "4:3" | "5:4" | "16:10" | "16:9" | "21:9" | "32:9";
-        AwardBadgeInput: {
-            icon: components["schemas"]["BadgeIcon"];
-            reason: string;
-            title: string;
+        AwardCheck: {
+            /** @description Every non-empty line, in the order given. */
+            lines: components["schemas"]["CheckedLine"][];
         };
-        BackgroundInput: {
+        AwardCheckRequest: {
+            /** @description One player per line: a `SteamID` in any form, or a Steam profile link. */
+            lines: string;
+        };
+        AwardRequest: {
+            /** @description Why they get it, 1 to 300 characters; kept with each award and in the staff log. */
+            note: string;
+            /** @description Players SourceJump knows, by `SteamID64`, up to 1,000. Those who have it already are skipped. */
+            players: string[];
+        };
+        AwardResult: {
             /**
              * Format: int64
-             * @description ID of an existing SourceJump map screenshot. Null restores the default.
+             * @description How many players got it.
              */
-            image_id?: number | null;
+            awarded: number;
         };
-        /** @enum {string} */
-        BadgeIcon: "badge" | "star" | "medal" | "trophy";
+        /**
+         * @description What fills the frame behind the emblem.
+         * @enum {string}
+         */
+        Background: "plain" | "tinted" | "rays" | "stars";
+        /** @description A new background: which map picture, and where it sits. */
+        BackgroundInput: components["schemas"]["BackgroundPlacement"] & {
+            /**
+             * Format: int64
+             * @description One of a map's pictures, by the ID `GET /v1/backgrounds/maps` gives.
+             */
+            image_id: number;
+        };
+        /** @description A map to take a background from, with its pictures. */
+        BackgroundMap: {
+            /** @description In the map's order, the cover first. */
+            images: components["schemas"]["MapImage"][];
+            name: string;
+        };
+        BackgroundOption: {
+            key: components["schemas"]["Background"];
+            name: string;
+        };
+        /**
+         * @description Where the picture sits in the header. It first covers the header, then is scaled by `zoom` about the point
+         *     (`x`, `y`): that point of the picture stays on the same point of the header, in percent of each.
+         */
+        BackgroundPlacement: {
+            /**
+             * Format: float
+             * @description 0 (left) to 100 (right).
+             */
+            x: number;
+            /**
+             * Format: float
+             * @description 0 (top) to 100 (bottom).
+             */
+            y: number;
+            /**
+             * Format: float
+             * @description 1 (the picture just covers the header) to 3.
+             */
+            zoom: number;
+        };
+        BadgeActivity: {
+            /** @description Newest first. */
+            earned: components["schemas"]["BadgeEarning"][];
+            /** @description Pass as `cursor` for older ones. None at the end. */
+            next_cursor?: string | null;
+        };
+        /** @description A badge's picture as clients show it. */
+        BadgeArt: {
+            picture?: components["schemas"]["DrawnPicture"] | null;
+            placeholder?: components["schemas"]["Placeholder"] | null;
+        };
+        BadgeCategory: {
+            /**
+             * Format: int64
+             * @description How many badges are in it, retired ones included; only an empty category can be deleted.
+             */
+            badges: number;
+            /** Format: int64 */
+            id: number;
+            name: string;
+        };
+        BadgeCategoryList: {
+            badges: components["schemas"]["BadgeSummary"][];
+            /** Format: int64 */
+            id: number;
+            name: string;
+        };
+        BadgeDetail: {
+            art: components["schemas"]["BadgeArt"];
+            category: string;
+            /**
+             * @description What the rule names one by one: its maps, or for one map on every ranked style, the styles. Each with
+             *     the viewer's run on it, if any. Empty for rules over a tier range or any map, and for staff awards.
+             */
+            checklist: components["schemas"]["ChecklistItem"][];
+            description: string;
+            holder?: components["schemas"]["HolderEarning"] | null;
+            /** Format: int32 */
+            holders: number;
+            /** Format: int64 */
+            id: number;
+            name: string;
+            /**
+             * Format: int32
+             * @description Players with a 2.0 run, which `holders` is a share of.
+             */
+            players: number;
+            /** @description The latest to earn it, newest first. */
+            recent: components["schemas"]["RecentHolder"][];
+            /** @description What earns it, in words, made from its rule. */
+            requirements: string;
+            /** @description No longer awarded; it stays on its holders' profiles. */
+            retired: boolean;
+            viewer?: components["schemas"]["ViewerProgress"] | null;
+        };
+        BadgeEarning: {
+            badge: components["schemas"]["BadgeRef"];
+            /** Format: date-time */
+            earned_at: string;
+            player: components["schemas"]["PlayerRef"];
+        };
+        BadgeList: {
+            /** @description In the order staff set; categories with no badge on the page are left out. */
+            categories: components["schemas"]["BadgeCategoryList"][];
+            /**
+             * Format: int32
+             * @description Players with a 2.0 run, which rarity is a share of. Counted by the daily check
+             *     (`badge_worker.players`); 0 before the first.
+             */
+            players: number;
+            /** @description True when the list carries the signed-in viewer's standing on each badge. */
+            signed_in: boolean;
+        };
+        BadgeOrder: {
+            /** @description Badges in the order to show them. Held badges left out follow, by when they were earned. */
+            badge_ids: number[];
+        };
+        BadgePreview: {
+            /** @description The maps it names, in its order; empty for a tier range or any map. */
+            maps: string[];
+            /**
+             * Format: int64
+             * @description How many players meet the rule now (banned players left out). Null when counting took too long; the
+             *     badge is still awarded to them, in the background.
+             */
+            qualifying?: number | null;
+            /** @description The rule in words, as players will read it. */
+            requirements: string;
+        };
+        /** @description A badge named in a list: enough to show it and open its dialog. */
+        BadgeRef: {
+            art: components["schemas"]["BadgeArt"];
+            /** Format: int64 */
+            id: number;
+            name: string;
+        };
+        BadgeRequest: {
+            /** @description Its picture, drawn when it's saved. A badge saved before pictures were drawn may keep its placeholder. */
+            art: components["schemas"]["ArtChoice"];
+            /** Format: int64 */
+            category_id: number;
+            /** @description 1 to 200 characters. */
+            description: string;
+            /** @description 1 to 40 characters, unique. */
+            name: string;
+            rule: components["schemas"]["BadgeRule"];
+        };
+        /** @description What earns a badge. */
+        BadgeRule: {
+            goal: components["schemas"]["RuleGoal"];
+            /** @enum {string} */
+            kind: "finish";
+            maps: components["schemas"]["RuleMaps"];
+            style: components["schemas"]["RuleStyle"];
+            track: components["schemas"]["RuleTrack"];
+        } | {
+            /** Format: int32 */
+            count: number;
+            /** @enum {string} */
+            kind: "record";
+            maps: components["schemas"]["RuleMaps"];
+            style: components["schemas"]["RuleStyle"];
+            track: components["schemas"]["RuleTrack"];
+            when: components["schemas"]["RecordWhen"];
+        } | {
+            /** @enum {string} */
+            kind: "all";
+            rules: components["schemas"]["BadgeRule"][];
+        } | {
+            /** @enum {string} */
+            kind: "any";
+            rules: components["schemas"]["BadgeRule"][];
+        } | {
+            /** @enum {string} */
+            kind: "mapped";
+            maps: components["schemas"]["RuleMaps"];
+        } | {
+            /** @enum {string} */
+            kind: "manual";
+        };
+        BadgeRun: {
+            /** Format: int64 */
+            id: number;
+            map: string;
+            /** @description The style's name. */
+            style: string;
+            /**
+             * Format: double
+             * @description Seconds.
+             */
+            time: number;
+        };
+        /** @description Where a player stands on a badge. */
+        BadgeStanding: {
+            /**
+             * Format: int32
+             * @description Maps, boards, styles or parts done towards `total`, from the same query that awards it. 0 of 0 for
+             *     badges awarded by staff.
+             */
+            done: number;
+            /**
+             * Format: date-time
+             * @description When they earned it; none if they haven't.
+             */
+            earned_at?: string | null;
+            /** Format: int32 */
+            total: number;
+        };
+        BadgeSummary: {
+            art: components["schemas"]["BadgeArt"];
+            description: string;
+            /**
+             * Format: int32
+             * @description How many players have it.
+             */
+            holders: number;
+            /** Format: int64 */
+            id: number;
+            /** @description The maps its rule names, in its order; empty for rules over a tier range or any map. */
+            maps: string[];
+            name: string;
+            /** @description What earns it, in words, made from its rule. */
+            requirements: string;
+            viewer?: components["schemas"]["BadgeStanding"] | null;
+        };
         /** @description A ban, as staff see it. */
         Ban: {
             /** @description Whether it's in force now: not lifted, and its end hasn't passed. */
@@ -1685,6 +2382,63 @@ export interface components {
             /** @description The 50 most recently ended or lifted. */
             ended: components["schemas"]["Ban"][];
         };
+        CategoryOrderRequest: {
+            /** @description Every category's ID once, in the new order. */
+            categories: number[];
+        };
+        CategoryRequest: {
+            /** @description 1 to 40 characters, unique. */
+            name: string;
+        };
+        CheckedLine: {
+            outcome: components["schemas"]["LineOutcome"];
+            player?: components["schemas"]["PlayerRef"] | null;
+            /** @description The line as given, trimmed. */
+            text: string;
+        };
+        ChecklistFinish: {
+            /** Format: int64 */
+            run_id: number;
+            /** @description The style's name. */
+            style: string;
+            /**
+             * Format: double
+             * @description Seconds.
+             */
+            time: number;
+        };
+        ChecklistItem: {
+            finish?: components["schemas"]["ChecklistFinish"] | null;
+            /** @description A map's name, or a style's. */
+            label: string;
+            /** @description The map to link to. */
+            map: string;
+        };
+        Collector: {
+            /**
+             * Format: int32
+             * @description Badges earned by runs.
+             */
+            earned: number;
+            latest?: components["schemas"]["LatestBadge"] | null;
+            /**
+             * Format: int64
+             * @description 1 for the most; equal counts share a place.
+             */
+            place: number;
+            player: components["schemas"]["PlayerRef"];
+        };
+        Collectors: {
+            /** @description Pass as `cursor` for the next page. None at the end. */
+            next_cursor?: string | null;
+            players: components["schemas"]["Collector"][];
+            /**
+             * Format: int64
+             * @description Everyone on the board.
+             */
+            total: number;
+            viewer?: components["schemas"]["Collector"] | null;
+        };
         /** @description The plugin's own check of the server against the ruleset. */
         ComplianceReport: {
             compliant: boolean;
@@ -1695,6 +2449,18 @@ export interface components {
         CountryList: {
             /** @description ISO 3166-1 alpha-2 codes, A to Z. Clients name them in the reader's language. */
             codes: string[];
+        };
+        CreatedBadge: {
+            /** Format: int64 */
+            id: number;
+        };
+        CreatedCategory: {
+            /** Format: int64 */
+            id: number;
+        };
+        CreatedMapSet: {
+            /** Format: int64 */
+            id: number;
         };
         DescriptionRequest: {
             /** @description Plain text, up to 1000 characters; null or blank clears it. */
@@ -1766,6 +2532,51 @@ export interface components {
             /** @description Pass as `before` for the next 50 older detections; null when there are none. */
             older?: string | null;
         };
+        DrawnPicture: {
+            background: components["schemas"]["Background"];
+            /** Format: int64 */
+            emblem: number;
+            frame: components["schemas"]["Frame"];
+            material: components["schemas"]["Material"];
+            shine: components["schemas"]["Shine"];
+            /** @description A 256×256 WebP with transparency; it never changes, so it may be cached for good. */
+            url: string;
+        };
+        /** @description How a player came to have a badge: the run that met its rule, or an award by staff. */
+        Earning: {
+            awarded_by?: components["schemas"]["PlayerRef"] | null;
+            /**
+             * Format: date-time
+             * @description When the rule was met (the earning run's finish), or when staff awarded it.
+             */
+            earned_at: string;
+            /** @description The note staff gave with an award. */
+            note?: string | null;
+            run?: components["schemas"]["BadgeRun"] | null;
+        };
+        EarningRun: {
+            /** Format: int64 */
+            id: number;
+            map: string;
+        };
+        /** @description An emblem in the library. */
+        Emblem: {
+            /** Format: int64 */
+            id: number;
+            kind: components["schemas"]["EmblemKind"];
+            /** @description The map a photo was cropped from. */
+            map?: string | null;
+            name: string;
+            /** @description The emblem's file as stored, before toning: 512×512 WebP. */
+            url: string;
+        };
+        /** @enum {string} */
+        EmblemKind: "cutout" | "photo";
+        /**
+         * Format: binary
+         * @description The picture's bytes, sent as the whole request body. Only describes the body for the API schema.
+         */
+        EmblemUpload: string;
         /** @description The body of every error response. */
         ErrorBody: {
             /** @description What went wrong, for a person to read. Not meant for matching in code. */
@@ -1775,6 +2586,16 @@ export interface components {
         ForbiddenPlugin: {
             file_hash?: string | null;
             name?: string | null;
+        };
+        /**
+         * @description A frame's shape. By convention (not enforced): circle for map badges, hexagon for records, shield for skill
+         *     and milestones, diamond for awards by staff.
+         * @enum {string}
+         */
+        Frame: "circle" | "hexagon" | "shield" | "diamond";
+        FrameOption: {
+            key: components["schemas"]["Frame"];
+            name: string;
         };
         /** @description What the server is running and who's on it. */
         HeartbeatRequest: {
@@ -1819,6 +2640,26 @@ export interface components {
              * @description Seconds until the next heartbeat, unless the map changes first.
              */
             next_heartbeat_seconds: number;
+        };
+        HeldBadge: {
+            art: components["schemas"]["BadgeArt"];
+            awarded_by?: components["schemas"]["PlayerRef"] | null;
+            /**
+             * Format: date-time
+             * @description When the rule was met, or when staff awarded it.
+             */
+            earned_at: string;
+            /** Format: int64 */
+            id: number;
+            name: string;
+            /** @description The note given with an award by hand. */
+            note?: string | null;
+            retired: boolean;
+            run?: components["schemas"]["EarningRun"] | null;
+        };
+        HolderEarning: {
+            earned: components["schemas"]["Earning"];
+            player: components["schemas"]["PlayerRef"];
         };
         ImageFocusRequest: {
             /**
@@ -1989,6 +2830,11 @@ export interface components {
         };
         /** @enum {string} */
         Kind: "run" | "replay" | "invalidated";
+        LatestBadge: {
+            badge: components["schemas"]["BadgeRef"];
+            /** Format: date-time */
+            earned_at: string;
+        };
         LatestRun: {
             /**
              * Format: date-time
@@ -2185,6 +3031,8 @@ export interface components {
             /** @description Why, for staff only. 1 to 500 characters. */
             reason: string;
         };
+        /** @enum {string} */
+        LineOutcome: "award" | "has_it" | "listed_twice" | "unknown" | "custom_link" | "unreadable";
         ListedServer: {
             /** @description Its latest heartbeat came with a valid API key, so its runs count on SourceJump. */
             connected: boolean;
@@ -2252,6 +3100,34 @@ export interface components {
             entries: components["schemas"]["StaffLogEntry"][];
             /** @description Pass as `before` for the next 50 older entries; null when there are none. */
             older?: string | null;
+        };
+        MapBadges: {
+            /** @description In the badges page's order. */
+            badges: components["schemas"]["BadgeSummary"][];
+            /**
+             * Format: int32
+             * @description Players with a 2.0 run, which each badge's `holders` is a share of.
+             */
+            players: number;
+        };
+        /** @description A square of one of a map's pictures, in pixels of its 1920×1080 file. */
+        MapCropRequest: {
+            /**
+             * Format: int64
+             * @description The map picture's ID.
+             */
+            image_id: number;
+            /** Format: int32 */
+            left: number;
+            /** @description Defaults to the map's name. */
+            name?: string | null;
+            /**
+             * Format: int32
+             * @description At least 256.
+             */
+            side: number;
+            /** Format: int32 */
+            top: number;
         };
         MapDetail: {
             /**
@@ -2365,6 +3241,32 @@ export interface components {
             /** @description Sorted by style, track and rank. One flat list keeps it simple to read in SourcePawn. */
             records: components["schemas"]["Record"][];
         };
+        /** @description A map by ID, as rules name it. */
+        MapRef: {
+            /** Format: int64 */
+            id: number;
+            name: string;
+        };
+        MapSet: {
+            /** @description The badges whose rules name it, by name. */
+            badges: string[];
+            description?: string | null;
+            /** Format: int64 */
+            id: number;
+            /** @description Map names, alphabetical. */
+            maps: string[];
+            name: string;
+        };
+        MapSetChange: {
+            /** @description Map names to add. Ones already in the set are skipped. */
+            add?: string[];
+            /** @description Up to 300 characters; null or blank for none. */
+            description?: string | null;
+            /** @description 1 to 60 characters, unique. */
+            name: string;
+            /** @description Map names to take out. Ones not in the set are skipped. */
+            remove?: string[];
+        };
         /**
          * @description The whole list at a glance, whatever the search or filter, except that `newest` and `played_this_week` keep
          *     to the `tier` filter: someone looking at one tier wants that tier's new and busy maps.
@@ -2447,6 +3349,17 @@ export interface components {
              */
             track: number;
         };
+        /** @enum {string} */
+        Material: "bronze" | "silver" | "gold" | "platinum" | "emerald" | "ruby" | "sapphire" | "obsidian" | "crystal" | "holographic";
+        MaterialOption: {
+            /** @description The outline's colour, `#rrggbb`, for a swatch. */
+            colour: string;
+            key: components["schemas"]["Material"];
+            name: string;
+            /** @description Kept for the hardest badges. */
+            rare: boolean;
+            shine: components["schemas"]["Shine"];
+        };
         /** @description The signed-in player. */
         Me: {
             avatar_url?: string | null;
@@ -2471,6 +3384,14 @@ export interface components {
              * @description Its valid runs.
              */
             runs: number;
+        };
+        NewMapSetRequest: {
+            /** @description Up to 300 characters; null or blank for none. */
+            description?: string | null;
+            /** @description Map names. */
+            maps: string[];
+            /** @description 1 to 60 characters, unique. */
+            name: string;
         };
         /** @description A map that joined the list recently. */
         NewestMap: {
@@ -2543,6 +3464,21 @@ export interface components {
             /** @description None when the page covers every style. */
             style?: string | null;
         };
+        Picture: {
+            background: components["schemas"]["Background"];
+            /**
+             * Format: int64
+             * @description A `badge_emblems` ID.
+             */
+            emblem: number;
+            frame: components["schemas"]["Frame"];
+            material: components["schemas"]["Material"];
+        };
+        /**
+         * Format: binary
+         * @description A picture's bytes. Only describes a body for the API schema.
+         */
+        PictureFile: string;
         PinnedCommentInput: {
             /**
              * Format: int64
@@ -2565,6 +3501,11 @@ export interface components {
              * @description Seconds.
              */
             time: number;
+        };
+        /** @enum {string} */
+        Placeholder: "map" | "trophy" | "timer" | "layers" | "flag" | "star" | "award" | "rocket";
+        PlaceholderArt: {
+            placeholder?: components["schemas"]["Placeholder"];
         };
         /** @description A map many players ran lately. */
         PlayedMap: {
@@ -2672,6 +3613,7 @@ export interface components {
              */
             all_styles: components["schemas"]["StyleTotals"];
             avatar_url?: string | null;
+            background?: components["schemas"]["ProfileBackground"] | null;
             /** @description Whether the player picked `country_code` themselves, rather than it coming from Steam. */
             country_chosen: boolean;
             /** @description ISO 3166-1 alpha-2: the one the player picked, or else their Steam profile's. None if neither has one. */
@@ -2749,10 +3691,6 @@ export interface components {
              * @description All of their valid runs there, which may be more than `runs` holds.
              */
             total: number;
-        };
-        PlayerShowcase: {
-            background?: components["schemas"]["ProfileBackground"] | null;
-            badges: components["schemas"]["ProfileBadge"][];
         };
         /** @description What the player has done in one style. */
         PlayerStyle: {
@@ -2953,11 +3891,14 @@ export interface components {
             /** @description For videos: where to watch it. */
             video_url?: string | null;
         };
+        PreviewRequest: {
+            rule: components["schemas"]["BadgeRule"];
+        };
         /**
          * @description One staff privilege. The discriminant is the bit position in `players.privileges`.
          * @enum {string}
          */
-        Privilege: "manage_privileges" | "manage_keys" | "manage_zones" | "manage_maps" | "manage_bans" | "invalidate_runs" | "review_anticheat" | "post_community" | "manage_posts" | "manage_servers";
+        Privilege: "manage_privileges" | "manage_keys" | "manage_zones" | "manage_maps" | "manage_bans" | "invalidate_runs" | "review_anticheat" | "post_community" | "manage_posts" | "manage_servers" | "manage_badges";
         PrivilegeChange: {
             /** @description Privileges to add. Any but `manage_privileges`. */
             grant?: components["schemas"]["Privilege"][];
@@ -2966,15 +3907,25 @@ export interface components {
             /** @description Privileges to take away. Any but `manage_privileges`. */
             revoke?: components["schemas"]["Privilege"][];
         };
-        ProfileBackground: {
+        /** @description A profile's background as a header draws it. */
+        ProfileBackground: components["schemas"]["BackgroundPlacement"] & {
             image: components["schemas"]["MapImage"];
+            /** @description The map the picture is of. */
             map: string;
         };
         ProfileBadge: {
-            icon: components["schemas"]["BadgeIcon"];
+            art: components["schemas"]["BadgeArt"];
+            description: string;
+            earned: components["schemas"]["Earning"];
             /** Format: int64 */
             id: number;
-            title: string;
+            name: string;
+            /** @description No longer awarded; it stays on its holders' profiles. */
+            retired: boolean;
+        };
+        ProfileBadges: {
+            /** @description In the player's order: the ones they placed first, then the rest by when they were earned. */
+            badges: components["schemas"]["ProfileBadge"][];
         };
         PublishZonesRequest: {
             /**
@@ -3014,6 +3965,11 @@ export interface components {
          * @enum {string}
          */
         Ranking: "points" | "completed";
+        RecentHolder: {
+            /** Format: date-time */
+            earned_at: string;
+            player: components["schemas"]["PlayerRef"];
+        };
         RecentRun: {
             /**
              * Format: int64
@@ -3171,6 +4127,8 @@ export interface components {
             /** @description Send as `after` next time, whether or not there were events. */
             next: string;
         };
+        /** @enum {string} */
+        RecordWhen: "set" | "held_at_once";
         /** @description A year, optionally its month, and optionally that month's day. */
         ReleaseDate: {
             /**
@@ -3204,8 +4162,13 @@ export interface components {
             /** @description Why staff removed it. None when its author did. */
             reason?: string | null;
         };
-        RemoveBadgeInput: {
-            reason: string;
+        RemoveBackgroundInput: {
+            /** @description Required when staff remove someone else's background: why, for the staff log. */
+            reason?: string | null;
+        };
+        RemoveBadgeRequest: {
+            /** @description Why, 1 to 500 characters; kept in the staff log. */
+            note: string;
         };
         /**
          * Format: binary
@@ -3244,6 +4207,15 @@ export interface components {
          * @enum {string}
          */
         Restriction: "no_records" | "no_posting" | "no_profile_edits";
+        RetireRequest: {
+            /** @description Optional, up to 500 characters; kept in the staff log. */
+            note?: string | null;
+        };
+        Retired: {
+            /** Format: date-time */
+            at: string;
+            by?: components["schemas"]["PlayerRef"] | null;
+        };
         RevokeKeyRequest: {
             /**
              * @description Also invalidate every valid run the key's server sent, with this key or an earlier one, for the same
@@ -3252,6 +4224,83 @@ export interface components {
             invalidate_runs?: boolean;
             /** @description Why, for the staff log. 1 to 500 characters. */
             reason: string;
+        };
+        /** @description What a `Finish` rule asks of its maps. A map counts once, however many of its tracks are finished. */
+        RuleGoal: {
+            /** @enum {string} */
+            kind: "one";
+            /** Format: int32 */
+            under_ms?: number | null;
+        } | {
+            /** @enum {string} */
+            kind: "all";
+            /** Format: int32 */
+            under_ms?: number | null;
+        } | {
+            /** @enum {string} */
+            kind: "at_least";
+            /** Format: int32 */
+            n: number;
+            /** Format: int32 */
+            under_ms?: number | null;
+        } | {
+            /** @enum {string} */
+            kind: "total";
+            /** Format: int32 */
+            under_ms: number;
+        };
+        /** @description The maps a rule is about. */
+        RuleMaps: {
+            /** @enum {string} */
+            kind: "map";
+            /** Format: int64 */
+            map_id: number;
+        } | {
+            /** @enum {string} */
+            kind: "set";
+            /** Format: int64 */
+            set_id: number;
+        } | {
+            /** @enum {string} */
+            kind: "tiers";
+            /** Format: int32 */
+            max: number;
+            /** Format: int32 */
+            min: number;
+        } | {
+            /** @enum {string} */
+            kind: "any";
+        };
+        /** @description Which styles count, and whether the goal must be met on one style or several. */
+        RuleStyle: {
+            /** @enum {string} */
+            kind: "any";
+        } | {
+            /** @enum {string} */
+            kind: "is";
+            style: string;
+        } | {
+            /** @enum {string} */
+            kind: "same";
+        } | {
+            /** @enum {string} */
+            kind: "every_ranked";
+        };
+        /** @description Which tracks count. Tiers are per track, so a tier range is checked against each track's own tier. */
+        RuleTrack: {
+            /** @enum {string} */
+            kind: "main";
+        } | {
+            /** @enum {string} */
+            kind: "bonus";
+            /** Format: int32 */
+            n: number;
+        } | {
+            /** @enum {string} */
+            kind: "any_bonus";
+        } | {
+            /** @enum {string} */
+            kind: "any";
         };
         /** @description A published ruleset. Published versions never change; new rules get a new version. */
         Ruleset: components["schemas"]["RulesetDocument"] & {
@@ -3594,11 +4643,44 @@ export interface components {
             tier: number;
         };
         /**
+         * @description How the site animates a picture, never the file itself; off for players who turn motion off.
+         * @enum {string}
+         */
+        Shine: "none" | "sweep" | "shift";
+        /**
          * @description What a staff member did. Stored by name, so a variant keeps its name for good; new actions are added as
          *     the staff tools grow.
          * @enum {string}
          */
-        StaffAction: "grant_privileges" | "award_profile_badge" | "remove_profile_badge" | "revoke_privileges" | "issue_key" | "revoke_key" | "replace_key" | "list_server" | "unlist_server" | "mark_server_whitelist" | "mark_server_public" | "publish_ruleset" | "publish_policy" | "set_tier" | "set_map_image" | "add_map_image" | "remove_map_image" | "order_map_images" | "set_banner_focus" | "set_map_description" | "set_map_release" | "publish_zones" | "upload_viewer_file" | "invalidate_run" | "invalidate_player_runs" | "invalidate_key_runs" | "invalidate_server_runs" | "restore_run" | "restore_runs" | "ban_player" | "lift_ban" | "hide_post" | "restore_post" | "edit_post" | "edit_player_details" | "hide_run_comment" | "restore_run_comment";
+        StaffAction: "grant_privileges" | "revoke_privileges" | "issue_key" | "revoke_key" | "replace_key" | "list_server" | "unlist_server" | "mark_server_whitelist" | "mark_server_public" | "publish_ruleset" | "publish_policy" | "set_tier" | "set_map_image" | "add_map_image" | "remove_map_image" | "order_map_images" | "set_banner_focus" | "set_map_description" | "set_map_release" | "publish_zones" | "upload_viewer_file" | "invalidate_run" | "invalidate_player_runs" | "invalidate_key_runs" | "invalidate_server_runs" | "restore_run" | "restore_runs" | "ban_player" | "lift_ban" | "hide_post" | "restore_post" | "edit_post" | "edit_player_details" | "remove_player_background" | "hide_run_comment" | "restore_run_comment" | "create_badge" | "edit_badge" | "retire_badge" | "unretire_badge" | "delete_badge" | "award_badge" | "remove_badge" | "create_badge_category" | "edit_badge_category" | "delete_badge_category" | "order_badge_categories" | "create_map_set" | "edit_map_set" | "delete_map_set" | "add_badge_emblem";
+        StaffBadge: {
+            art: components["schemas"]["BadgeArt"];
+            /** Format: int64 */
+            category_id: number;
+            /** @description Whether everyone is still to be checked against it (new, or its rule or maps changed). */
+            checking: boolean;
+            description: string;
+            /** Format: int32 */
+            holders: number;
+            /** Format: int64 */
+            id: number;
+            name: string;
+            /** @description The rule in words, as players read it. */
+            requirements: string;
+            retired?: components["schemas"]["Retired"] | null;
+            rule: components["schemas"]["BadgeRule"];
+        };
+        /** @description Everything the badges page's Manage view needs. */
+        StaffBadges: {
+            /** @description Retired ones included, by category and position. */
+            badges: components["schemas"]["StaffBadge"][];
+            /** @description In the order the badges page shows them. */
+            categories: components["schemas"]["BadgeCategory"][];
+            /** @description The maps the rules name by ID, for showing them in the editor. */
+            maps: components["schemas"]["MapRef"][];
+            /** @description The styles a rule can name, in the ruleset's order. */
+            ranked_styles: components["schemas"]["RankedStyle"][];
+        };
         StaffLog: {
             /** @description Newest first. */
             entries: components["schemas"]["StaffLogEntry"][];
@@ -3821,6 +4903,21 @@ export interface components {
              *     it expires: whoever holds it can upload.
              */
             upload_url: string;
+        };
+        ViewerProgress: {
+            /**
+             * Format: double
+             * @description For a total-time goal, their best total once every map is finished, in seconds.
+             */
+            best_total?: number | null;
+            /**
+             * Format: int32
+             * @description Maps, boards, styles or parts done towards `total`; 0 of 0 for staff awards.
+             */
+            done: number;
+            earned?: components["schemas"]["Earning"] | null;
+            /** Format: int32 */
+            total: number;
         };
         /** @description The fastest personal best on a map, style and track. When times tie, the one set first holds it. */
         WorldRecord: {
@@ -4074,6 +5171,162 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    background_maps: {
+        parameters: {
+            query: {
+                /** @description Part of a map's name; spaces count as underscores. */
+                q: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BackgroundMap"][];
+                };
+            };
+        };
+    };
+    list_badges: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BadgeList"];
+                };
+            };
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    badge_activity: {
+        parameters: {
+            query?: {
+                /** @description A `next_cursor` from an earlier page. */
+                cursor?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BadgeActivity"];
+                };
+            };
+            /** @description Not a valid cursor */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    collectors: {
+        parameters: {
+            query?: {
+                /** @description A `next_cursor` from an earlier page. */
+                cursor?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Collectors"];
+                };
+            };
+            /** @description Not a valid cursor */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    badge_detail: {
+        parameters: {
+            query?: {
+                /**
+                 * @description A player whose earning to include, as when the dialog opens from their profile: `SteamID64`, `SteamID2`
+                 *     or `SteamID3`.
+                 */
+                holder?: string | null;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BadgeDetail"];
+                };
+            };
+            /** @description No such badge */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `holder` isn't a SteamID */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
             };
         };
     };
@@ -4354,6 +5607,78 @@ export interface operations {
             };
         };
     };
+    map_badges: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                map: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MapBadges"];
+                };
+            };
+            /** @description No such map */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    map_badge_activity: {
+        parameters: {
+            query?: {
+                /** @description A `next_cursor` from an earlier page. */
+                cursor?: string | null;
+            };
+            header?: never;
+            path: {
+                map: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BadgeActivity"];
+                };
+            };
+            /** @description No such map */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Not a valid cursor */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     map_leaderboard: {
         parameters: {
             query: {
@@ -4582,6 +5907,55 @@ export interface operations {
             };
         };
     };
+    put_badge_order: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BadgeOrder"];
+            };
+        };
+        responses: {
+            /** @description Saved */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Not from SourceJump's pages */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description A badge they don't hold, one listed twice, or too many */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     list_players: {
         parameters: {
             query?: {
@@ -4661,12 +6035,12 @@ export interface operations {
             };
         };
     };
-    put_background: {
+    set_player_background: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                /** @description The signed-in player */
+                /** @description SteamID64, SteamID2 or SteamID3 */
                 player: string;
             };
             cookie?: never;
@@ -4677,12 +6051,16 @@ export interface operations {
             };
         };
         responses: {
-            204: {
+            /** @description Saved, as the profile now shows it */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ProfileBackground"];
+                };
             };
+            /** @description Not signed in */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -4691,6 +6069,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
+            /** @description Someone else's profile, banned from editing, or not from SourceJump's pages */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -4699,6 +6078,117 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
+            /** @description SourceJump has no such player */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description No such map picture, or the placement is out of range */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Saved a moment ago */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    remove_player_background: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description SteamID64, SteamID2 or SteamID3 */
+                player: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RemoveBackgroundInput"];
+            };
+        };
+        responses: {
+            /** @description Removed, or there was none */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Someone else's background without `manage_bans`, or not from SourceJump's pages */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description A staff removal has no reason */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    player_badges: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description SteamID64, SteamID2 or SteamID3 */
+                player: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileBadges"];
+                };
+            };
+            /** @description SourceJump has no such player */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Not a SteamID */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -4913,36 +6403,6 @@ export interface operations {
                 };
             };
             /** @description Not a SteamID or UTC date */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-        };
-    };
-    get_showcase: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description SteamID64, SteamID2 or SteamID3 */
-                player: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PlayerShowcase"];
-                };
-            };
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -5844,6 +7304,1007 @@ export interface operations {
             };
         };
     };
+    post_category: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CategoryRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreatedCategory"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Needs manage_badges, from SourceJump's pages */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description No name, too long, or taken */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    put_category_order: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CategoryOrderRequest"];
+            };
+        };
+        responses: {
+            /** @description Reordered */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Needs manage_badges, from SourceJump's pages */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Doesn't name every category once */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    put_category: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Category ID */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CategoryRequest"];
+            };
+        };
+        responses: {
+            /** @description Renamed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Needs manage_badges, from SourceJump's pages */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description No such category */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description No name, too long, taken, or unchanged */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    delete_category: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Category ID */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Needs manage_badges, from SourceJump's pages */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description No such category */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description It has badges */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    list_staff_badges: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffBadges"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Needs manage_badges */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    post_badge: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BadgeRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreatedBadge"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Needs manage_badges, from SourceJump's pages */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description A field or the rule is refused; the error says why */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    get_art_options: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArtOptions"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Needs manage_badges */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    preview_art: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Picture"];
+            };
+        };
+        responses: {
+            /** @description The picture as a 256×256 WebP */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/webp": components["schemas"]["PictureFile"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Needs manage_badges, from SourceJump's pages */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description No such emblem */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    list_emblems: {
+        parameters: {
+            query?: {
+                /** @description Part of an emblem's name; empty lists the newest. */
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Emblem"][];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Needs manage_badges */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    post_emblem: {
+        parameters: {
+            query: {
+                /** @description 1 to 40 characters, for finding it again. */
+                name: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "image/*": components["schemas"]["EmblemUpload"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Emblem"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Needs manage_badges, from SourceJump's pages */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Over 4 MB */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not a usable picture, or already in the library; the error says why */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    post_map_crop: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MapCropRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Emblem"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Needs manage_badges, from SourceJump's pages */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description No such map picture */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description The crop is too small or outside the picture, or already in the library */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    search_maps: {
+        parameters: {
+            query: {
+                /** @description Part of a map's name. */
+                q: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MapRef"][];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Needs manage_badges */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    preview_badge: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreviewRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BadgePreview"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Needs manage_badges, from SourceJump's pages */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description The rule is refused; the error says why */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    put_badge: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Badge ID */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BadgeRequest"];
+            };
+        };
+        responses: {
+            /** @description Saved */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Needs manage_badges, from SourceJump's pages */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description No such badge */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description A field or the rule is refused, or nothing changed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    delete_badge_route: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Badge ID */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Needs manage_badges, from SourceJump's pages */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description No such badge */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Players have it */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    post_awards: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Badge ID */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AwardRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AwardResult"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Needs manage_badges, from SourceJump's pages */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description No such badge */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Retired; no note; an unknown player; or everyone has it */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    check_awards: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Badge ID */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AwardCheckRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AwardCheck"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Needs manage_badges, from SourceJump's pages */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description No such badge */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Retired, or over 1,000 lines */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    post_retire_badge: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Badge ID */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RetireRequest"];
+            };
+        };
+        responses: {
+            /** @description Retired */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Needs manage_badges, from SourceJump's pages */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description No such badge */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Retired already, or the note is too long */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    post_unretire_badge: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Badge ID */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Back */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Needs manage_badges, from SourceJump's pages */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description No such badge */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description It isn't retired */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     list_bans: {
         parameters: {
             query?: never;
@@ -6542,7 +9003,7 @@ export interface operations {
                 /** @description From a page's `newer`: the entries after it. Not with `before`. */
                 after?: string | null;
                 /** @description Only this kind of action. */
-                kind?: ("players" | "runs" | "servers" | "maps" | "rules" | "posts") | null;
+                kind?: ("players" | "runs" | "servers" | "maps" | "rules" | "posts" | "badges") | null;
                 /**
                  * @description Only entries about this. A `SteamID`, in any form, finds what the player did and what was done to them or
                  *     their runs and posts. Anything else is matched with the target (a map, run or post ID, key prefix,
@@ -6584,6 +9045,211 @@ export interface operations {
             };
             /** @description Not a cursor from this list, or both cursors */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    list_map_sets: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MapSet"][];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Needs manage_badges */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    post_map_set: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewMapSetRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreatedMapSet"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Needs manage_badges, from SourceJump's pages */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description A field is refused, or a map is unknown */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    put_map_set: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Map set ID */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MapSetChange"];
+            };
+        };
+        responses: {
+            /** @description Changed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Needs manage_badges, from SourceJump's pages */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description No such map set */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description A field is refused, a map is unknown, or nothing changed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    delete_map_set: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Map set ID */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Needs manage_badges, from SourceJump's pages */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description No such map set */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description A badge's rule names it */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6675,7 +9341,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description Needs manage_maps or manage_zones */
+            /** @description Needs manage_maps, manage_zones or manage_badges */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -7368,7 +10034,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description Needs manage_bans, invalidate_runs, manage_privileges or review_anticheat */
+            /** @description Needs manage_bans, invalidate_runs, manage_privileges, review_anticheat or manage_badges */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -7388,30 +10054,27 @@ export interface operations {
             };
         };
     };
-    award_badge: {
+    list_player_badges: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                /** @description The recipient's SteamID */
+                /** @description SteamID in any form */
                 player: string;
             };
             cookie?: never;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AwardBadgeInput"];
-            };
-        };
+        requestBody?: never;
         responses: {
-            201: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ProfileBadge"];
+                    "application/json": components["schemas"]["HeldBadge"][];
                 };
             };
+            /** @description Not signed in */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -7420,6 +10083,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
+            /** @description Needs manage_badges */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -7428,14 +10092,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
+            /** @description Not a SteamID */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -7446,12 +10103,12 @@ export interface operations {
             };
         };
     };
-    remove_badge: {
+    post_remove_badge: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                /** @description The recipient's SteamID */
+                /** @description SteamID in any form */
                 player: string;
                 /** @description Badge ID */
                 id: number;
@@ -7460,16 +10117,18 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["RemoveBadgeInput"];
+                "application/json": components["schemas"]["RemoveBadgeRequest"];
             };
         };
         responses: {
+            /** @description Removed */
             204: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
+            /** @description Not signed in */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -7478,6 +10137,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
+            /** @description Needs manage_badges, from SourceJump's pages */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -7486,6 +10146,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
+            /** @description They don't have it */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -7494,6 +10155,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
+            /** @description Not a SteamID, or no note */
             422: {
                 headers: {
                     [name: string]: unknown;

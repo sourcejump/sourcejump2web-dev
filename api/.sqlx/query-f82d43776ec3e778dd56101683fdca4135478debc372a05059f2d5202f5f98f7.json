@@ -1,0 +1,74 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT b.id, b.art, b.image_key, b.image_made_from, e.key AS \"emblem_key?\"\n           FROM badges b\n           LEFT JOIN badge_emblems e ON e.id = (b.art->>'emblem')::bigint\n           WHERE b.art ? 'frame'",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "badges",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "art",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "badges",
+            "name": "art"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "image_key",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "badges",
+            "name": "image_key"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "image_made_from",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "badges",
+            "name": "image_made_from"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "emblem_key?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "badge_emblems",
+            "name": "key"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      true,
+      true
+    ]
+  },
+  "hash": "f82d43776ec3e778dd56101683fdca4135478debc372a05059f2d5202f5f98f7"
+}

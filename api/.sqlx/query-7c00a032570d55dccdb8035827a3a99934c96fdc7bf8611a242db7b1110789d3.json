@@ -1,0 +1,172 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT b.id, b.name, b.description, b.category_id, b.rule, b.art, b.image_key, b.holders, b.retired_at,\n                  b.stale_at IS NOT NULL AS \"checking!\",\n                  r.steamid64::text AS \"retired_by?\", r.name AS \"retired_by_name?\",\n                  r.avatar_url AS retired_by_avatar, r.country_code AS retired_by_country\n           FROM badges b\n           JOIN badge_categories c ON c.id = b.category_id\n           LEFT JOIN players r ON r.steamid64 = b.retired_by\n           ORDER BY c.position, c.id, b.position, b.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "badges",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "badges",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "description",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "badges",
+            "name": "description"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "category_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "badges",
+            "name": "category_id"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "rule",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "badges",
+            "name": "rule"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "art",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "badges",
+            "name": "art"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "image_key",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "badges",
+            "name": "image_key"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "holders",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "badges",
+            "name": "holders"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "retired_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "badges",
+            "name": "retired_at"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "checking!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 10,
+        "name": "retired_by?",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 11,
+        "name": "retired_by_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "players",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "retired_by_avatar",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "players",
+            "name": "avatar_url"
+          }
+        }
+      },
+      {
+        "ordinal": 13,
+        "name": "retired_by_country",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "players",
+            "name": "country_code"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      true,
+      null,
+      null,
+      false,
+      true,
+      true
+    ]
+  },
+  "hash": "7c00a032570d55dccdb8035827a3a99934c96fdc7bf8611a242db7b1110789d3"
+}

@@ -1,0 +1,100 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT m.name, i.id, i.key, i.focus, b.x, b.y, b.zoom\n           FROM player_backgrounds b\n           JOIN map_images i ON i.id = b.image_id\n           JOIN maps m ON m.id = i.map_id\n           WHERE b.player_steamid64 = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "maps",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "map_images",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "key",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "map_images",
+            "name": "key"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "focus",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "map_images",
+            "name": "focus"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "x",
+        "type_info": "Float4",
+        "origin": {
+          "Table": {
+            "table": "player_backgrounds",
+            "name": "x"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "y",
+        "type_info": "Float4",
+        "origin": {
+          "Table": {
+            "table": "player_backgrounds",
+            "name": "y"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "zoom",
+        "type_info": "Float4",
+        "origin": {
+          "Table": {
+            "table": "player_backgrounds",
+            "name": "zoom"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "d521e9fc6a93538a2bbb2d3304c0c5f102d6c69f99da5c8c7fce2a0dcea37485"
+}

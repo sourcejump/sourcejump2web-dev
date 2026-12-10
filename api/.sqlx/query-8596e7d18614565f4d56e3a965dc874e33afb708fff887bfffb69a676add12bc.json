@@ -1,0 +1,18 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        INSERT INTO player_backgrounds (player_steamid64, image_id, x, y, zoom)\n        SELECT $1, i.id, $3, $4, $5 FROM map_images i WHERE i.id = $2\n        ON CONFLICT (player_steamid64) DO UPDATE SET\n            image_id = excluded.image_id, x = excluded.x, y = excluded.y, zoom = excluded.zoom,\n            updated_at = now()\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8",
+        "Float4",
+        "Float4",
+        "Float4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "8596e7d18614565f4d56e3a965dc874e33afb708fff887bfffb69a676add12bc"
+}

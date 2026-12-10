@@ -1,0 +1,40 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT player_steamid64, badge_id FROM player_badges\n         WHERE player_steamid64 = ANY($1) AND run_id IS NOT NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "player_steamid64",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "player_badges",
+            "name": "player_steamid64"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "badge_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "player_badges",
+            "name": "badge_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8Array"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "e30b4b7ae5981f2a6be08d5b0ff63e819056f4974a7e9a9013f6e41038e34956"
+}

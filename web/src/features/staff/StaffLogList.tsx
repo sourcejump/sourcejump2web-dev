@@ -20,6 +20,7 @@ const kinds: { value: Kind | "all"; label: string }[] = [
   { value: "maps", label: "Maps" },
   { value: "rules", label: "Rules" },
   { value: "posts", label: "Posts and comments" },
+  { value: "badges", label: "Badges" },
 ];
 
 /** Reads the kind from the address; anything else is everything. */

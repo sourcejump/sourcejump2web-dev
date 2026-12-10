@@ -1,3 +1,7 @@
+// A player's Manage view, under their header: bans (`manage_bans`), runs and their invalidations
+// (`invalidate_runs`), privileges (`manage_privileges`), anti-cheat detections (`review_anticheat`), badges
+// (`manage_badges`) and the staff log about them. Any SteamID works, so
+// staff can act on a player before their first run.
 import {
   Activity,
   Award,
@@ -8,7 +12,6 @@ import {
 } from "lucide-react";
 import { redirect } from "next/navigation";
 import { api, type Schemas } from "@/api/client";
-import { getPlayerShowcase } from "@/features/players/playerShowcase";
 import { signedInPlayer } from "@/features/auth/signedInPlayer";
 import { Avatar } from "@/ui/Avatar";
 import { Badge } from "@/ui/Badge";
@@ -19,13 +22,13 @@ import { Link } from "@/ui/Link";
 import { EntryList } from "../EntryList";
 import { ManagementHeader, ManagementSection } from "../ManagementSection";
 import { ReadFailure } from "../ReadFailure";
+import { PlayerBadges } from "../badges/PlayerBadges";
 import { InvalidateRuns } from "../runs/InvalidateRuns";
 import { InvalidationItem } from "../runs/InvalidationItem";
 import { readAsStaff, type StaffRead } from "../staffApi";
 import { BanItem } from "./BanItem";
 import { BanPlayer } from "./BanPlayer";
 import { DetectionList } from "./DetectionList";
-import { ManageBadges } from "./ManageBadges";
 import { PrivilegeEditor } from "./PrivilegeEditor";
 import { getStaffPlayer } from "./staffPlayer";
 
@@ -33,33 +36,44 @@ export async function ManagePlayer({ steamid }: { steamid: string }) {
   const me = await signedInPlayer();
   const mayInvalidate = me?.privileges.includes("invalidate_runs") ?? false;
   const mayReview = me?.privileges.includes("review_anticheat") ?? false;
-  const mayAwardBadges = me?.privileges.includes("manage_privileges") ?? false;
-  const [result, log, invalidations, detections, showcase] = await Promise.all([
-    getStaffPlayer(steamid),
-    readAsStaff((headers) =>
-      api.GET("/v1/staff/players/{player}/log", {
-        params: { path: { player: steamid } },
-        headers,
-      }),
-    ),
-    mayInvalidate
-      ? readAsStaff((headers) =>
-          api.GET("/v1/staff/invalidations", {
-            params: { query: { player: steamid } },
-            headers,
-          }),
-        )
-      : undefined,
-    mayReview
-      ? readAsStaff((headers) =>
-          api.GET("/v1/staff/players/{player}/detections", {
-            params: { path: { player: steamid } },
-            headers,
-          }),
-        )
-      : undefined,
-    mayAwardBadges ? getPlayerShowcase(steamid) : undefined,
-  ]);
+  const mayBadge = me?.privileges.includes("manage_badges") ?? false;
+  const [result, log, invalidations, detections, held, badges] =
+    await Promise.all([
+      getStaffPlayer(steamid),
+      readAsStaff((headers) =>
+        api.GET("/v1/staff/players/{player}/log", {
+          params: { path: { player: steamid } },
+          headers,
+        }),
+      ),
+      mayInvalidate
+        ? readAsStaff((headers) =>
+            api.GET("/v1/staff/invalidations", {
+              params: { query: { player: steamid } },
+              headers,
+            }),
+          )
+        : undefined,
+      mayReview
+        ? readAsStaff((headers) =>
+            api.GET("/v1/staff/players/{player}/detections", {
+              params: { path: { player: steamid } },
+              headers,
+            }),
+          )
+        : undefined,
+      mayBadge
+        ? readAsStaff((headers) =>
+            api.GET("/v1/staff/players/{player}/badges", {
+              params: { path: { player: steamid } },
+              headers,
+            }),
+          )
+        : undefined,
+      mayBadge
+        ? readAsStaff((headers) => api.GET("/v1/staff/badges", { headers }))
+        : undefined,
+    ]);
   if (!("data" in result)) return <ReadFailure failure={result} />;
   if (result.data.player.steamid64 !== steamid) {
     redirect(`/players/${result.data.player.steamid64}/manage`);
@@ -70,8 +84,8 @@ export async function ManagePlayer({ steamid }: { steamid: string }) {
       log={log}
       invalidations={invalidations}
       detections={detections}
-      badges={showcase?.badges}
-      mayAwardBadges={mayAwardBadges}
+      held={held}
+      badges={badges}
       mayInvalidate={mayInvalidate}
       own={me?.steamid64 === steamid}
     />
@@ -83,8 +97,8 @@ export function PlayerManagement({
   log,
   invalidations,
   detections,
+  held,
   badges,
-  mayAwardBadges = false,
   mayInvalidate,
   own = false,
 }: {
@@ -92,8 +106,8 @@ export function PlayerManagement({
   log: StaffRead<Schemas["LogEntries"]>;
   invalidations?: StaffRead<Schemas["Invalidations"]>;
   detections?: StaffRead<Schemas["Detections"]>;
-  badges?: Schemas["ProfileBadge"][];
-  mayAwardBadges?: boolean;
+  held?: StaffRead<Schemas["HeldBadge"][]>;
+  badges?: StaffRead<Schemas["StaffBadges"]>;
   mayInvalidate: boolean;
   own?: boolean;
 }) {
@@ -251,19 +265,23 @@ export function PlayerManagement({
           </ManagementSection>
         )}
       </div>
-      {mayAwardBadges && (
+      {held && badges && (
         <ManagementSection
           id="player-badges"
           icon={Award}
-          title="Profile badges"
-          hint="Award a custom badge, star, medal or trophy on this player's profile."
+          title="Badges"
+          hint="What they have and how it came. Awards and removals take a note and go in the staff log."
         >
-          {badges ? (
-            <ManageBadges player={player} badges={badges} />
+          {!("data" in held) ? (
+            <ReadFailure failure={held} />
+          ) : !("data" in badges) ? (
+            <ReadFailure failure={badges} />
           ) : (
-            <p className="text-text-muted text-sm">
-              Profile badges couldn&apos;t be loaded.
-            </p>
+            <PlayerBadges
+              player={player}
+              held={held.data}
+              badges={badges.data.badges}
+            />
           )}
         </ManagementSection>
       )}

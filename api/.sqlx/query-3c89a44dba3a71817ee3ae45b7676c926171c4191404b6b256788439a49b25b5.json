@@ -1,0 +1,162 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT b.id, b.name, b.art, b.image_key, b.retired_at IS NOT NULL AS \"retired!\", pb.earned_at, pb.note,\n                  pb.run_id, m.name AS \"map?\",\n                  a.steamid64::text AS \"awarded_by?\", a.name AS \"awarded_by_name?\",\n                  a.avatar_url AS awarded_by_avatar, a.country_code AS awarded_by_country\n           FROM player_badges pb\n           JOIN badges b ON b.id = pb.badge_id\n           LEFT JOIN runs r ON r.id = pb.run_id\n           LEFT JOIN maps m ON m.id = r.map_id\n           LEFT JOIN players a ON a.steamid64 = pb.awarded_by\n           WHERE pb.player_steamid64 = $1\n           ORDER BY pb.earned_at DESC, b.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "badges",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "badges",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "art",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "badges",
+            "name": "art"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "image_key",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "badges",
+            "name": "image_key"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "retired!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "earned_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "player_badges",
+            "name": "earned_at"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "note",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "player_badges",
+            "name": "note"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "run_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "player_badges",
+            "name": "run_id"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "map?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "maps",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "awarded_by?",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 10,
+        "name": "awarded_by_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "players",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "awarded_by_avatar",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "players",
+            "name": "avatar_url"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "awarded_by_country",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "players",
+            "name": "country_code"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      null,
+      false,
+      true,
+      true,
+      false,
+      null,
+      false,
+      true,
+      true
+    ]
+  },
+  "hash": "3c89a44dba3a71817ee3ae45b7676c926171c4191404b6b256788439a49b25b5"
+}

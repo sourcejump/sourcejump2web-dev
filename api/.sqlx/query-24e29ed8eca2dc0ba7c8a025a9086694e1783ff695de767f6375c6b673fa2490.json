@@ -1,0 +1,186 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT e.tx, e.id, e.kind AS \"kind: Kind\", e.run_id, r.player_steamid64, r.map_id, r.style, r.track,\n               r.time, r.finished_at, r.was_record, e.previous_time IS NOT NULL AS \"improvement!\",\n               r.invalidated_at IS NULL AS \"valid!\",\n               EXISTS (SELECT 1 FROM world_record_holders h\n                       WHERE h.player_steamid64 = r.player_steamid64 AND h.map_id = r.map_id\n                         AND h.style = r.style AND h.track = r.track) AND pb.run_id IS NOT NULL\n                 AS \"holds_record!\",\n               (SELECT t.tier FROM current_map_tiers t WHERE t.map_id = r.map_id AND t.track = r.track) AS tier,\n               ARRAY(SELECT s.set_id FROM map_set_maps s WHERE s.map_id = r.map_id) AS \"sets!\"\n        FROM record_events e\n        JOIN runs r ON r.id = e.run_id\n        LEFT JOIN personal_bests pb ON pb.run_id = r.id\n        WHERE (e.tx, e.id) > ($1, $2) AND e.tx < $3 AND e.kind <> 'replay'\n        ORDER BY e.tx, e.id\n        LIMIT $4\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "tx",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "record_events",
+            "name": "tx"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "record_events",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "kind: Kind",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "record_events",
+            "name": "kind"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "run_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "record_events",
+            "name": "run_id"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "player_steamid64",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "runs",
+            "name": "player_steamid64"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "map_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "runs",
+            "name": "map_id"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "style",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "runs",
+            "name": "style"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "track",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "runs",
+            "name": "track"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "time",
+        "type_info": "Float8",
+        "origin": {
+          "Table": {
+            "table": "runs",
+            "name": "time"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "finished_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "runs",
+            "name": "finished_at"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "was_record",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "runs",
+            "name": "was_record"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "improvement!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 12,
+        "name": "valid!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 13,
+        "name": "holds_record!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 14,
+        "name": "tier",
+        "type_info": "Int2",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 15,
+        "name": "sets!",
+        "type_info": "Int8Array",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8",
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "24e29ed8eca2dc0ba7c8a025a9086694e1783ff695de767f6375c6b673fa2490"
+}
